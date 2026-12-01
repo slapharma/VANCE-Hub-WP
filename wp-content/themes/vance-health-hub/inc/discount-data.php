@@ -273,7 +273,7 @@ function vance_discount_signal_help() {
 		'access_card'     => __( 'The Nimbus Access Card specifically.', 'vance-health-hub' ),
 		'ccuk_member'     => __( "Paid Crohn's & Colitis UK membership, not just following them.", 'vance-health-hub' ),
 		'needs_companion' => __( 'You need someone with you for most days out.', 'vance-health-hub' ),
-		'ibd_diagnosis'   => __( 'Tick this even if nothing else here applies — it still surfaces every scheme open to anyone with IBD.', 'vance-health-hub' ),
+		'ibd_diagnosis'   => __( 'Tick this even if nothing else here applies — it still surfaces every scheme open to anyone with a gut condition.', 'vance-health-hub' ),
 	);
 }
 

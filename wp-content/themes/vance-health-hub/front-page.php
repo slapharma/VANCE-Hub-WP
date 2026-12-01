@@ -603,7 +603,7 @@ body {
 
             case 'discovery':
                 $disc_title = vance_get_theme_mod('vance_discovery_title_text', 'CONTENT DISCOVERY SUITE');
-                $disc_sub = vance_get_theme_mod('vance_discovery_subtitle_text', 'Use the controls below to customise and filter IBD research, clinical news, and resources relevant to you.');
+                $disc_sub = vance_get_theme_mod('vance_discovery_subtitle_text', 'Use the controls below to customise and filter gastro research, clinical news, and resources relevant to you.');
                 $disc_size = vance_get_theme_mod('vance_discovery_title_size', 32);
                 $disc_color = vance_get_theme_mod('vance_discovery_title_color', '#0F172A');
                 $disc_align = vance_get_theme_mod('vance_discovery_title_align', 'left');
@@ -786,7 +786,7 @@ body {
                              duplicated the element IDs used by the Explore panel above, so
                              only one of the two was ever wired up. -->
                         <div class="askai-teaser" style="padding: 24px 0 8px; display: flex; flex-direction: column; gap: 20px;">
-                            <p style="margin: 0; font-size: 15px; line-height: 1.7; color: rgba(255,255,255,0.82); max-width: 620px;">Ask anything about IBD, gut health or clinical nutrition. Answers are drawn only from articles published on the Vance Medical Hub, and every answer links to the articles it used.</p>
+                            <p style="margin: 0; font-size: 15px; line-height: 1.7; color: rgba(255,255,255,0.82); max-width: 620px;">Ask anything about gut health, gastro conditions or clinical nutrition. Answers are drawn only from articles published on the Vance Medical Hub, and every answer links to the articles it used.</p>
                             <div>
                                 <button type="button" class="chat-send" data-vance-askai-open style="cursor: pointer;">Open VANCE-Ai</button>
                             </div>
@@ -1021,7 +1021,7 @@ body {
 
 
             case 'kb':
-                $kb_title = vance_get_theme_mod('vance_kb_mini_hero_title', 'IBD RESEARCH CENTRE');
+                $kb_title = vance_get_theme_mod('vance_kb_mini_hero_title', 'GASTRO RESEARCH CENTRE');
                 $kb_subtitle = vance_get_theme_mod('vance_kb_mini_hero_subtitle', 'Catch Up on the Latest Articles and More...');
                 $kb_wrapper_bg = vance_get_theme_mod('vance_kb_wrapper_bg', '#ffffff');
                 $kb_padding = vance_get_theme_mod('vance_kb_mini_hero_padding', '60px 0 80px');
@@ -1401,7 +1401,7 @@ body {
     if ( $prem_eyebrow_color )  { $prem_eyebrow_style .= 'color:' . esc_attr( $prem_eyebrow_color ) . ';'; }
     if ( $prem_eyebrow_bg )     { $prem_eyebrow_style .= 'background:' . esc_attr( $prem_eyebrow_bg ) . ';'; }
     if ( $prem_eyebrow_border ) { $prem_eyebrow_style .= 'border-color:' . esc_attr( $prem_eyebrow_border ) . ';'; }
-    $prem_heading        = vance_get_theme_mod('vance_premium_heading',        'Access <span class="highlight">IBD Clinical Resources</span>');
+    $prem_heading        = vance_get_theme_mod('vance_premium_heading',        'Access <span class="highlight">Gastro Clinical Resources</span>');
     $prem_heading_color  = vance_get_theme_mod('vance_premium_heading_color',  '#ffffff');
     $prem_heading_size   = absint( vance_get_theme_mod('vance_premium_heading_size', 42) );
     $prem_highlight      = vance_get_theme_mod('vance_premium_highlight_color', '#008080');

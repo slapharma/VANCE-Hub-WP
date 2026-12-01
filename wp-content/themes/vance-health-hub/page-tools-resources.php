@@ -110,7 +110,7 @@ get_header(); ?>
             'slug'     => 'malnutrition-calculator',
             'page_url' => '/malnutrition-calculator/',
             'name'     => 'Malnutrition Calculator',
-            'tag'      => 'IBD Screening',
+            'tag'      => 'Gastro Screening',
             'desc'     => 'Clinically-grounded 11-step malnutrition risk screener for IBD patients. Combines MUST, IBD-NST, and GLIM criteria into a single, actionable score.',
             'colors'   => array( '#78bfbf', '#5fa3a3', '#ffffff' ),
             'icon'     => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>',
@@ -118,14 +118,14 @@ get_header(); ?>
         array(
             // Fourth tile — docs/DISCOUNTS_TOOL_PLAN.md §5/§10 step 8.
             'slug'     => 'discounts',
-            'page_url' => '/ibd-discounts/',
-            'name'     => 'IBD Discounts & Freebies',
+            'page_url' => '/gastro-discounts/',
+            'name'     => 'Gastro Discounts & Freebies',
             'tag'      => 'UK Schemes',
             // Live count, not a typed-in number — see plan §10 step 8 / the
             // hero band's same reasoning: a wrong number here means the query
             // changed, not that a hardcoded value went stale.
             'desc'     => sprintf(
-                '%d UK discount and freebie schemes for life with IBD — toilet access, days out, travel, tax and benefits — checked against the provider\'s own page.',
+                '%d UK discount and freebie schemes for life with a gut condition — toilet access, days out, travel, tax and benefits — checked against the provider\'s own page.',
                 function_exists( 'vance_discount_counts' ) ? vance_discount_counts()['total'] : 0
             ),
             'colors'   => array( '#aedbdb', '#78bfbf', '#008080' ),

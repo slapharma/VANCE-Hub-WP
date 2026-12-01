@@ -165,7 +165,7 @@ $tools = array(
 	array(
 		'slug'   => 'ibd-recipes',
 		'url'    => '/gastro-meal-planner/',
-		'name'   => 'IBD Recipes &amp; Meal Planner',
+		'name'   => 'Gastro Recipes &amp; Meal Planner',
 		'tag'    => 'Meal Planning',
 		'desc'   => 'Browse EPA-rich, gut-friendly recipes with full nutrition data and build a weekly meal plan.',
 		'img'    => 'ibd-recipes-browse.png',
@@ -175,7 +175,7 @@ $tools = array(
 		'slug'   => 'malnutrition-calculator',
 		'url'    => '/malnutrition-calculator/',
 		'name'   => 'Malnutrition Calculator',
-		'tag'    => 'IBD Screening',
+		'tag'    => 'Gastro Screening',
 		'desc'   => 'An 11-step malnutrition risk screener combining MUST, IBD-NST and GLIM criteria into a single, actionable score.',
 		'img'    => 'malnutrition-calculator-form.png',
 		'badge_text' => '11-step screener',
@@ -474,7 +474,7 @@ $tools = array(
 				// saved-article toasts animate in over it to show what a populated
 				// list looks like without editing the underlying screenshot pixels.
 				echo vug_anim_shot( $img_base, 'my-dashboard-bookmarks.png', 'My Reading List section of My Dashboard', 'My Reading List', array(
-					array( 'text' => 'IBD Flare Nutrition Checklist — saved', 'pos' => 'top-right', 'delay' => 0.2 ),
+					array( 'text' => 'Gastro Flare Nutrition Checklist — saved', 'pos' => 'top-right', 'delay' => 0.2 ),
 					array( 'text' => 'The Malabsorption Diet Explained — saved', 'pos' => 'bottom-left', 'delay' => 0.75 ),
 				), 0.45 );
 				echo vug_anim_shot( $img_base, 'my-dashboard-notes.png', 'My Notes section of My Dashboard', 'My Notes', array(

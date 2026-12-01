@@ -45,6 +45,17 @@ It clobbers `SLA Pharma` (the parent entity kept unchanged per legal decision) a
 
 Only `\bSLA\b` (word-boundary) is safe as a bare pattern.
 
+**2026-12-01: the company is now "Vance Medical Ltd"** (was "Vance Medical Foods Ltd";
+"Vance Medical Foods" became "Vance Medical"). The email address `team@vancemedicalfoods.co.uk`
+and the `vancemedicalfoods.co.uk` domain are NOT part of the rename and stay as they are. The
+same change moved tool, page and menu wording from IBD to Gastro: IBD is one condition among
+IBS, UC and diverticular disease, not the site's focus. Condition text, the condition registry
+and the stored keys (`ibd-recipes`, `ibd_diagnosis`, `_vance_discount_ibd_note`, `ibd_type`)
+keep "ibd". The discounts page is `/gastro-discounts/` and each scheme is under
+`/gastro-discount/`; the old `/ibd-discounts/` and `/ibd-discount/<name>/` addresses 301 there
+(`inc/retired-redirects.php`, `inc/discount-cpt.php`). The template file name
+`page-ibd-discounts.php` is kept because the page's `_wp_page_template` meta binds to it.
+
 ### 5. Corner radius is a token scale — never hard-code a radius, never re-square a card
 The site was originally authored square. It now runs on a three-step scale defined once in
 `assets/css/main.css` `:root`, taken from the homepage spotlight hero:

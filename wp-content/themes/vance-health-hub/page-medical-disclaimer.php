@@ -69,7 +69,7 @@ vance_render_legal_hero( 'disclaimer' );
 
     <h2>About us</h2>
     <p>
-        Vance Medical Hub is operated by Vance Medical Foods Ltd. Where we mention our own or other companies' products we identify this clearly, and we do not provide product recommendations in place of advice from your healthcare professional. Foods for Special Medical Purposes must be used under medical supervision.
+        Vance Medical Hub is operated by Vance Medical Ltd. Where we mention our own or other companies' products we identify this clearly, and we do not provide product recommendations in place of advice from your healthcare professional. Foods for Special Medical Purposes must be used under medical supervision.
     </p>
     <p>
         For related terms, please see our <a href="<?php echo esc_url( home_url( '/terms-of-use/' ) ); ?>">Terms of Use</a> and <a href="<?php echo esc_url( home_url( '/privacy-policy/' ) ); ?>">Privacy Policy</a>.

@@ -125,7 +125,7 @@ check( 'link: with no tags the link is the bare path', 'https://example.test/ask
 section( '5. The waitlist asks for consent and for no health information' );
 $r = waitlist_call( $good );
 check( 'waitlist: a good request succeeds', $r && $r->ok );
-check( 'waitlist: the consent is recorded with the version id (not the text), a time and confirmed=false', 1 === count( $GLOBALS['OPTIONS']['vance_waitlist_consents'] ) && empty( $GLOBALS['OPTIONS']['vance_waitlist_consents'][0]['text'] ) && false === $GLOBALS['OPTIONS']['vance_waitlist_consents'][0]['confirmed'] && 'draft-1' === $GLOBALS['OPTIONS']['vance_waitlist_consents'][0]['version'] && ! empty( $GLOBALS['OPTIONS']['vance_waitlist_consents'][0]['at'] ) );
+check( 'waitlist: the consent is recorded with the version id (not the text), a time and confirmed=false', 1 === count( $GLOBALS['OPTIONS']['vance_waitlist_consents'] ) && empty( $GLOBALS['OPTIONS']['vance_waitlist_consents'][0]['text'] ) && false === $GLOBALS['OPTIONS']['vance_waitlist_consents'][0]['confirmed'] && 'draft-2' === $GLOBALS['OPTIONS']['vance_waitlist_consents'][0]['version'] && ! empty( $GLOBALS['OPTIONS']['vance_waitlist_consents'][0]['at'] ) );
 check( 'waitlist: the CRM contact is pending and tagged for the waitlist', 1 === count( $GLOBALS['CRM'] ) && 'pending' === $GLOBALS['CRM'][0]['status'] && in_array( 'waitlist-b-vance', $GLOBALS['CRM'][0]['tags'], true ) );
 $crm_text = json_encode( $GLOBALS['CRM'][0] );
 check( 'waitlist: the contact is NOT added to a newsletter list or tag', false === stripos( $crm_text, 'newsletter' ) && false === stripos( $crm_text, 'Members' ) && false === stripos( $crm_text, 'marketing-opt-in' ) );

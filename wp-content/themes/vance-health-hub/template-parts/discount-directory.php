@@ -1,6 +1,6 @@
 <?php
 /**
- * IBD Discounts & Freebies — directory grid: category chips, region select,
+ * Gastro Discounts & Freebies — directory grid: category chips, region select,
  * search, and the card grid itself.
  *
  * Category chips follow recipe-hub-app.php's exact pattern (`?cat=` links,

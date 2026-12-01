@@ -65,7 +65,35 @@ function vance_retired_redirects() {
 			'slug' => 'guts-uk-launches-week-long-campaign-to-break-digestive-health-taboo',
 			'path' => '/guts-uk-launches-week-long-campaign-to-break-digestive-health-taboo/',
 		),
+
+		/*
+		 * Renamed 2026-12-01, not retired. The site moved from an IBD focus to
+		 * a Gastro one, so the discounts page slug went from ibd-discounts to
+		 * gastro-discounts. Same page, same template (page-ibd-discounts.php,
+		 * whose file name is internal and was kept). The scheme pages under
+		 * /ibd-discount/<name>/ are redirected in inc/discount-cpt.php.
+		 */
+		'ibd-discounts' => array( 'slug' => 'gastro-discounts', 'path' => '/gastro-discounts/' ),
 	);
+}
+
+/**
+ * Add the current request's query string to a redirect target.
+ *
+ * Shared with the old scheme-address redirect in inc/discount-cpt.php.
+ *
+ * @param string $target Absolute URL to redirect to.
+ * @return string
+ */
+function vance_redirect_keep_query( $target ) {
+	if ( ! isset( $_SERVER['REQUEST_URI'] ) ) {
+		return $target;
+	}
+	$query = wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_QUERY );
+	if ( ! is_string( $query ) || '' === $query ) {
+		return $target;
+	}
+	return $target . ( false === strpos( $target, '?' ) ? '?' : '&' ) . $query;
 }
 
 /**
@@ -112,14 +140,30 @@ function vance_retired_redirect() {
 	// /%postname%/ — it would break the day that setting changes.
 	$dest   = $map[ $slug ];
 	$page   = get_page_by_path( $dest['slug'], OBJECT, array( 'page', 'post' ) );
+
+	// A RENAMED page (not a retired one) can sit here before its slug change
+	// reaches the database: the code is deployed, the page still answers at the
+	// old slug, and the new slug does not exist yet. A 301 to the literal path
+	// would then send visitors to a 404, and browsers cache a 301 hard. While
+	// the destination is missing and the old page is still published, serve it.
+	if ( ! $page ) {
+		$current = get_page_by_path( $slug, OBJECT, array( 'page', 'post' ) );
+		if ( $current && 'publish' === $current->post_status ) {
+			return;
+		}
+	}
+
 	$target = $page ? get_permalink( $page ) : home_url( $dest['path'] );
 
-	// A row whose destination is its own slug would loop the browser.
+	// A row whose destination is its own slug would loop the browser. Checked
+	// before the query string is added, so the comparison is path to path.
 	if ( untrailingslashit( $target ) === untrailingslashit( home_url( $path ) ) ) {
 		return;
 	}
 
-	wp_safe_redirect( $target, 301 );
+	// Keep the visitor's query string: a filtered link such as ?cat=... or a
+	// campaign tag must survive the hop.
+	wp_safe_redirect( vance_redirect_keep_query( $target ), 301 );
 	exit;
 }
 add_action( 'template_redirect', 'vance_retired_redirect', 1 );

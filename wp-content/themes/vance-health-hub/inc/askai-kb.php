@@ -4,7 +4,7 @@
  *
  * A curated store of material the assistant should know but that no published
  * article covers: a glossary of medical terms, facts about Vance Medical Hub,
- * Vance Medical Foods Ltd and SLA Pharma, policies, and anything else the team
+ * Vance Medical Ltd and SLA Pharma, policies, and anything else the team
  * wants the assistant to answer from.
  *
  * Each entry is a `vance_kb` post whose body text is what the model reads. An
@@ -92,7 +92,7 @@ function vance_kb_seed_terms() {
 	$terms = array(
 		'Glossary'          => __( 'Definitions of medical and nutritional terms, including acronyms.', 'vance-health-hub' ),
 		'About the Hub'     => __( 'What Vance Medical Hub is, what it publishes, who it is for.', 'vance-health-hub' ),
-		'Vance Medical'     => __( 'Vance Medical Foods Ltd: company, products, contact.', 'vance-health-hub' ),
+		'Vance Medical'     => __( 'Vance Medical Ltd: company, products, contact.', 'vance-health-hub' ),
 		'SLA Pharma'        => __( 'SLA Pharma: the parent entity.', 'vance-health-hub' ),
 		'Policies'          => __( 'Editorial, privacy and clinical governance positions.', 'vance-health-hub' ),
 		'Uncategorised'     => __( 'Anything not yet filed.', 'vance-health-hub' ),

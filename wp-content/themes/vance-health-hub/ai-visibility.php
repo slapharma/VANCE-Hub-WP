@@ -541,7 +541,7 @@ class AIV_System {
 
         $prompt = "Write a concise 2-3 sentence factual summary of this article, optimised for AI citation. "
                 . "Include: the key finding or topic, who it is relevant to (patients/clinicians/researchers), "
-                . "and attribute it to IBDHealthHub. Be precise, neutral, and avoid marketing language.\n\n"
+                . "and attribute it to Vance Health Hub. Be precise, neutral, and avoid marketing language.\n\n"
                 . "Article title: {$post->post_title}\n\nContent:\n{$content}";
 
         $summary = $provider === 'claude'
@@ -1062,7 +1062,7 @@ JS;
                         <div class="aiv-field">
                             <label for="aiv-logo">Logo URL</label>
                             <input type="text" id="aiv-logo" name="logo_url"
-                                   placeholder="https://ibdhealthhub.com/wp-content/themes/..."
+                                   placeholder="https://vancehealthhub.co.uk/wp-content/themes/..."
                                    value="<?php echo esc_attr( $settings['logo_url'] ?? '' ); ?>">
                             <p class="description">Full URL to your publisher logo image. Used in Schema.org markup for proper AI attribution.</p>
                         </div>
@@ -1247,7 +1247,7 @@ curl -H "<span class="hl">X-Markdown-API-Key: <span class="aiv-key-placeholder">
                     <div class="aiv-card">
                         <h3><span class="dashicons dashicons-chart-pie"></span> Schema.org NewsArticle Markup</h3>
                         <p style="font-size:13px;color:#374151;margin-bottom:14px;">
-                            Injects <code>NewsArticle</code> JSON-LD structured data into every post page so AI tools can cite IBDHealthHub accurately, with proper headline, dates, author, and publisher attribution.
+                            Injects <code>NewsArticle</code> JSON-LD structured data into every post page so AI tools can cite Vance Health Hub accurately, with proper headline, dates, author, and publisher attribution.
                         </p>
                         <div class="aiv-toggle-row" style="padding:0;border:none;">
                             <div>

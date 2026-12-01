@@ -1132,7 +1132,7 @@ function vance_hub_tools() {
 			'title' => __( 'Discounts & benefits', 'vance-health-hub' ),
 			'desc'  => __( 'See the UK schemes for toilet access, travel and benefits, and what you can apply for.', 'vance-health-hub' ),
 			'cta'   => __( 'See the schemes', 'vance-health-hub' ),
-			'href'  => vance_hub_page_url( 'ibd-discounts', '/ibd-discounts/' ),
+			'href'  => vance_hub_page_url( 'gastro-discounts', '/gastro-discounts/' ),
 			'img'   => vance_hub_img( 'gi-health/lobby-walk.webp' ),
 			'alt'   => __( 'Two people walking side by side away from the camera along a tree-lined canal path', 'vance-health-hub' ),
 		),

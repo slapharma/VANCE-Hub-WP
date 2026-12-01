@@ -296,7 +296,7 @@ function vance_ai_retrieve_sources( $messages, $context_post_id = 0 ) {
 	$exclude = array();
 
 	// The curated knowledge base comes first: glossary definitions and the facts
-	// about Vance Medical Hub, Vance Medical Foods and SLA Pharma that no article
+	// about Vance Medical Hub, Vance Medical and SLA Pharma that no article
 	// covers. It has its own budget so it never crowds out article sources.
 	$kb_sources = function_exists( 'vance_kb_retrieve_sources' )
 		? vance_kb_retrieve_sources( $messages, $terms )

@@ -66,7 +66,7 @@ $vance_dt_status_labels = array(
 		<?php if ( empty( $vance_dt_saved ) ) : ?>
 			<div class="vance-discount-empty">
 				<p><?php esc_html_e( "You haven't saved any schemes yet. Browse the directory to get started.", 'vance-health-hub' ); ?></p>
-				<a href="<?php echo esc_url( home_url( '/ibd-discounts/' ) ); ?>"><?php esc_html_e( 'Browse the directory', 'vance-health-hub' ); ?></a>
+				<a href="<?php echo esc_url( home_url( '/gastro-discounts/' ) ); ?>"><?php esc_html_e( 'Browse the directory', 'vance-health-hub' ); ?></a>
 			</div>
 		<?php else : ?>
 			<div class="vance-discount-saved-grid">

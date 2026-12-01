@@ -72,7 +72,7 @@ function vance_promo_tool_choices() {
 		// same as it already is for 'ibd-recipes': tool-modal.php's CFG.tools
 		// has no matching entry, so the click just falls through to the real
 		// href from vance_promo_tool_urls() below, a plain navigation.
-		'discounts'               => __( 'Open: IBD Discounts & Freebies', 'vance-health-hub' ),
+		'discounts'               => __( 'Open: Gastro Discounts & Freebies', 'vance-health-hub' ),
 	);
 }
 
@@ -82,7 +82,7 @@ function vance_promo_tool_urls() {
 		'ibd-recipes'             => home_url( '/gastro-meal-planner/' ),
 		'malnutrition-calculator' => home_url( '/malnutrition-calculator/' ),
 		'healthcare-quiz'         => home_url( '/gastro-health-survey/' ),
-		'discounts'               => home_url( '/ibd-discounts/' ),
+		'discounts'               => home_url( '/gastro-discounts/' ),
 	);
 }
 

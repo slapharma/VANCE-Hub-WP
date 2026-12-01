@@ -226,7 +226,7 @@ add_filter( 'aioseo_description', 'vance_meta_description_length', 100001 );
  * Print a description where AIOSEO prints none.
  *
  * AIOSEO skips the aioseo_description filter, and the whole tag, when a page has
- * no description of its own (the 35 /ibd-discount/ pages, for example). On those
+ * no description of its own (the 35 /gastro-discount/ pages, for example). On those
  * single pages this builds one from the excerpt or body, fitted to 110-160.
  */
 function vance_meta_description_fallback() {

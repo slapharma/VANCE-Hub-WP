@@ -657,8 +657,8 @@ function vance_render_homepage_featured_discount() {
 			<div class="vance-hp-featured-discount__intro">
 				<span class="vance-hp-featured-discount__eyebrow"><?php esc_html_e( 'On the Hub', 'vance-health-hub' ); ?></span>
 				<h2 class="vance-hp-featured-discount__title"><?php esc_html_e( 'This week\'s discount', 'vance-health-hub' ); ?></h2>
-				<p class="vance-hp-featured-discount__desc"><?php esc_html_e( 'One IBD-friendly discount or freebie, picked for you. New ones added every week.', 'vance-health-hub' ); ?></p>
-				<a href="<?php echo esc_url( home_url( '/ibd-discounts/' ) ); ?>" class="vance-hp-featured-discount__link"><?php esc_html_e( 'See all discounts', 'vance-health-hub' ); ?> &rarr;</a>
+				<p class="vance-hp-featured-discount__desc"><?php esc_html_e( 'One gut-friendly discount or freebie, picked for you. New ones added every week.', 'vance-health-hub' ); ?></p>
+				<a href="<?php echo esc_url( home_url( '/gastro-discounts/' ) ); ?>" class="vance-hp-featured-discount__link"><?php esc_html_e( 'See all discounts', 'vance-health-hub' ); ?> &rarr;</a>
 			</div>
 			<div class="vance-hp-featured-discount__card"><?php echo $card; // phpcs:ignore WordPress.Security.EscapeOutput — vance_render_featured_discount() escapes on output. ?></div>
 		</div>

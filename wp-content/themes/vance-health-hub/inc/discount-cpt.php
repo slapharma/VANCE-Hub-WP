@@ -1,6 +1,6 @@
 <?php
 /**
- * Discount CPT — "IBD Discounts & Freebies" directory (docs/DISCOUNTS_TOOL_PLAN.md).
+ * Discount CPT — "Gastro Discounts & Freebies" directory (docs/DISCOUNTS_TOOL_PLAN.md).
  *
  * Registration, taxonomies, admin columns, and the one-shot `wp vance discounts
  * import` command that loads tools/discounts-seed.json. Copied from
@@ -17,7 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'VANCE_DISCOUNT_REWRITE_VER', 1 );
+// 2: rewrite slug ibd-discount -> gastro-discount (2026-12-01). Raising this
+// makes the next request flush the rules once, so the new URLs resolve.
+define( 'VANCE_DISCOUNT_REWRITE_VER', 2 );
 
 function vance_discount_register_cpt() {
 	register_post_type(
@@ -46,8 +48,8 @@ function vance_discount_register_cpt() {
 			'show_in_admin_bar'  => false,
 			'show_in_rest'       => false, // Classic editor + hand-coded meta boxes, no ACF — matches vance_recipe.
 			'supports'           => array( 'title', 'editor' ), // Editor field unused on the card/single but kept for an admin-only long-form note; not rendered front-end.
-			'has_archive'        => false, // /ibd-discounts/ is a Page template, not a CPT archive — plan §5.
-			'rewrite'            => array( 'slug' => 'ibd-discount', 'with_front' => false ),
+			'has_archive'        => false, // /gastro-discounts/ is a Page template, not a CPT archive — plan §5.
+			'rewrite'            => array( 'slug' => 'gastro-discount', 'with_front' => false ),
 			'query_var'          => true,
 			'capability_type'    => 'post',
 			'map_meta_cap'       => true,
@@ -160,6 +162,59 @@ function vance_discount_maybe_flush_rewrite() {
 	}
 }
 add_action( 'init', 'vance_discount_maybe_flush_rewrite', 30 );
+
+/**
+ * The scheme name from an old /ibd-discount/<name>/ path, or '' for any other path.
+ *
+ * The scheme pages lived under /ibd-discount/ until 2026-12-01, when the site
+ * moved from an IBD focus to a Gastro one. Search engines and bookmarks still
+ * hold the old addresses. The page itself moved to /gastro-discounts/ through
+ * vance_retired_redirects(); that helper takes top-level slugs only, so the
+ * nested scheme addresses are handled here.
+ *
+ * @param string $path Request path, for example '/ibd-discount/blue-badge/'.
+ * @return string
+ */
+function vance_discount_old_slug_name( $path ) {
+	$parts = explode( '/', trim( (string) $path, '/' ) );
+	if ( 2 !== count( $parts ) || 'ibd-discount' !== $parts[0] ) {
+		return '';
+	}
+	return sanitize_title( $parts[1] );
+}
+
+/**
+ * 301 an old /ibd-discount/<name>/ address to the scheme's current permalink.
+ *
+ * Only a published scheme is redirected. An unknown name falls through to the
+ * normal 404, so the redirect never invents a destination.
+ *
+ * @return void
+ */
+function vance_discount_old_slug_redirect() {
+	if ( is_admin() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+		return;
+	}
+	if ( ! isset( $_SERVER['REQUEST_URI'] ) ) {
+		return;
+	}
+	$path = wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH );
+	$name = is_string( $path ) ? vance_discount_old_slug_name( $path ) : '';
+	if ( '' === $name ) {
+		return;
+	}
+	$post = get_page_by_path( $name, OBJECT, 'vance_discount' );
+	if ( ! $post || 'publish' !== $post->post_status ) {
+		return;
+	}
+	$target = get_permalink( $post );
+	if ( function_exists( 'vance_redirect_keep_query' ) ) {
+		$target = vance_redirect_keep_query( $target );
+	}
+	wp_safe_redirect( $target, 301 );
+	exit;
+}
+add_action( 'template_redirect', 'vance_discount_old_slug_redirect', 1 );
 
 /**
  * Admin list columns: provider, tier, verified date, featured. Category and

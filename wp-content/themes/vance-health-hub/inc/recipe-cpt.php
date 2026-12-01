@@ -1,6 +1,6 @@
 <?php
 /**
- * Recipe CPT — native replacement for the iframed IBD Recipes bundle.
+ * Recipe CPT — native replacement for the iframed Gastro Recipes bundle.
  *
  * `VANCE_RECIPE_PUBLIC` gates the front end in one place: false through
  * Phase 1 (admin-only, converting the 19 drafts) so no half-styled page can

@@ -155,7 +155,7 @@ vance_render_legal_hero( 'privacy' );
     <!-- SECTIONS -->
     <h2 id="who-we-are">1. Who We Are</h2>
     <p>
-        Vance Medical Foods Ltd ("Vance Medical", "we", "us", or "our") is the data controller responsible for the personal data collected through Vance Medical Hub at <a href="https://vancehealthhub.co.uk">vancehealthhub.co.uk</a>. We are registered in England and Wales, company number 17157853, registered office 3a Chestnut House, Farm Close, Shenley, Hertfordshire, WD7 9AD, United Kingdom.
+        Vance Medical Ltd ("Vance Medical", "we", "us", or "our") is the data controller responsible for the personal data collected through Vance Medical Hub at <a href="https://vancehealthhub.co.uk">vancehealthhub.co.uk</a>. We are registered in England and Wales, company number 17157853, registered office 3a Chestnut House, Farm Close, Shenley, Hertfordshire, WD7 9AD, United Kingdom.
     </p>
     <p>
         We are committed to processing your personal data lawfully, fairly and transparently, in accordance with the UK General Data Protection Regulation (UK GDPR) and the Data Protection Act 2018. If you have any questions about this policy or how we handle your data, contact us using the details in Section 13.
@@ -361,7 +361,7 @@ vance_render_legal_hero( 'privacy' );
     </p>
 
     <div class="legal-contact-box">
-        <h3>Vance Medical Foods Ltd</h3>
+        <h3>Vance Medical Ltd</h3>
         <p><strong>Registered office:</strong> 3a Chestnut House, Farm Close, Shenley, Hertfordshire, WD7 9AD, United Kingdom (company no. 17157853)</p>
         <p><strong>Email:</strong> <a href="mailto:info@vancehealthhub.co.uk">info@vancehealthhub.co.uk</a></p>
         <p><strong>Website:</strong> <a href="https://vancehealthhub.co.uk">vancehealthhub.co.uk</a></p>

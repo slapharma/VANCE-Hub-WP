@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function vance_waitlist_consent_text() {
-	return __( 'I agree that Vance Medical Foods Ltd may email me about the launch of B-Vance, and only about that. I can unsubscribe at any time. This is separate from any newsletter.', 'vance-health-hub' );
+	return __( 'I agree that Vance Medical Ltd may email me about the launch of B-Vance, and only about that. I can unsubscribe at any time. This is separate from any newsletter.', 'vance-health-hub' );
 }
 
 /**
@@ -38,7 +38,11 @@ function vance_waitlist_consent_text() {
 function vance_waitlist_consent_version() {
 	// Each stored row holds only this id. When the wording changes, raise the id
 	// and KEEP the old wording in version control, as the evidence for old rows.
-	return 'draft-1';
+	// draft-1 (to 2026-12-01): "I agree that Vance Medical Foods Ltd may email me
+	// about the launch of B-Vance, and only about that. I can unsubscribe at any
+	// time. This is separate from any newsletter."
+	// draft-2: the same sentence, naming "Vance Medical Ltd".
+	return 'draft-2';
 }
 
 /**

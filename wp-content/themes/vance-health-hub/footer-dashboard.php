@@ -12,7 +12,7 @@
                             <img src="<?php echo get_template_directory_uri(); ?>/assets/img/logo.png" alt="Vance Medical" style="height: 36px; opacity: 0.6; transition: 0.3s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.6">
                         <?php endif; ?>
                     </a>
-                    <div class="copyright" style="color: #64748b; font-size: 13px;"><?php echo esc_html(vance_get_theme_mod('vance_footer_copyright', '© ' . date('Y') . ' Vance Medical Foods Ltd. All rights reserved.')); ?></div>
+                    <div class="copyright" style="color: #64748b; font-size: 13px;"><?php echo esc_html(vance_get_theme_mod('vance_footer_copyright', '© ' . date('Y') . ' Vance Medical Ltd. All rights reserved.')); ?></div>
                 </div>
 
                 <div class="footer-links" style="font-size: 13px;">
