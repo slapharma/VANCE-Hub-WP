@@ -41,7 +41,7 @@ define( 'VANCE_TOOL_MODAL_RENDERED', true );
 
 $vance_tm_tools = array(
     'malnutrition-calculator' => array(
-        'title'  => vance_get_theme_mod( 'vance_tool_malnutrition_name', 'IBD Malnutrition Calculator' ),
+        'title'  => vance_get_theme_mod( 'vance_tool_malnutrition_name', 'Gastro Malnutrition Calculator' ),
         'url'    => home_url( '/malnutrition-calculator/' ),
         'inline' => false,
     ),
@@ -50,7 +50,7 @@ $vance_tm_tools = array(
         'url'    => home_url( '/gastro-health-survey/' ),
         'inline' => true, // reuses openQuizModal()
     ),
-    // IBD Discounts & Freebies tier-1 apply (docs/DISCOUNTS_TOOL_PLAN.md §2/§10
+    // Gastro Discounts & Freebies tier-1 apply (docs/DISCOUNTS_TOOL_PLAN.md §2/§10
     // step 6). Unlike every other entry here, the URL is a third-party page
     // decided per-scheme at click time — the card sets data-apply-url /
     // data-apply-title on its own trigger (inc/discount-frontend.php's

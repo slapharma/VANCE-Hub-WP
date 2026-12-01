@@ -471,7 +471,7 @@ function vance_pages_customize_register( $wp_customize ) {
     $wp_customize->add_control( "vance_contact_email",       array( "label" => "Email Address",              "section" => "vance_contact_info", "type" => "text" ) );
     $wp_customize->add_setting( "vance_contact_phone",       array( "default" => "+44 (0)1628 526 005",      "sanitize_callback" => "sanitize_text_field" ) );
     $wp_customize->add_control( "vance_contact_phone",       array( "label" => "Phone Number",               "section" => "vance_contact_info", "type" => "text" ) );
-    $wp_customize->add_setting( "vance_contact_address",     array( "default" => "Vance Medical Foods Ltd, 4 Renaissance Way, Wooburn Green, HP10 0DF, United Kingdom", "sanitize_callback" => "sanitize_textarea_field" ) );
+    $wp_customize->add_setting( "vance_contact_address",     array( "default" => "Vance Medical Ltd, 4 Renaissance Way, Wooburn Green, HP10 0DF, United Kingdom", "sanitize_callback" => "sanitize_textarea_field" ) );
     $wp_customize->add_control( "vance_contact_address",     array( "label" => "Office Address",             "section" => "vance_contact_info", "type" => "textarea" ) );
     $wp_customize->add_setting( "vance_contact_hours",       array( "default" => "Monday – Friday, 9:00 am – 5:00 pm GMT", "sanitize_callback" => "sanitize_text_field" ) );
     $wp_customize->add_control( "vance_contact_hours",       array( "label" => "Office Hours",               "section" => "vance_contact_info", "type" => "text" ) );
@@ -572,7 +572,7 @@ function vance_pages_customize_register( $wp_customize ) {
     $wp_customize->add_section( "vance_edu_intro", array( "title" => "Intro Section", "panel" => "vance_edu_panel" ) );
     $wp_customize->add_setting( "vance_edu_intro_eyebrow", array( "default" => "Coming Soon", "sanitize_callback" => "sanitize_text_field" ) );
     $wp_customize->add_control( "vance_edu_intro_eyebrow", array( "label" => "Eyebrow / tag label", "section" => "vance_edu_intro", "type" => "text" ) );
-    $wp_customize->add_setting( "vance_edu_intro_title", array( "default" => "Courses crafted by clinicians, for life with IBD", "sanitize_callback" => "sanitize_text_field" ) );
+    $wp_customize->add_setting( "vance_edu_intro_title", array( "default" => "Courses crafted by clinicians, for life with a gut condition", "sanitize_callback" => "sanitize_text_field" ) );
     $wp_customize->add_control( "vance_edu_intro_title", array( "label" => "Section Title", "section" => "vance_edu_intro", "type" => "text" ) );
     $wp_customize->add_setting( "vance_edu_intro_desc",  array( "default" => "Self-paced patient courses and CPD-accredited practitioner modules, written, reviewed, and field-tested by gastroenterologists and dietitians. Pick a track below to be notified when enrolment opens.", "sanitize_callback" => "sanitize_textarea_field" ) );
     $wp_customize->add_control( "vance_edu_intro_desc",  array( "label" => "Description", "section" => "vance_edu_intro", "type" => "textarea" ) );
@@ -596,7 +596,7 @@ function vance_pages_customize_register( $wp_customize ) {
     $wp_customize->add_setting( "vance_edu_tracks_text_color",  array( "default" => "", "sanitize_callback" => "sanitize_hex_color" ) );
     $wp_customize->add_control( new WP_Customize_Color_Control( $wp_customize, "vance_edu_tracks_text_color",  array( "label" => "Body Text Colour (blank = theme)", "section" => "vance_edu_tracks" ) ) );
     $track_defaults = array(
-        1 => array( "Patient Courses", "Self-paced modules on living with IBD: nutrition fundamentals, symptom tracking, mealtime confidence, and working with your care team. Designed in plain English with downloadable worksheets." ),
+        1 => array( "Patient Courses", "Self-paced modules on living with a gut condition: nutrition fundamentals, symptom tracking, mealtime confidence, and working with your care team. Designed in plain English with downloadable worksheets." ),
         2 => array( "Practitioner Courses", "CPD-accredited deep dives on FSMP integration, Omega-3 dosing, malnutrition screening, and translating evidence into protocols. Built for gastroenterologists, dietitians, GPs, and pharmacists." ),
     );
     for ( $i = 1; $i <= 2; $i++ ) {
@@ -686,17 +686,17 @@ function vance_pages_customize_register( $wp_customize ) {
             'sub_key'      => 'vance_tool_malnutrition_subtitle',
             'bg_key'       => 'vance_tool_malnutrition_hero_bg',
             'overlay_key'  => 'vance_tool_malnutrition_hero_overlay',
-            'name_default' => 'IBD Malnutrition Calculator',
+            'name_default' => 'Gastro Malnutrition Calculator',
             'sub_default'  => 'Clinically-grounded 11-step malnutrition risk screener for IBD patients. Combines MUST, IBD-NST, and GLIM criteria into a single, actionable score.',
         ),
         'recipes'      => array(
             'section_id'   => 'vance_tools_hero_recipes',
-            'title'        => 'IBD Recipes, Hero',
+            'title'        => 'Gastro Recipes, Hero',
             'name_key'     => 'vance_tool_recipes_name',
             'sub_key'      => 'vance_tool_recipes_subtitle',
             'bg_key'       => 'vance_tool_recipes_hero_bg',
             'overlay_key'  => 'vance_tool_recipes_hero_overlay',
-            'name_default' => 'IBD Recipes & Meal Planner',
+            'name_default' => 'Gastro Recipes & Meal Planner',
             'sub_default'  => 'EPA-rich, gut-friendly recipes with full nutrition data. Browse and build a weekly plan freely, saving plans takes two clicks to create your free account.',
         ),
     );
@@ -812,7 +812,7 @@ function vance_pages_customize_register( $wp_customize ) {
 
     $pillar_defaults = array(
         1 => array( "Clinical Trials",      "Randomised controlled trials and phase II–IV studies investigating medical food and nutritional interventions in IBD, SIBO, and related GI conditions." ),
-        2 => array( "Real-World Data",      "Longitudinal outcomes from registered patient cohorts, post-market surveillance, and anonymised dashboard analytics across thousands of IBD journeys." ),
+        2 => array( "Real-World Data",      "Longitudinal outcomes from registered patient cohorts, post-market surveillance, and anonymised dashboard analytics across thousands of gut health journeys." ),
         3 => array( "Peer-Reviewed Science","Curated meta-analyses and systematic reviews from Gut, AJG, Lancet Gastro, JCN, and other indexed journals, summarised for bedside use." ),
         4 => array( "Expert Consensus",     "Multidisciplinary panel statements from gastroenterologists, dietitians, and pharmacists who have validated the protocol pathways we publish." ),
     );
@@ -1027,7 +1027,7 @@ function vance_pages_customize_register( $wp_customize ) {
     $wp_customize->add_section( "vance_premium_content", array( "title" => "Content", "panel" => "vance_premium_panel" ) );
     $wp_customize->add_setting( "vance_premium_eyebrow",       array( "default" => "Join the Inner Circle", "sanitize_callback" => "sanitize_text_field" ) );
     $wp_customize->add_control( "vance_premium_eyebrow",       array( "label" => "Eyebrow Text", "section" => "vance_premium_content", "type" => "text" ) );
-    $wp_customize->add_setting( "vance_premium_heading",       array( "default" => "Access <span class=\"highlight\">IBD Clinical Resources</span>", "sanitize_callback" => "wp_kses_post" ) );
+    $wp_customize->add_setting( "vance_premium_heading",       array( "default" => "Access <span class=\"highlight\">Gastro Clinical Resources</span>", "sanitize_callback" => "wp_kses_post" ) );
     $wp_customize->add_control( "vance_premium_heading",       array( "label" => "Heading (HTML - wrap with <span class=\"highlight\"> for accent colour)", "section" => "vance_premium_content", "type" => "textarea" ) );
     $wp_customize->add_setting( "vance_premium_desc",          array( "default" => "Gain access to premium articles, monthly masterclasses, and a personalized health dashboard. Join 50,000+ members on the path to better living.", "sanitize_callback" => "sanitize_textarea_field" ) );
     $wp_customize->add_control( "vance_premium_desc",          array( "label" => "Description", "section" => "vance_premium_content", "type" => "textarea" ) );
@@ -1174,13 +1174,13 @@ function vance_pages_customize_register( $wp_customize ) {
     // inc/page-hero-spotlight.php's config, further down this file.
     // ============================================================
     $wp_customize->add_panel( "vance_discounts_panel", array(
-        "title"    => __( "Page - IBD Discounts", "vance-health-hub" ),
+        "title"    => __( "Page - Gastro Discounts", "vance-health-hub" ),
         "priority" => 49,
     ) );
     $wp_customize->add_section( "vance_discounts_hero", array( "title" => "Hero Section", "panel" => "vance_discounts_panel" ) );
     $wp_customize->add_setting( "vance_discounts_hero_tag",   array( "default" => "Discounts & Freebies", "sanitize_callback" => "sanitize_text_field" ) );
     $wp_customize->add_control( "vance_discounts_hero_tag",   array( "label" => "Tag Label", "section" => "vance_discounts_hero", "type" => "text" ) );
-    $wp_customize->add_setting( "vance_discounts_hero_title", array( "default" => 'Discounts and freebies for <span class="highlight">life with IBD</span>', "sanitize_callback" => "wp_kses_post" ) );
+    $wp_customize->add_setting( "vance_discounts_hero_title", array( "default" => 'Discounts and freebies for <span class="highlight">life with a gut condition</span>', "sanitize_callback" => "wp_kses_post" ) );
     $wp_customize->add_control( "vance_discounts_hero_title", array( "label" => "Title (HTML allowed)", "section" => "vance_discounts_hero", "type" => "textarea" ) );
     $wp_customize->add_setting( "vance_discounts_hero_desc",  array( "default" => "Every UK scheme worth knowing about (toilet access, days out, travel, tax and benefits), checked against the provider's own page, not copied from a leaflet.", "sanitize_callback" => "sanitize_textarea_field" ) );
     $wp_customize->add_control( "vance_discounts_hero_desc",  array( "label" => "Description", "section" => "vance_discounts_hero", "type" => "textarea" ) );

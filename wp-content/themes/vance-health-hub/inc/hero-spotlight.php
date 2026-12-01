@@ -93,7 +93,7 @@ function vance_hero_inherited_copy() {
 		? vance_hero_slide_field_defaults()
 		: array(
 			'title'     => 'Your Partner in <span class="highlight">Lifelong Wellness</span>',
-			'subtitle'  => 'Trusted, science-backed information to help you understand your health, manage your IBD condition, and live your best life through clinical nutrition.',
+			'subtitle'  => 'Trusted, science-backed information to help you understand your health, manage your gut condition, and live your best life through clinical nutrition.',
 			'btn1_text' => "I'm a Practitioner",
 			'btn1_link' => '/healthcare-professionals/',
 			'btn2_text' => "I'm a Patient",

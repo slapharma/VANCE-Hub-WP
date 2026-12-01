@@ -226,8 +226,8 @@ function downloadPDF() {
         <div style="padding: 40px; font-family: Helvetica, Arial, sans-serif; color: #334155;">
             <div style="border-bottom: 2px solid #008080; padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: flex-end;">
                 <div>
-                   <div style="font-size: 24px; font-weight: 800; color: #0A1929; text-transform: uppercase; letter-spacing: 1px;">IBD Research Centre Note</div>
-                   <div style="font-size: 12px; color: #64748b; margin-top: 4px;">Vance Medical • IBD Research Centre</div>
+                   <div style="font-size: 24px; font-weight: 800; color: #0A1929; text-transform: uppercase; letter-spacing: 1px;">Gastro Research Centre Note</div>
+                   <div style="font-size: 12px; color: #64748b; margin-top: 4px;">Vance Medical • Gastro Research Centre</div>
                 </div>
                 <div style="text-align: right; font-size: 11px; color: #94a3b8;">
                     <div>User: <?php echo esc_js(wp_get_current_user()->display_name); ?></div>

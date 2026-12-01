@@ -226,8 +226,9 @@ function vance_page_hero_spotlight_config( $page ) {
 			'legacy_tag'   => 'vance_tool_recipes_badge',
 			'legacy_title' => 'vance_tool_recipes_name',
 			'legacy_desc'  => 'vance_tool_recipes_subtitle',
-			// NB these are the TEMPLATE's fallbacks, not customizer-pages.php's,
-			// which still say "IBD Recipes & Meal Planner". The template's are
+			// NB these are the TEMPLATE's fallbacks, not customizer-pages.php's
+			// (both say "Gastro Recipes & Meal Planner" since 2026-12-01; before
+			// that the Customizer default still said IBD). The template's are
 			// what an unsaved site actually renders — get_theme_mod() answers an
 			// unsaved read with the default the CALLER passes, and the registered
 			// default only seeds the control and the Customizer preview.
@@ -259,8 +260,8 @@ function vance_page_hero_spotlight_config( $page ) {
 			'legacy_tag'   => 'vance_tool_malnutrition_badge',
 			'legacy_title' => 'vance_tool_malnutrition_name',
 			'legacy_desc'  => 'vance_tool_malnutrition_subtitle',
-			'legacy_tag_default'   => 'IBD Screening',
-			'legacy_title_default' => 'IBD Malnutrition Calculator',
+			'legacy_tag_default'   => 'Gastro Screening',
+			'legacy_title_default' => 'Gastro Malnutrition Calculator',
 			'legacy_desc_default'  => 'Clinically-grounded 11-step malnutrition risk screener for IBD patients. Combines MUST, IBD-NST, and GLIM criteria into a single, actionable score.',
 			'image'        => $img_hero . 'malnutrition.jpg',
 			'image_alt'    => __( 'A dietitian sitting beside an older patient, going through a printed sheet with him', 'vance-health-hub' ),
@@ -315,7 +316,7 @@ function vance_page_hero_spotlight_config( $page ) {
 			// complex clinical questions...') that only the Customizer ever sees.
 			'legacy_tag_default'   => 'Information Assistant',
 			'legacy_title_default' => 'VANCE-Ai',
-			'legacy_desc_default'  => 'Ask anything about IBD, clinical nutrition and gastrointestinal health. Every answer is drawn from articles published on the Vance Medical Hub, with links to the sources used.',
+			'legacy_desc_default'  => 'Ask anything about gut health, clinical nutrition and gastro conditions. Every answer is drawn from articles published on the Vance Medical Hub, with links to the sources used.',
 			'image'        => $img_hero . 'askai.jpg',
 			'image_alt'    => __( 'A man on a sofa with a laptop on his knees, typing a question', 'vance-health-hub' ),
 			'btn1_text'    => __( 'Ask a question', 'vance-health-hub' ),
@@ -483,7 +484,7 @@ function vance_page_hero_spotlight_config( $page ) {
 			// Deliberately does NOT say "tell us which track you want": only
 			// the modal opened from a track card carries a TRACK field, and the
 			// form this hero's first button scrolls to does not.
-			'card_text'    => __( 'Self-paced modules for living with IBD, and CPD-accredited deep dives for clinicians. Joining once covers both: one email per track, when that track opens.', 'vance-health-hub' ),
+			'card_text'    => __( 'Self-paced modules for living with a gut condition, and CPD-accredited deep dives for clinicians. Joining once covers both: one email per track, when that track opens.', 'vance-health-hub' ),
 		),
 
 		/*
@@ -536,7 +537,7 @@ function vance_page_hero_spotlight_config( $page ) {
 		),
 
 		/*
-		 * ---- IBD Discounts & Freebies --------------------------------------
+		 * ---- Gastro Discounts & Freebies --------------------------------------
 		 *
 		 * A brand-new page (docs/DISCOUNTS_TOOL_PLAN.md), so unlike every other
 		 * entry above it has no live classic hero to have copied fallbacks
@@ -556,7 +557,7 @@ function vance_page_hero_spotlight_config( $page ) {
 		 * it is worse than no count at all.
 		 */
 		'discounts' => array(
-			'name'         => __( 'IBD Discounts & Freebies', 'vance-health-hub' ),
+			'name'         => __( 'Gastro Discounts & Freebies', 'vance-health-hub' ),
 			'short_name'   => __( 'Discounts', 'vance-health-hub' ),
 			'panel'        => 'vance_discounts_panel',
 			'section'      => 'vance_discounts_hero_spotlight',
@@ -567,7 +568,7 @@ function vance_page_hero_spotlight_config( $page ) {
 			'legacy_title' => 'vance_discounts_hero_title',
 			'legacy_desc'  => 'vance_discounts_hero_desc',
 			'legacy_tag_default'   => 'Discounts & Freebies',
-			'legacy_title_default' => 'Discounts and freebies for <span class="highlight">life with IBD</span>',
+			'legacy_title_default' => 'Discounts and freebies for <span class="highlight">life with a gut condition</span>',
 			'legacy_desc_default'  => 'Every UK scheme worth knowing about (toilet access, days out, travel, tax and benefits), checked against the provider\'s own page, not copied from a leaflet.',
 			'motif'        => true,
 			'image'        => '',
@@ -1220,9 +1221,9 @@ function vance_page_hero_spotlight_tools( $page ) {
 			'slug'     => 'malnutrition-calculator',
 			'path'     => '/malnutrition-calculator/',
 			'name_key' => 'vance_tool_malnutrition_name',
-			'name_def' => 'IBD Malnutrition Calculator',
+			'name_def' => 'Gastro Malnutrition Calculator',
 			'tag_key'  => 'vance_tool_malnutrition_badge',
-			'tag_def'  => 'IBD Screening',
+			'tag_def'  => 'Gastro Screening',
 			'short'    => __( 'Malnutrition', 'vance-health-hub' ),
 		),
 	);
@@ -1418,7 +1419,7 @@ function vance_page_hero_spotlight_downloads() {
 }
 
 /**
- * Live scheme counts for IBD Discounts & Freebies' utility band. Reads
+ * Live scheme counts for Gastro Discounts & Freebies' utility band. Reads
  * inc/discount-data.php's vance_discount_counts() rather than a second
  * literal array — the plan's explicit instruction for this slot — so the
  * band can never disagree with the directory grid it sits above.

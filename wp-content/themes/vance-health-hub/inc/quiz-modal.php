@@ -3,7 +3,7 @@
  * Health Discovery Quiz — modal.
  *
  * Styling is the shared modal kit (assets/css/vance-modal-kit.css), a port of
- * the IBD Malnutrition Calculator's design: wash background, one white card,
+ * the Gastro Malnutrition Calculator's design: wash background, one white card,
  * pill badge over an uppercase title, thin progress rail, and large option
  * rows that lift on hover and fill teal when selected.
  *

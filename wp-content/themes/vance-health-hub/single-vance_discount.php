@@ -93,7 +93,7 @@ while ( have_posts() ) :
 				<?php if ( $row['category'] ) : ?>
 					<?php // The correct action for a category pill: back to the
 					// directory, pre-filtered to this scheme's own category. ?>
-					<a class="vhh-hero-spotlight__eyebrow vance-discount-hero-eyebrow" href="<?php echo esc_url( add_query_arg( 'cat', $row['category']['slug'], home_url( '/ibd-discounts/' ) ) . '#discounts-grid' ); ?>"><?php echo esc_html( $row['category']['name'] ); ?></a>
+					<a class="vhh-hero-spotlight__eyebrow vance-discount-hero-eyebrow" href="<?php echo esc_url( add_query_arg( 'cat', $row['category']['slug'], home_url( '/gastro-discounts/' ) ) . '#discounts-grid' ); ?>"><?php echo esc_html( $row['category']['name'] ); ?></a>
 				<?php endif; ?>
 				<h1 class="vhh-hero-spotlight__title" style="font-size:clamp(26px,3.4vw,38px);max-width:700px;margin:0 0 8px;"><?php the_title(); ?></h1>
 				<?php if ( $row['provider'] ) : ?>

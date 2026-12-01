@@ -1,5 +1,5 @@
 /**
- * IBD Discounts & Freebies — client-side filtering, Save toggle, tier-2 popup.
+ * Gastro Discounts & Freebies — client-side filtering, Save toggle, tier-2 popup.
  *
  * Region + text search filtering only (category stays server-rendered via
  * `?cat=` for the no-JS case — see template-parts/discount-directory.php).

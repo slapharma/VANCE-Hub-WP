@@ -1,6 +1,6 @@
 <?php
 /**
- * IBD Discounts & Freebies — "Suggest a Discount".
+ * Gastro Discounts & Freebies — "Suggest a Discount".
  *
  * A promo card that sits in the directory grid (pinned to the top of the
  * right-hand column) and at the top of every single scheme page's sidebar,
@@ -31,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Where suggestions are emailed.
  *
- * Customizer → Page - IBD Discounts → Suggest a Discount, falling back to the
+ * Customizer → Page - Gastro Discounts → Suggest a Discount, falling back to the
  * site admin email so the feature works before anyone sets it.
  *
  * @return string
@@ -62,7 +62,7 @@ function vance_discount_suggest_card( $context = 'grid' ) {
 	<div class="vance-discount-suggest vance-discount-suggest--<?php echo esc_attr( $context ); ?>">
 		<span class="vance-discount-suggest__eyebrow"><?php esc_html_e( 'Know one we\'ve missed?', 'vance-health-hub' ); ?></span>
 		<h3 class="vance-discount-suggest__title"><?php esc_html_e( 'Suggest a discount', 'vance-health-hub' ); ?></h3>
-		<p class="vance-discount-suggest__body"><?php esc_html_e( 'Tell us about a scheme, discount or freebie that helps with life with IBD. We check every suggestion against the provider\'s own page before it goes up.', 'vance-health-hub' ); ?></p>
+		<p class="vance-discount-suggest__body"><?php esc_html_e( 'Tell us about a scheme, discount or freebie that helps with life with a gut condition. We check every suggestion against the provider\'s own page before it goes up.', 'vance-health-hub' ); ?></p>
 		<button type="button" class="vance-discount-apply-btn vance-discount-suggest__btn" data-vance-discount-suggest>
 			<?php esc_html_e( 'Suggest a discount', 'vance-health-hub' ); ?>
 		</button>
@@ -189,7 +189,7 @@ function vance_ajax_suggest_discount() {
 	$submitter  = ( $user && $user->exists() ) ? sprintf( '%s <%s>', $user->display_name, $user->user_email ) : __( 'Not signed in', 'vance-health-hub' );
 
 	$lines = array(
-		__( 'A visitor suggested a discount for the IBD Discounts & Freebies directory.', 'vance-health-hub' ),
+		__( 'A visitor suggested a discount for the Gastro Discounts & Freebies directory.', 'vance-health-hub' ),
 		'',
 		sprintf( '%s %s', __( 'Name:', 'vance-health-hub' ), $name ),
 		sprintf( '%s %s', __( 'Link:', 'vance-health-hub' ), $url ? $url : __( '(none given)', 'vance-health-hub' ) ),
@@ -199,7 +199,7 @@ function vance_ajax_suggest_discount() {
 		'',
 		'---',
 		sprintf( '%s %s', __( 'Suggested by:', 'vance-health-hub' ), $submitter ),
-		sprintf( '%s %s', __( 'Sent from:', 'vance-health-hub' ), $from_page ? $from_page : home_url( '/ibd-discounts/' ) ),
+		sprintf( '%s %s', __( 'Sent from:', 'vance-health-hub' ), $from_page ? $from_page : home_url( '/gastro-discounts/' ) ),
 	);
 
 	$headers = array( "From: {$site_name} <{$from_addr}>" );

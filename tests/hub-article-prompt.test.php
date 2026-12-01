@@ -321,7 +321,7 @@ check( 'nutrition: the button goes to the malnutrition calculator', has( $NUT, '
 check( 'nutrition: the image is a background, not an img', has( $NUT, 'vhub-aprompt__img' ) && ! has( $NUT, '<img' ) );
 $DIS = prompt_run( art_mods( array( 'vance_hub_aprompt_tool_food' => 'discounts' ) ), paras( 6 ), array( a_cat( 1, 'food' ) ) );
 check( 'discounts: the tile title (escaped), text and button are printed', has( $DIS, 'Discounts &amp; benefits' ) && has( $DIS, 'See the UK schemes for toilet access' ) && has( $DIS, 'See the schemes' ) );
-check( 'discounts: the button goes to the discounts page', has( $DIS, 'ibd-discounts' ) );
+check( 'discounts: the button goes to the discounts page', has( $DIS, 'gastro-discounts' ) );
 
 // A tool with no address is never offered: the fallback is the Self-Assessment.
 check( 'no address: find_tool skips a tool with an empty href', array() === vance_hub_article_find_tool( array( array( 'mod' => 'nutrition', 'href' => '', 'cta' => 'Go', 'title' => 'T', 'desc' => 'D' ) ), 'nutrition' ) );

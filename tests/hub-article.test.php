@@ -535,7 +535,7 @@ unset( $GLOBALS['MODS']['vance_askai_highlight_enable'] );
 check( 'sidebar: tools card renders', false !== strpos( $S, 'vhub-acard--tools' ) );
 preg_match_all( '/<a class="vhub-atool vhub-atool--([a-z]+)" href="([^"]+)"/', $S, $tm );
 check( 'sidebar: two tools, mapped first then discounts', $tm[1] === array( 'survey', 'discounts' ) );
-check( 'sidebar: real tool URLs', $tm[2] === array( 'https://example.test/gastro-health-survey/', 'https://example.test/ibd-discounts/' ) );
+check( 'sidebar: real tool URLs', $tm[2] === array( 'https://example.test/gastro-health-survey/', 'https://example.test/gastro-discounts/' ) );
 $survey_tile_desc = '';
 foreach ( vance_hub_tools() as $tile_row ) {
 	if ( isset( $tile_row['mod'] ) && 'survey' === $tile_row['mod'] ) {

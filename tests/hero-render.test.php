@@ -123,14 +123,14 @@ check( "planner: intro is not empty",    strpos( $p4, "EPA-rich" ) !== false );
 
 set_mods( array( "vance_malnutrition_hero_style" => "spotlight" ) );
 $p5 = render( "malnutrition" );
-check( "calculator: eyebrow is not empty",  strpos( $p5, "IBD Screening" ) !== false );
-check( "calculator: headline is not empty", strpos( $p5, "IBD Malnutrition Calculator" ) !== false );
+check( "calculator: eyebrow is not empty",  strpos( $p5, "Gastro Screening" ) !== false );
+check( "calculator: headline is not empty", strpos( $p5, "Gastro Malnutrition Calculator" ) !== false );
 check( "calculator: intro is not empty",    strpos( $p5, "MUST, IBD-NST" ) !== false );
 
 // And every band is filled on a pristine site too -- it reads the OTHER tools'
 // name and badge settings, which are just as unsaved.
 check( "survey band names the planner",     strpos( $p3, "Meal Planner" ) !== false );
-check( "survey band names the calculator",  strpos( $p3, "IBD Malnutrition Calculator" ) !== false );
+check( "survey band names the calculator",  strpos( $p3, "Gastro Malnutrition Calculator" ) !== false );
 check( "planner band names the survey",     strpos( $p4, "Gastro Self-Assessment" ) !== false );
 check( "calculator band names the survey",  strpos( $p5, "Gastro Self-Assessment" ) !== false );
 
@@ -371,7 +371,7 @@ set_mods( array(
     'vance_malnutrition_hero_style' => 'spotlight',
     'vance_hquiz_hero_title'        => 'Gastro Self-Assessment',
     'vance_tool_recipes_name'       => 'Gastro Recipes & Meal Planner',
-    'vance_tool_malnutrition_name'  => 'IBD Malnutrition Calculator',
+    'vance_tool_malnutrition_name'  => 'Gastro Malnutrition Calculator',
 ) );
 $m = render( 'malnutrition' );
 check( 'markup is balanced', tags_balanced( $m ) );
@@ -394,7 +394,7 @@ set_mods( array( 'vance_recipes_hero_style' => 'spotlight' ) );
 $r = render( 'recipes' );
 check( 'the planner does not list itself',
        strpos( $r, 'href="https://example.test/gastro-meal-planner/"' ), false );
-check( 'the planner lists the calculator', strpos( $r, 'IBD Malnutrition Calculator' ) !== false );
+check( 'the planner lists the calculator', strpos( $r, 'Gastro Malnutrition Calculator' ) !== false );
 check( 'planner CTAs are its own anchors',
        strpos( $r, 'href="#recipes"' ) !== false && strpos( $r, 'href="#planner"' ) !== false );
 
@@ -403,7 +403,7 @@ set_mods( array( 'vance_recipes_hero_style' => 'spotlight',
                  'vance_tool_malnutrition_name' => 'Nutrition Risk Check' ) );
 $r2 = render( 'recipes' );
 check( 'a renamed tool is renamed in the band', strpos( $r2, 'Nutrition Risk Check' ) !== false );
-check( 'and the old name is gone',              strpos( $r2, 'IBD Malnutrition Calculator' ) === false );
+check( 'and the old name is gone',              strpos( $r2, 'Gastro Malnutrition Calculator' ) === false );
 
 // A cleared name drops its cell rather than rendering an empty one.
 set_mods( array( 'vance_recipes_hero_style' => 'spotlight',
@@ -434,7 +434,7 @@ check( 'markup is balanced', tags_balanced( $ai ) );
 check( 'askai lists all three tools',
        strpos( $ai, 'Gastro Self-Assessment' ) !== false
     && strpos( $ai, 'Meal Planner' ) !== false
-    && strpos( $ai, 'IBD Malnutrition Calculator' ) !== false );
+    && strpos( $ai, 'Gastro Malnutrition Calculator' ) !== false );
 check( 'askai has NO "browse all" cell (that would be a fourth)',
        strpos( $ai, 'href="https://example.test/free-health-tools/"' ), false );
 check( 'every band is exactly three cells',
@@ -509,7 +509,7 @@ check( 'markup is balanced', tags_balanced( $tp ) );
 check( 'the shelf lists all three tools',
        strpos( $tp, 'Gastro Self-Assessment' ) !== false
     && strpos( $tp, 'Meal Planner' ) !== false
-    && strpos( $tp, 'IBD Malnutrition Calculator' ) !== false );
+    && strpos( $tp, 'Gastro Malnutrition Calculator' ) !== false );
 check( 'and does NOT link to itself',
        strpos( $tp, 'href="https://example.test/free-health-tools/"' ), false );
 check( 'still exactly three cells',

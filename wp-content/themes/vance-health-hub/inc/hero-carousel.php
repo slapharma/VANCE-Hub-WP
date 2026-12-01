@@ -46,7 +46,7 @@ function vance_hero_slide_field_defaults() {
 		'tag_color'             => '#008080',
 		'tag_border'            => '#008080',
 		'title'                 => 'Your Partner in <span class="highlight">Lifelong Wellness</span>',
-		'subtitle'              => 'Trusted, science-backed information to help you understand your health, manage your IBD condition, and live your best life through clinical nutrition.',
+		'subtitle'              => 'Trusted, science-backed information to help you understand your health, manage your gut condition, and live your best life through clinical nutrition.',
 		'subtitle_color'        => '#cbd5e1',
 		'bg_color'              => '#0A1929',
 		'title_size'            => 52,

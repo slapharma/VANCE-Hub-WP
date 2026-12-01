@@ -49,7 +49,7 @@ function vance_discount_signal_labels() {
 		'employed'         => __( 'Employed', 'vance-health-hub' ),
 		'needs_companion'  => __( 'Needs a companion', 'vance-health-hub' ),
 		'child_under_16'   => __( 'Child under 16', 'vance-health-hub' ),
-		'ibd_diagnosis'    => __( 'IBD diagnosis alone', 'vance-health-hub' ),
+		'ibd_diagnosis'    => __( 'Gut condition diagnosis alone', 'vance-health-hub' ),
 	);
 }
 

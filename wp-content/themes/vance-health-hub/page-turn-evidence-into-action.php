@@ -125,7 +125,7 @@ $evd_cta_text_color   = vance_get_theme_mod( 'vance_evidence_cta_text_color',  '
 
     $pillar_defaults = array(
         1 => array( 'Clinical Trials',     'Randomised controlled trials and phase II–IV studies investigating medical food and nutritional interventions in IBD, SIBO, and related GI conditions.' ),
-        2 => array( 'Real-World Data',     'Longitudinal outcomes from registered patient cohorts, post-market surveillance, and anonymised dashboard analytics across thousands of IBD journeys.' ),
+        2 => array( 'Real-World Data',     'Longitudinal outcomes from registered patient cohorts, post-market surveillance, and anonymised dashboard analytics across thousands of gut health journeys.' ),
         3 => array( 'Peer-Reviewed Science','Curated meta-analyses and systematic reviews from Gut, AJG, Lancet Gastro, JCN, and other indexed journals, summarised for bedside use.' ),
         4 => array( 'Expert Consensus',    'Multidisciplinary panel statements from gastroenterologists, dietitians, and pharmacists who have validated the protocol pathways we publish.' ),
     );

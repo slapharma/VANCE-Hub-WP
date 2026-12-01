@@ -28,7 +28,7 @@ $wl_bg_to       = vance_get_theme_mod( 'vance_edu_waitlist_bg_to',   '#006666' )
 $wl_text_color  = vance_get_theme_mod( 'vance_edu_waitlist_text_color', '#ffffff' );
 
 $track_defaults = array(
-    1 => array( 'Patient Courses', "Self-paced modules on living with IBD: nutrition fundamentals, symptom tracking, mealtime confidence, and working with your care team. Designed in plain English with downloadable worksheets." ),
+    1 => array( 'Patient Courses', "Self-paced modules on living with a gut condition: nutrition fundamentals, symptom tracking, mealtime confidence, and working with your care team. Designed in plain English with downloadable worksheets." ),
     2 => array( 'Practitioner Courses', "CPD-accredited deep dives on FSMP integration, Omega-3 dosing, malnutrition screening, and translating evidence into protocols. Built for gastroenterologists, dietitians, GPs, and pharmacists." ),
 );
 $track_colors = array(
@@ -82,7 +82,7 @@ $track_icons = array(
 
     <!-- INTRO — cloned from page-tools-resources.php, same shape + 64px padding -->
     <?php
-    $intro_title    = vance_get_theme_mod( 'vance_edu_intro_title',         'Courses crafted by clinicians, for life with IBD' );
+    $intro_title    = vance_get_theme_mod( 'vance_edu_intro_title',         'Courses crafted by clinicians, for life with a gut condition' );
     $intro_desc     = vance_get_theme_mod( 'vance_edu_intro_desc',          'Self-paced patient courses and CPD-accredited practitioner modules, written, reviewed, and field-tested by gastroenterologists and dietitians. Pick a track below to be notified when enrolment opens.' );
     $intro_eyebrow  = vance_get_theme_mod( 'vance_edu_intro_eyebrow',       'Coming Soon' );
     $intro_bg       = vance_get_theme_mod( 'vance_edu_intro_bg_color',      '#ffffff' );

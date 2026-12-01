@@ -1450,7 +1450,7 @@ function vance_health_hub_scripts() {
         wp_localize_script( 'vance-recipe-single', 'vanceRecipeSingle', vance_recipe_single_script_config( get_queried_object_id() ) );
     }
 
-    // IBD Discounts & Freebies. is_singular( 'post' ) covers the
+    // Gastro Discounts & Freebies. is_singular( 'post' ) covers the
     // featured-discount sidebar block single.php renders on every article
     // (plan §10 step 4) — its CSS classes (.vance-discount-featured) live in
     // this stylesheet rather than a second copy in main.css. The dashboard
@@ -1626,7 +1626,7 @@ add_action( 'template_redirect', 'vance_tool_embed_trim_head' );
  * is_page_template() alone returns false.
  *
  * Also covers the Healthcare Quiz and the tool-page-shell.php-based tool
- * pages (Malnutrition Calculator, IBD Recipes): each bakes
+ * pages (Malnutrition Calculator, Gastro Recipes): each bakes
  * `is_user_logged_in()` straight into the emitted HTML/JS at render time
  * (e.g. `var loggedIn = <?php echo $is_logged_in ? 'true' : 'false'; ?>` in
  * tool-page-shell.php, and an `if(is_user_logged_in())` PHP guard around the
@@ -3935,14 +3935,14 @@ require get_template_directory() . '/inc/dashboard-functions.php';
 
 /**
  * Include the Recipe Catalogue
- * Slug → {name, image, url} mirror of the IBD Recipes bundle, so the dashboard
+ * Slug → {name, image, url} mirror of the Gastro Recipes bundle, so the dashboard
  * can render meal thumbnails and full-recipe links against saved meal plans.
  * Must load before dashboard templates that expand saved plans.
  */
 require get_template_directory() . '/inc/recipe-catalogue.php';
 
 /**
- * Recipe CPT — native replacement for the iframed IBD Recipes bundle
+ * Recipe CPT — native replacement for the iframed Gastro Recipes bundle
  * (see the rebuild plan). CPT/taxonomy registration, admin meta boxes, and
  * the one-time WP-CLI draft converter. recipe-admin.php's parse/format
  * helpers and recipe-catalogue.php's data functions are both needed by the
@@ -3954,7 +3954,7 @@ require get_template_directory() . '/inc/recipe-converter.php';
 require get_template_directory() . '/inc/recipe-frontend.php';
 
 /**
- * IBD Discounts & Freebies CPT (docs/DISCOUNTS_TOOL_PLAN.md). CPT/taxonomy
+ * Gastro Discounts & Freebies CPT (docs/DISCOUNTS_TOOL_PLAN.md). CPT/taxonomy
  * registration + `wp vance discounts import`, admin meta boxes, directory
  * data + matcher + card rendering, dashboard AJAX, then the link/content
  * checker — check loads last because it adds its own Posts-list column on
@@ -5662,7 +5662,7 @@ function vance_customize_register( $wp_customize ) {
         'panel'    => 'vance_content_panel',
     ) );
 
-    $wp_customize->add_setting( 'vance_kb_mini_hero_title', array( 'default' => 'IBD Research KNOWLEDGEBASE', 'sanitize_callback' => 'sanitize_text_field' ) );
+    $wp_customize->add_setting( 'vance_kb_mini_hero_title', array( 'default' => 'Gastro Research KNOWLEDGEBASE', 'sanitize_callback' => 'sanitize_text_field' ) );
     $wp_customize->add_control( 'vance_kb_mini_hero_title', array( 'label' => 'Main Title Text', 'section' => 'vance_kb_mini_hero', 'type' => 'text' ) );
 
     $wp_customize->add_setting( 'vance_kb_mini_hero_subtitle', array( 'default' => 'Catch Up on the Latest Articles and More...', 'sanitize_callback' => 'sanitize_textarea_field' ) );
@@ -6899,7 +6899,7 @@ function vance_customize_register( $wp_customize ) {
     $wp_customize->add_setting( 'vance_footer_logo', array( 'default' => '', 'sanitize_callback' => 'esc_url_raw' ) );
     $wp_customize->add_control( new WP_Customize_Image_Control( $wp_customize, 'vance_footer_logo', array( 'label' => 'Footer Logo Image', 'section' => 'vance_footer_brand' ) ) );
 
-    $wp_customize->add_setting( 'vance_footer_brand_text', array( 'default' => 'Advancing IBD Research knowledge and tools transforming the modern healthcare environment.', 'sanitize_callback' => 'sanitize_textarea_field' ) );
+    $wp_customize->add_setting( 'vance_footer_brand_text', array( 'default' => 'Advancing Gastro Research knowledge and tools transforming the modern healthcare environment.', 'sanitize_callback' => 'sanitize_textarea_field' ) );
     $wp_customize->add_control( 'vance_footer_brand_text', array( 'label' => 'Brand Text below Logo', 'section' => 'vance_footer_brand', 'type' => 'textarea' ) );
 
     $wp_customize->add_setting( 'vance_footer_copyright', array( 'default' => '(c) 2024 Vance Medical Group. All rights reserved.', 'sanitize_callback' => 'sanitize_text_field' ) );

@@ -15,9 +15,9 @@ get_header( $vance_embed ? 'embed' : '' );
 require_once get_template_directory() . '/inc/tool-brand-css.php';
 
 $vance_tool_slug         = 'malnutrition-calculator';
-$vance_tool_name         = vance_get_theme_mod( 'vance_tool_malnutrition_name', 'IBD Malnutrition Calculator' );
+$vance_tool_name         = vance_get_theme_mod( 'vance_tool_malnutrition_name', 'Gastro Malnutrition Calculator' );
 $vance_tool_subtitle     = vance_get_theme_mod( 'vance_tool_malnutrition_subtitle', 'Clinically-grounded 11-step malnutrition risk screener for IBD patients. Combines MUST, IBD-NST, and GLIM criteria into a single, actionable score.' );
-$vance_tool_badge          = vance_get_theme_mod( 'vance_tool_malnutrition_badge', 'IBD Screening' );
+$vance_tool_badge          = vance_get_theme_mod( 'vance_tool_malnutrition_badge', 'Gastro Screening' );
 $vance_tool_badge_bg       = vance_get_theme_mod( 'vance_tool_malnutrition_badge_bg', '' );
 $vance_tool_badge_color    = vance_get_theme_mod( 'vance_tool_malnutrition_badge_color', '' );
 $vance_tool_title_color    = vance_get_theme_mod( 'vance_tool_malnutrition_name_color', '' );
