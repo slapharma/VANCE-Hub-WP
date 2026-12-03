@@ -3610,19 +3610,16 @@ add_action( 'wp_ajax_vance_edu_waitlist_signup', 'vance_edu_waitlist_signup_ajax
  * ===================================================================== */
 
 /**
- * Resolve client IP honouring common proxy headers.
- * Falls back to REMOTE_ADDR, then to 0.0.0.0.
+ * Client IP for rate limiting: REMOTE_ADDR only, else 0.0.0.0.
+ *
+ * Never trust CF-Connecting-IP, X-Forwarded-For or X-Real-IP: any client can send them,
+ * and one forged header would give a fresh rate-limit bucket on every request.
+ * Hostinger CDN sets REMOTE_ADDR to the visitor's address before PHP runs.
+ * If the site moves behind a proxy that does not do that, fix it in the web server.
  */
 function vance_get_client_ip() {
-    foreach ( array( 'HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'REMOTE_ADDR' ) as $h ) {
-        if ( ! empty( $_SERVER[ $h ] ) ) {
-            $candidate = trim( explode( ',', $_SERVER[ $h ] )[0] );
-            if ( filter_var( $candidate, FILTER_VALIDATE_IP ) ) {
-                return $candidate;
-            }
-        }
-    }
-    return '0.0.0.0';
+    $ip = isset( $_SERVER['REMOTE_ADDR'] ) ? trim( (string) $_SERVER['REMOTE_ADDR'] ) : '';
+    return filter_var( $ip, FILTER_VALIDATE_IP ) ? $ip : '0.0.0.0';
 }
 
 /**
