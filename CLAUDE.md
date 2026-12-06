@@ -538,7 +538,7 @@ not work or did not exist. Load order matters where noted.
 
 | File | Does |
 |---|---|
-| `inc/seo-archive-robots.php` | Noindexes tag and author archives, the eleven unwritten pages, and undescribed recipe terms. Self-healing: write the page or the term description and it indexes again. Author archive is gated on the author having a bio. |
+| `inc/seo-archive-robots.php` | Noindexes tag, date and author archives, the eleven unwritten pages, and undescribed recipe terms. Self-healing: write the page or the term description and it indexes again. Author archive is gated on the author having a bio. Hooks both core `wp_robots` and `aioseo_robots_meta`: AIOSEO is inactive (since 2026-11-30), and an inactive plugin's filter never runs. Never put a rule in only one of the two. |
 | `inc/seo-title.php` | Strips the ` - Vance Health Hub` suffix from titles. Front page keeps its brand-first title. |
 | `inc/citation-links.php` | Makes the 635 DOIs clickable at display time. Nothing rewrites `post_content`. |
 | `inc/citation-check.php` | Resolves every DOI against CrossRef on publish; `wp vance citations`. **Requires citation-links.php first** — reuses its punctuation helper. |
