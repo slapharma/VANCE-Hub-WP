@@ -167,3 +167,68 @@ function vance_retired_redirect() {
 	exit;
 }
 add_action( 'template_redirect', 'vance_retired_redirect', 1 );
+
+/**
+ * User meta key that holds an author's retired user_nicename.
+ */
+const VANCE_OLD_NICENAME_META = '_vance_old_nicename';
+
+/**
+ * 301 an author address that uses a retired user_nicename to the current one.
+ *
+ * WordPress keeps old slugs for posts (_wp_old_slug) but not for users, so a
+ * changed user_nicename leaves the old /author/<slug>/ address as an empty
+ * archive. The old slug is stored in the user's meta, never in this file: on
+ * 2026-12-06 four staff slugs were changed because they were the users' email
+ * addresses, and this repository is public.
+ *
+ * To retire a slug: update_user_meta( $user_id, VANCE_OLD_NICENAME_META, $old_slug ),
+ * then change user_nicename.
+ *
+ * @return void
+ */
+function vance_old_author_redirect() {
+	// Read the author_name query var, not is_author(). On a paged or feed
+	// request for an unknown slug (/author/<old>/page/2/) WordPress has already
+	// called set_404(), which clears is_author but keeps the query vars.
+	$slug = sanitize_title( (string) get_query_var( 'author_name' ) );
+	if ( '' === $slug ) {
+		return;
+	}
+
+	// A slug that is some user's CURRENT nicename is never redirected, even when
+	// another user holds it as an old slug. This also makes a loop impossible,
+	// and it does not depend on the query state, which a 404 has reset.
+	if ( get_user_by( 'slug', $slug ) ) {
+		return;
+	}
+
+	$ids = get_users( array(
+		'meta_key'    => VANCE_OLD_NICENAME_META,
+		'meta_value'  => $slug,
+		'number'      => 1,
+		'fields'      => 'ID',
+		'count_total' => false,
+	) );
+	if ( empty( $ids ) ) {
+		return;
+	}
+
+	// Keep the feed and the page number, so /author/<old>/feed/ and
+	// /author/<old>/page/2/ land on the same view of the new archive.
+	$id    = (int) $ids[0];
+	$feed  = (string) get_query_var( 'feed' );
+	$paged = (int) get_query_var( 'paged' );
+	if ( '' !== $feed ) {
+		$target = get_author_feed_link( $id, 'feed' === $feed ? '' : $feed );
+	} elseif ( $paged > 1 ) {
+		$base   = ! empty( $GLOBALS['wp_rewrite']->pagination_base ) ? $GLOBALS['wp_rewrite']->pagination_base : 'page';
+		$target = user_trailingslashit( trailingslashit( get_author_posts_url( $id ) ) . $base . '/' . $paged, 'paged' );
+	} else {
+		$target = get_author_posts_url( $id );
+	}
+
+	wp_safe_redirect( vance_redirect_keep_query( $target ), 301 );
+	exit;
+}
+add_action( 'template_redirect', 'vance_old_author_redirect', 1 );
