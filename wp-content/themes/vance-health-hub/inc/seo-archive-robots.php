@@ -49,6 +49,11 @@
  * settings will then take over on their own, and it becomes a harmless no-op
  * either way.
  *
+ * AIOSEO has been inactive since 2026-11-30, and an inactive plugin's filter
+ * never runs. The same rules therefore also hook core's wp_robots filter
+ * (vance_noindex_core_robots(), at the end of this file). That is the tag the
+ * site prints while AIOSEO is off. Never move a rule into only one of the two.
+ *
  * Why these URLs:
  *
  *   - Tag archives duplicate the titles of the seven condition hub pages and
@@ -176,24 +181,19 @@ function vance_term_is_undescribed( $term ) {
 }
 
 /**
- * Add noindex to the AIOSEO robots meta on tag and author archives.
+ * Is the current request a tag, date or bio-less author archive?
  *
- * @param array $attributes AIOSEO's robots attributes, keyed by directive.
- * @return array
+ * @return bool
  */
-function vance_noindex_thin_archives( $attributes ) {
-	if ( ! is_array( $attributes ) ) {
-		return $attributes;
-	}
-
+function vance_is_thin_archive() {
 	if ( is_tag() ) {
-		$attributes['noindex'] = 'noindex';
+		return true;
 	}
 
 	// Date archives (/2026/09/, /2026/) duplicate the post listing with no
 	// query of their own worth ranking for.
 	if ( is_date() ) {
-		$attributes['noindex'] = 'noindex';
+		return true;
 	}
 
 	/*
@@ -211,34 +211,73 @@ function vance_noindex_thin_archives( $attributes ) {
 		$author = get_queried_object();
 		$bio    = ( $author instanceof WP_User ) ? trim( wp_strip_all_tags( (string) $author->description ) ) : '';
 
-		if ( '' === $bio ) {
-			$attributes['noindex'] = 'noindex';
-		}
+		return '' === $bio;
 	}
 
+	return false;
+}
+
+/**
+ * Is the current request an unwritten page or an undescribed recipe term archive?
+ *
+ * @return bool
+ */
+function vance_is_unwritten_url() {
+	if ( is_page() && vance_page_is_placeholder( get_queried_object() ) ) {
+		return true;
+	}
+
+	return is_tax( vance_recipe_taxonomies() ) && vance_term_is_undescribed( get_queried_object() );
+}
+
+/**
+ * Add noindex to the AIOSEO robots meta on tag, date and author archives.
+ *
+ * @param array $attributes AIOSEO's robots attributes, keyed by directive.
+ * @return array
+ */
+function vance_noindex_thin_archives( $attributes ) {
+	if ( is_array( $attributes ) && vance_is_thin_archive() ) {
+		$attributes['noindex'] = 'noindex';
+	}
 	return $attributes;
 }
 add_filter( 'aioseo_robots_meta', 'vance_noindex_thin_archives' );
 
 /**
- * Add noindex to unwritten pages and undescribed recipe term archives.
+ * Add noindex to the AIOSEO robots meta on unwritten pages and undescribed recipe term archives.
  *
  * @param array $attributes AIOSEO's robots attributes, keyed by directive.
  * @return array
  */
 function vance_noindex_unwritten_urls( $attributes ) {
-	if ( ! is_array( $attributes ) ) {
-		return $attributes;
-	}
-
-	if ( is_page() && vance_page_is_placeholder( get_queried_object() ) ) {
+	if ( is_array( $attributes ) && vance_is_unwritten_url() ) {
 		$attributes['noindex'] = 'noindex';
 	}
-
-	if ( is_tax( vance_recipe_taxonomies() ) && vance_term_is_undescribed( get_queried_object() ) ) {
-		$attributes['noindex'] = 'noindex';
-	}
-
 	return $attributes;
 }
 add_filter( 'aioseo_robots_meta', 'vance_noindex_unwritten_urls' );
+
+/**
+ * The same rules in the core robots tag, which prints whether or not AIOSEO is active.
+ *
+ * AIOSEO was switched off on 2026-11-30. From then until this filter existed,
+ * the two AIOSEO filters above never ran and every one of these URLs was
+ * indexable. Keep both halves: this one is the tag core prints, the AIOSEO
+ * ones are the tag AIOSEO prints if it is switched back on.
+ *
+ * @param array $robots Core robots directives.
+ * @return array
+ */
+function vance_noindex_core_robots( $robots ) {
+	if ( ! is_array( $robots ) ) {
+		return $robots;
+	}
+	if ( vance_is_thin_archive() || vance_is_unwritten_url() ) {
+		$robots['noindex'] = true;
+		$robots['follow']  = true;
+		unset( $robots['index'] );
+	}
+	return $robots;
+}
+add_filter( 'wp_robots', 'vance_noindex_core_robots', 20 );
