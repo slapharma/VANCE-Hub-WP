@@ -128,7 +128,7 @@ if ( '' === $vmp_title ) {
 				<h2><?php esc_html_e( '7. Know when to seek professional help', 'vance-health-hub' ); ?></h2>
 				<p><?php esc_html_e( 'The Community is not a medical service and is not monitored as an emergency support service. Please do not wait for a Community response if you need urgent medical attention.', 'vance-health-hub' ); ?></p>
 				<ul>
-					<li><?php esc_html_e( 'Urgent medical help: call 111 in England, Scotland or Wales. In Northern Ireland, contact your GP or local out-of-hours service.', 'vance-health-hub' ); ?></li>
+					<li><?php esc_html_e( 'Urgent medical help: call 111, or contact your GP or local out-of-hours service.', 'vance-health-hub' ); ?></li>
 					<li><?php esc_html_e( 'Life-threatening emergency: call 999.', 'vance-health-hub' ); ?></li>
 					<li><?php esc_html_e( 'Outside the UK: contact your local urgent care or emergency service.', 'vance-health-hub' ); ?></li>
 				</ul>

@@ -928,6 +928,21 @@ check( 'report: a reply can be reported', is_object( $R ) && true === $R->succes
 check( 'report: a reported reply is unapproved (comment_approved 0)', '0' === (string) $GLOBALS['WP']['comments'][ $RC ]->comment_approved );
 check( 'report: a reported reply is in the Reported tab', in_array( $RC, array_column( vance_community_queue_rows( 'reported' ), 'id' ), true ) );
 
+// Section 6 of the rules page lists harmful or illegal content, so the form has a reason for it.
+check( 'report: the member form offers exactly five reasons, with "harmful" among them', array( 'medical', 'unkind', 'spam', 'personal', 'harmful' ) === array_keys( vance_community_report_reasons() ) );
+arrange( on_mods(), array(), 5 );
+member_setup();
+member_setup( 6, 'tom@example.test', array( 'first_name' => 'Tom' ) );
+$Q = cs_seed_question( 6, 'approved', 'A question with harmful content', '', 0, 'ibd' );
+member_post( array( 'kind' => 'question', 'id' => (string) $Q, 'reason' => 'harmful' ) );
+$R = reply_of( 'vance_community_ajax_report' );
+check( 'report: the harmful reason is accepted', is_object( $R ) && true === $R->success );
+check( 'report: the harmful report row holds the reason key', 0 === strpos( (string) get_post_meta( $Q, '_vance_community_report', true ), '5|harmful|' ) );
+$ROW = array_values( array_filter( vance_community_queue_rows( 'reported' ), function ( $row ) use ( $Q ) {
+	return $row['id'] === $Q;
+} ) );
+check( 'report: the queue row names the harmful reason, not "Other"', isset( $ROW[0] ) && 'Harmful or illegal (1)' === $ROW[0]['reports'] );
+
 arrange( on_mods(), array(), 5 );
 member_setup();
 member_setup( 6, 'tom@example.test', array( 'first_name' => 'Tom' ) );

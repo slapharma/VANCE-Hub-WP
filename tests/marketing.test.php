@@ -251,9 +251,11 @@ check( 'render ibs-tools: no waitlist link, no sign-up form', false === strpos( 
 check( 'render ibs-tools: no cure, heal or prevent promise, and "treat" only in a denial', ! preg_match( '/\b(cure|heal|prevent|relieve)\b/i', $tools_html ) && 1 === substr_count( strtolower( $tools_html ), 'treat' ) && false !== strpos( $tools_html, 'do not diagnose or treat' ) );
 $_GET = array();
 $rules_html = render_template( 'page-community-rules.php' );
-foreach ( array( '1. Be kind and supportive', '2. Share experiences, not medical advice', '3. Protect your privacy', '4. Keep it relevant and genuine', '5. How we moderate', '6. Report a concern', '7. Know when to seek professional help', '8. Questions, feedback and complaints', 'call 111 in England, Scotland or Wales', 'In Northern Ireland', '999', 'is not monitored as an emergency support service', 'does not guarantee anonymity' ) as $needle ) {
+foreach ( array( '1. Be kind and supportive', '2. Share experiences, not medical advice', '3. Protect your privacy', '4. Keep it relevant and genuine', '5. How we moderate', '6. Report a concern', '7. Know when to seek professional help', '8. Questions, feedback and complaints', 'call 111, or contact your GP or local out-of-hours service', '999', 'is not monitored as an emergency support service', 'does not guarantee anonymity' ) as $needle ) {
 	check( 'render rules: contains "' . $needle . '"', false !== strpos( $rules_html, $needle ) );
 }
+// A clinician has not confirmed which UK nations have a 111 service, so the page makes no claim about any nation.
+check( 'render rules: no claim about a single UK nation and 111', false === strpos( $rules_html, 'Northern Ireland' ) && false === strpos( $rules_html, 'England' ) && false === strpos( $rules_html, 'Scotland' ) && false === strpos( $rules_html, 'Wales' ) );
 check( 'render rules: the heading falls back to "Community rules" when the page has no title', false !== strpos( $rules_html, '<h1>Community rules</h1>' ) );
 $GLOBALS['VMP_POST'] = array( 'status' => 'publish', 'content' => '', 'title' => 'Community guidelines' );
 check( 'render rules: the heading is the page title, so wp-admin can rename it', false !== strpos( render_template( 'page-community-rules.php' ), '<h1>Community guidelines</h1>' ) );

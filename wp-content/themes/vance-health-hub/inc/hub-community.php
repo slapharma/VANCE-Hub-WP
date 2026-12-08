@@ -128,6 +128,7 @@ function vance_community_report_reasons() {
 		'unkind'   => __( 'Unkind or abusive', 'vance-health-hub' ),
 		'spam'     => __( 'Spam or selling', 'vance-health-hub' ),
 		'personal' => __( 'Personal details', 'vance-health-hub' ),
+		'harmful'  => __( 'Harmful or illegal', 'vance-health-hub' ),
 	);
 }
 
