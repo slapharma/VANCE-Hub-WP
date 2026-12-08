@@ -8,8 +8,9 @@
  *
  * - It never changes a page that exists, in any status, the bin included.
  * - /community-rules/ and /waitlist/ are made as DRAFTS. A person publishes them
- *   after review. /ibs-tools/ and /community/ are made published.
- * - /waitlist/ and, while its text is a draft, /community-rules/ send noindex.
+ *   after review. /ibs-tools/ and /community/ are made published. Publishing
+ *   /community-rules/ is the approval of its built-in wording.
+ * - /waitlist/ sends noindex.
  *
  * To run it without waiting for an administrator to open wp-admin:
  *   wp eval 'vance_marketing_ensure_pages();'
@@ -99,7 +100,7 @@ function vance_marketing_ensure_pages() {
 		$id = wp_insert_post( $args, true );
 		if ( ! is_wp_error( $id ) && $id ) {
 			$made[] = $slug;
-			if ( function_exists( 'vance_community_aioseo_noindex' ) && in_array( $slug, array( 'community', 'community-rules', 'waitlist' ), true ) ) {
+			if ( function_exists( 'vance_community_aioseo_noindex' ) && in_array( $slug, array( 'community', 'waitlist' ), true ) ) {
 				vance_community_aioseo_noindex( (int) $id );
 			}
 		}
@@ -120,27 +121,13 @@ function vance_marketing_maybe_ensure_pages() {
 add_action( 'admin_init', 'vance_marketing_maybe_ensure_pages' );
 
 /**
- * True on the rules page while the text is the built-in draft (the page itself
- * has no content of its own).
- *
- * @return bool
- */
-function vance_marketing_rules_is_draft() {
-	if ( ! is_page( 'community-rules' ) ) {
-		return false;
-	}
-	$post = get_queried_object();
-	return ! ( $post instanceof WP_Post ) || '' === trim( (string) $post->post_content );
-}
-
-/**
- * Noindex: the waitlist always, the rules while they are a draft.
+ * Noindex: the waitlist, always.
  *
  * @param array $robots Robots directives.
  * @return array
  */
 function vance_marketing_wp_robots( $robots ) {
-	if ( is_page( 'waitlist' ) || vance_marketing_rules_is_draft() ) {
+	if ( is_page( 'waitlist' ) ) {
 		$robots['noindex'] = true;
 		$robots['follow']  = false;
 		unset( $robots['index'] );
@@ -156,7 +143,7 @@ add_filter( 'wp_robots', 'vance_marketing_wp_robots', 20 );
  * @return array
  */
 function vance_marketing_aioseo_robots( $attributes ) {
-	if ( is_array( $attributes ) && ( is_page( 'waitlist' ) || vance_marketing_rules_is_draft() ) ) {
+	if ( is_array( $attributes ) && is_page( 'waitlist' ) ) {
 		$attributes['noindex'] = 'noindex';
 	}
 	return $attributes;

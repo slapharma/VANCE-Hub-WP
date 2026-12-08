@@ -223,16 +223,20 @@ foreach ( array( 'page-community-rules.php', 'page-ibs-tools.php', 'page-waitlis
 section( '8. Rendered as a visitor: content, links, robots' );
 function get_header() {}
 function get_footer() {}
-function have_posts() { return false; }
-function the_post() {}
-function get_the_content() { return ''; }
+// A template reads one post. A check sets $GLOBALS['VMP_POST'] = array( 'status' => ..., 'content' => ... ) before a render.
+function have_posts() { return ! empty( $GLOBALS['VMP_POST'] ) && empty( $GLOBALS['VMP_POST_USED'] ); }
+function the_post() { $GLOBALS['VMP_POST_USED'] = true; }
+function get_the_content() { return isset( $GLOBALS['VMP_POST']['content'] ) ? $GLOBALS['VMP_POST']['content'] : ''; }
+function get_post_status() { return isset( $GLOBALS['VMP_POST']['status'] ) ? $GLOBALS['VMP_POST']['status'] : ''; }
+function is_page( $slug = '' ) { return isset( $GLOBALS['IS_PAGE'] ) && $GLOBALS['IS_PAGE'] === $slug; }
 function esc_html_e( $s ) { echo htmlspecialchars( $s, ENT_QUOTES ); }
 function esc_html__( $s ) { return htmlspecialchars( $s, ENT_QUOTES ); }
 function esc_html( $s ) { return htmlspecialchars( $s, ENT_QUOTES ); }
 function esc_url( $s ) { return htmlspecialchars( $s, ENT_QUOTES ); }
-function current_user_can() { return false; }
+function current_user_can() { return ! empty( $GLOBALS['VMP_CAN'] ); }
 function render_template( $file ) {
 	global $THEME;
+	$GLOBALS['VMP_POST_USED'] = false;
 	ob_start();
 	include $THEME . '/' . $file;
 	return ob_get_clean();
@@ -246,9 +250,45 @@ check( 'render ibs-tools: no waitlist link, no sign-up form', false === strpos( 
 check( 'render ibs-tools: no cure, heal or prevent promise, and "treat" only in a denial', ! preg_match( '/\b(cure|heal|prevent|relieve)\b/i', $tools_html ) && 1 === substr_count( strtolower( $tools_html ), 'treat' ) && false !== strpos( $tools_html, 'do not diagnose or treat' ) );
 $_GET = array();
 $rules_html = render_template( 'page-community-rules.php' );
-foreach ( array( 'Privacy', 'Names and nicknames', 'Reporting a post', 'Complaints', 'Moderation', 'Medical information and misinformation', 'DRAFT for review', 'NHS 111', '999', 'not an emergency service', 'not always anonymity' ) as $needle ) {
+foreach ( array( 'Privacy', 'Names and nicknames', 'Reporting a post', 'Complaints', 'Moderation', 'Medical information and misinformation', 'If a post worries you', 'NHS 111', '999', 'not an emergency service', 'not always anonymity' ) as $needle ) {
 	check( 'render rules: contains "' . $needle . '"', false !== strpos( $rules_html, $needle ) );
 }
+// The built-in rules are final wording: no open decision, no draft notice for a visitor.
+check( 'render rules: no square-bracket text and no "Decide:" note left in the wording', false === strpos( $rules_html, '[' ) && false === stripos( $rules_html, 'decide:' ) );
+check( 'render rules: no draft notice for a visitor', false === stripos( $rules_html, 'DRAFT' ) && false === strpos( $rules_html, 'Editors only' ) );
+// The wording promises only what the Community does (see inc/hub-community.php): a report hides at once, the author sees a reason.
+check( 'render rules: a report hides the post until a moderator has checked it', false !== strpos( $rules_html, 'hides the post until a moderator has checked it' ) );
+check( 'render rules: names the five reasons a post is not published', 5 === count( array_filter( array( 'gives medical advice', 'product or health claim', 'unkind or abusive', 'shares personal details', 'off topic' ), function ( $r ) use ( $rules_html ) { return false !== strpos( $rules_html, $r ); } ) ) );
+check( 'render rules: promises no timescale', ! preg_match( '/\b(within|hours?|days?|weeks?|quickly|promptly|immediately|at once|as soon as)\b/i', $rules_html ) );
+check( 'render rules: links to the contact page and back to the Community', false !== strpos( $rules_html, 'href="https://example.test/contact-us/"' ) && false !== strpos( $rules_html, 'href="https://example.test/community/"' ) );
+// The editors-only notice: only an editor, only while the page is not published.
+$GLOBALS['VMP_CAN'] = true;
+$GLOBALS['VMP_POST'] = array( 'status' => 'draft', 'content' => '' );
+check( 'render rules: an editor sees the notice while the page is a draft', false !== strpos( render_template( 'page-community-rules.php' ), 'Editors only: this page is not published' ) );
+$GLOBALS['VMP_POST'] = array( 'status' => 'publish', 'content' => '' );
+check( 'render rules: an editor does not see the notice once the page is published', false === strpos( render_template( 'page-community-rules.php' ), 'Editors only' ) );
+$GLOBALS['VMP_CAN']  = false;
+$GLOBALS['VMP_POST'] = array( 'status' => 'draft', 'content' => '' );
+check( 'render rules: a visitor never sees the notice, even on a draft', false === strpos( render_template( 'page-community-rules.php' ), 'Editors only' ) );
+// Control: the same draft with an editor must show it, or the three checks above prove nothing.
+$GLOBALS['VMP_CAN'] = true;
+check( 'render rules (control): the notice does show for an editor on a draft', false !== strpos( render_template( 'page-community-rules.php' ), 'Editors only' ) );
+$GLOBALS['VMP_CAN'] = false;
+// Page-body text written in wp-admin replaces the built-in rules.
+$GLOBALS['VMP_POST'] = array( 'status' => 'publish', 'content' => 'Reviewed rules text.' );
+$own_html = render_template( 'page-community-rules.php' );
+check( 'render rules: text in the page body replaces the built-in rules', false !== strpos( $own_html, 'Reviewed rules text.' ) && false === strpos( $own_html, 'Names and nicknames' ) );
+unset( $GLOBALS['VMP_POST'] );
+// Robots: the waitlist stays noindex. The rules page is indexable once published.
+$GLOBALS['IS_PAGE'] = 'waitlist';
+$r = vance_marketing_wp_robots( array( 'index' => true, 'follow' => true ) );
+check( 'robots: the waitlist sends noindex', ! empty( $r['noindex'] ) && ! isset( $r['index'] ) );
+check( 'robots (aioseo): the waitlist sends noindex', 'noindex' === ( vance_marketing_aioseo_robots( array() )['noindex'] ?? '' ) );
+$GLOBALS['IS_PAGE'] = 'community-rules';
+$r = vance_marketing_wp_robots( array( 'index' => true, 'follow' => true ) );
+check( 'robots: the rules page is left indexable', empty( $r['noindex'] ) && ! empty( $r['index'] ) );
+check( 'robots (aioseo): the rules page is left alone', array() === vance_marketing_aioseo_robots( array() ) );
+unset( $GLOBALS['IS_PAGE'] );
 $wl_html = render_template( 'page-waitlist.php' );
 check( 'render waitlist: the consent wording is on the page', false !== strpos( $wl_html, htmlspecialchars( vance_waitlist_consent_text(), ENT_QUOTES ) ) );
 check( 'render waitlist: the draft banner is hidden from a visitor', false === strpos( $wl_html, 'Editors only' ) );
