@@ -261,7 +261,7 @@ function vance_community_card_html( $q, $member, $user_id ) {
 		$html .= '<input type="hidden" name="question" value="' . esc_attr( (string) $id ) . '">';
 		$html .= '<label for="' . esc_attr( $rid ) . '">' . esc_html__( 'Your reply', 'vance-health-hub' ) . '</label>';
 		$html .= '<textarea id="' . esc_attr( $rid ) . '" name="text" rows="4" required minlength="' . esc_attr( (string) vance_community_limit( 'reply_min' ) ) . '" maxlength="' . esc_attr( (string) vance_community_limit( 'reply_max' ) ) . '"></textarea>';
-		$html .= '<p class="vcom-note">' . esc_html__( 'Share your experience. Do not give medical advice. A moderator reads your reply before it shows.', 'vance-health-hub' ) . '</p>';
+		$html .= '<p class="vcom-note">' . esc_html__( 'Share your experience, respect others and do not give medical advice. A moderator reads your reply before it shows.', 'vance-health-hub' ) . '</p>';
 		$html .= '<button type="submit" class="vcom-btn vcom-btn--purple">' . esc_html__( 'Send my reply', 'vance-health-hub' ) . '</button>';
 		$html .= '<p class="vcom-msg" role="status" data-vcom-msg></p>';
 		$html .= '</form></details>';
@@ -465,7 +465,7 @@ function vance_community_ask_html( $member, $user_id, $spaces, $current ) {
 		$html .= '<option value="' . esc_attr( $slug ) . '"' . selected( $current, $slug, false ) . '>' . esc_html( $term->name ) . '</option>';
 	}
 	$html .= '</select></div></div>';
-	$html .= '<p class="vcom-ask__as">' . esc_html__( 'You post as', 'vance-health-hub' ) . ' <strong data-vcom-name>' . esc_html( vance_community_display_name( $user_id ) ) . '</strong>. ' . esc_html__( 'A moderator reads every question before it shows.', 'vance-health-hub' ) . '</p>';
+	$html .= '<p class="vcom-ask__as">' . esc_html__( 'You post as', 'vance-health-hub' ) . ' <strong data-vcom-name>' . esc_html( vance_community_display_name( $user_id ) ) . '</strong>. ' . esc_html__( 'Share your experience, respect others and do not give medical advice. A moderator reads every question before it shows.', 'vance-health-hub' ) . '</p>';
 	$html .= '<p class="vcom-ask__safety">' . esc_html__( 'If you feel very unwell, call 111 or 999.', 'vance-health-hub' ) . '</p>';
 	$html .= '<p class="vcom-msg vcom-msg--light" role="status" data-vcom-msg></p>';
 	$html .= '</form>';
@@ -638,7 +638,6 @@ function vance_community_render_page() {
 	$lead  = vance_community_custom_text( 'vance_hub_text_com_member_intro' );
 	$html .= '<p class="vcom-hero__lead">' . ( '' !== $lead ? esc_html( $lead ) . ' ' . esc_html__( 'A moderator reads every post.', 'vance-health-hub' ) : esc_html__( 'Ask people who live with a gut condition. Share what works for you. A moderator reads every post.', 'vance-health-hub' ) ) . '</p>';
 	$html .= vance_community_ask_html( $member, $user_id, $spaces, $current );
-	$html .= '<p class="vcom-hero__note">' . esc_html__( 'Visitors read the first reply to each question. Members read every reply.', 'vance-health-hub' ) . '</p>';
 	$html .= '</div>';
 	if ( '' !== $image ) {
 		$html .= '<img class="vcom-hero__img" src="' . esc_url( $image ) . '" alt="' . esc_attr__( 'People talk together in a support group', 'vance-health-hub' ) . '" loading="eager" decoding="async">';
