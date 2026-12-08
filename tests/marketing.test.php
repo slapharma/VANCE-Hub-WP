@@ -228,6 +228,7 @@ function have_posts() { return ! empty( $GLOBALS['VMP_POST'] ) && empty( $GLOBAL
 function the_post() { $GLOBALS['VMP_POST_USED'] = true; }
 function get_the_content() { return isset( $GLOBALS['VMP_POST']['content'] ) ? $GLOBALS['VMP_POST']['content'] : ''; }
 function get_post_status() { return isset( $GLOBALS['VMP_POST']['status'] ) ? $GLOBALS['VMP_POST']['status'] : ''; }
+function get_the_title() { return isset( $GLOBALS['VMP_POST']['title'] ) ? $GLOBALS['VMP_POST']['title'] : ''; }
 function is_page( $slug = '' ) { return isset( $GLOBALS['IS_PAGE'] ) && $GLOBALS['IS_PAGE'] === $slug; }
 function esc_html_e( $s ) { echo htmlspecialchars( $s, ENT_QUOTES ); }
 function esc_html__( $s ) { return htmlspecialchars( $s, ENT_QUOTES ); }
@@ -250,16 +251,25 @@ check( 'render ibs-tools: no waitlist link, no sign-up form', false === strpos( 
 check( 'render ibs-tools: no cure, heal or prevent promise, and "treat" only in a denial', ! preg_match( '/\b(cure|heal|prevent|relieve)\b/i', $tools_html ) && 1 === substr_count( strtolower( $tools_html ), 'treat' ) && false !== strpos( $tools_html, 'do not diagnose or treat' ) );
 $_GET = array();
 $rules_html = render_template( 'page-community-rules.php' );
-foreach ( array( 'Privacy', 'Names and nicknames', 'Reporting a post', 'Complaints', 'Moderation', 'Medical information and misinformation', 'If a post worries you', 'NHS 111', '999', 'not an emergency service', 'not always anonymity' ) as $needle ) {
+foreach ( array( '1. Be kind and supportive', '2. Share experiences, not medical advice', '3. Protect your privacy', '4. Keep it relevant and genuine', '5. How we moderate', '6. Report a concern', '7. Know when to seek professional help', '8. Questions, feedback and complaints', 'call 111 in England, Scotland or Wales', 'In Northern Ireland', '999', 'is not monitored as an emergency support service', 'does not guarantee anonymity' ) as $needle ) {
 	check( 'render rules: contains "' . $needle . '"', false !== strpos( $rules_html, $needle ) );
 }
+check( 'render rules: the heading falls back to "Community rules" when the page has no title', false !== strpos( $rules_html, '<h1>Community rules</h1>' ) );
+$GLOBALS['VMP_POST'] = array( 'status' => 'publish', 'content' => '', 'title' => 'Community guidelines' );
+check( 'render rules: the heading is the page title, so wp-admin can rename it', false !== strpos( render_template( 'page-community-rules.php' ), '<h1>Community guidelines</h1>' ) );
+unset( $GLOBALS['VMP_POST'] );
 // The built-in rules are final wording: no open decision, no draft notice for a visitor.
 check( 'render rules: no square-bracket text and no "Decide:" note left in the wording', false === strpos( $rules_html, '[' ) && false === stripos( $rules_html, 'decide:' ) );
 check( 'render rules: no draft notice for a visitor', false === stripos( $rules_html, 'DRAFT' ) && false === strpos( $rules_html, 'Editors only' ) );
-// The wording promises only what the Community does (see inc/hub-community.php): a report hides at once, the author sees a reason.
-check( 'render rules: a report hides the post until a moderator has checked it', false !== strpos( $rules_html, 'hides the post until a moderator has checked it' ) );
-check( 'render rules: names the five reasons a post is not published', 5 === count( array_filter( array( 'gives medical advice', 'product or health claim', 'unkind or abusive', 'shares personal details', 'off topic' ), function ( $r ) use ( $rules_html ) { return false !== strpos( $rules_html, $r ); } ) ) );
-check( 'render rules: promises no timescale', ! preg_match( '/\b(within|hours?|days?|weeks?|quickly|promptly|immediately|at once|as soon as)\b/i', $rules_html ) );
+// The wording promises only what the Community does (see inc/hub-community.php): posts and replies are read first, a report may hide a post, the author sees a reason.
+check( 'render rules: posts AND replies are reviewed before publication', false !== strpos( $rules_html, 'all posts and replies are reviewed by a moderator before publication' ) );
+check( 'render rules: the author sees the reason a post is not published', false !== strpos( $rules_html, 'you will be able to see the reason' ) );
+check( 'render rules: a report may hide a post, with no promise that it always does', false !== strpos( $rules_html, 'may be temporarily hidden while our moderation team reviews it' ) );
+check( 'render rules: moderation is not an endorsement', false !== strpos( $rules_html, 'does not mean that VANCE endorses or medically verifies' ) );
+check( 'render rules: links to the privacy policy', false !== strpos( $rules_html, 'href="https://example.test/privacy-policy/"' ) );
+// "out-of-hours" names a kind of GP service in section 7. It is not a promised timescale.
+check( 'render rules: promises no timescale', ! preg_match( '/\b(within|days?|weeks?|quickly|promptly|immediately|at once|as soon as)\b|(?<!of-)\bhours?\b/i', $rules_html ) );
+check( 'render rules (control): the timescale check does catch a promise', 1 === preg_match( '/\b(within|days?|weeks?|quickly|promptly|immediately|at once|as soon as)\b|(?<!of-)\bhours?\b/i', 'We reply within 24 hours.' ) && 0 === preg_match( '/\b(within|days?|weeks?|quickly|promptly|immediately|at once|as soon as)\b|(?<!of-)\bhours?\b/i', 'your local out-of-hours service' ) );
 check( 'render rules: links to the contact page and back to the Community', false !== strpos( $rules_html, 'href="https://example.test/contact-us/"' ) && false !== strpos( $rules_html, 'href="https://example.test/community/"' ) );
 // The editors-only notice: only an editor, only while the page is not published.
 $GLOBALS['VMP_CAN'] = true;
@@ -277,7 +287,7 @@ $GLOBALS['VMP_CAN'] = false;
 // Page-body text written in wp-admin replaces the built-in rules.
 $GLOBALS['VMP_POST'] = array( 'status' => 'publish', 'content' => 'Reviewed rules text.' );
 $own_html = render_template( 'page-community-rules.php' );
-check( 'render rules: text in the page body replaces the built-in rules', false !== strpos( $own_html, 'Reviewed rules text.' ) && false === strpos( $own_html, 'Names and nicknames' ) );
+check( 'render rules: text in the page body replaces the built-in rules', false !== strpos( $own_html, 'Reviewed rules text.' ) && false === strpos( $own_html, '3. Protect your privacy' ) );
 unset( $GLOBALS['VMP_POST'] );
 // Robots: the waitlist stays noindex. The rules page is indexable once published.
 $GLOBALS['IS_PAGE'] = 'waitlist';

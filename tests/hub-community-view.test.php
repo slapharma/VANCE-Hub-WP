@@ -175,6 +175,10 @@ check( 'member: the reply form has the minimum and maximum length from the limit
 check( 'member: the ask form has the title limits (5 to 150) and the body limit (1000)', has( $HM, 'minlength="5" maxlength="150"' ) && has( $HM, 'maxlength="1000"' ) );
 check( 'member: the ask form is shown in place of the join bar', has( $HM, 'data-vcom-form="ask"' ) && ! has( $HM, 'Join free to ask' ) );
 check( 'member: "You post as" shows the first name in the name slot', has( $HM, '<strong data-vcom-name>Mary</strong>' ) );
+check( 'member: the reply form reminds right under the text box: experience, respect, no medical advice, moderated', has( $HM, '</textarea><p class="vcom-note">Share your experience, respect others and do not give medical advice. A moderator reads your reply before it shows.</p>' ) );
+check( 'member: the ask form carries the same reminder and names the moderator step', has( $HM, 'Share your experience, respect others and do not give medical advice. A moderator reads every question before it shows.' ) );
+check( 'member: the old shorter reply note is gone (control for the two checks above)', ! has( $HM, 'Share your experience. Do not give medical advice.' ) );
+check( 'member: the page no longer says visitors read replies (a visitor reads no discussion, as the rules page says)', ! has( $HM, 'Visitors read the first reply' ) );
 check( 'member: the name settings form is present', has( $HM, 'data-vcom-form="profile"' ) );
 
 arrange( on_mods(), array(), 5 );
