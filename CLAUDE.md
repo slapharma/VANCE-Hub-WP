@@ -1026,6 +1026,33 @@ after `inc/hub-brand.php`. With nothing saved, the page prints the same wording 
   Saved values stay in the database and do no harm.
 - **Tests.** Run `cd tests && php hub-community-settings.test.php`. It exits 1 when a check fails.
 
+### Community rules page — `page-community-rules.php`
+
+The rules page is `/community-rules/`. The template is `wp-content/themes/vance-health-hub/page-community-rules.php`.
+WordPress picks it by the page slug, so the page needs no template assignment.
+
+- **Made as a draft.** `vance_marketing_ensure_pages()` in `inc/marketing-pages.php` makes the page `community-rules`
+  as a draft. It makes the page only when no page with that slug exists. A page in the trash counts as existing.
+  It runs once, on the first wp-admin visit by an editor after deploy. To run it by hand, use
+  `wp eval 'vance_marketing_ensure_pages();'`.
+- **Live post ID.** On the live site the page is post 5049. The code does not hold this ID. Check it in wp-admin before you rely on it.
+- **Publishing is the approval.** The page is not public until an editor publishes it. An editor who previews the draft sees
+  one notice: "Editors only: this page is not published." Visitors never see the notice. The notice does not show once the page is published.
+- **Page body text replaces the built-in rules.** Text written in the page body in wp-admin replaces the built-in rules.
+  An empty body shows the built-in rules.
+- **The built-in rules promise only what the Community does.** Every post is read before it shows. A report hides the post at once.
+  An author sees the state of their own posts. For a post that is not published, the author sees one reason. Do not add a
+  response time, a retention period or a rule about contacting a member until the business decides it. The built-in rules keep the
+  urgent-help wording (NHS 111 and 999) and the nickname warning.
+- **The Community page links to the rules.** `vance_community_rules_url()` in `inc/hub-community-view.php` shows the link
+  only while the rules page is published. A valid Customizer link (`vance_hub_link_com_rules`) takes priority over the page.
+  Publish the rules page before you rely on the link.
+- **Indexing.** The robots filter `vance_marketing_wp_robots()` sets noindex only on `/waitlist/`. The rules page is not
+  noindexed by that filter. `vance_marketing_ensure_pages()` no longer sets AIOSEO's noindex flag on a new rules page, but page
+  5049 was made earlier. If AIOSEO is ever switched on again, check that page's AIOSEO setting.
+- **Tests.** Run `cd tests; php marketing.test.php`. Section 8 checks the built-in wording, the editors-only notice and the
+  robots rule. A passing run ends with `OK — 95 checks passed.` The script exits 1 when a check fails.
+
 ### VanceHubClub article prompt settings — `inc/hub-article.php`
 
 The "Try this now" prompt is a tool link in the text of each article. It shows only on articles that use

@@ -2,10 +2,18 @@
 /**
  * Community rules (/community-rules/).
  *
- * WordPress picks this file by the page slug. While the page has no content of
- * its own, the built-in DRAFT below shows, with a notice. When a reviewer
- * writes the approved rules into the page in wp-admin, those replace the draft
- * and the notice goes. The Community page links here.
+ * WordPress picks this file by the page slug. The built-in rules below are the
+ * wording to review. Publishing the page is the approval: a reviewer reads the
+ * page as a draft (an editor sees it in preview), then publishes it. The
+ * Community page shows its rules link only once the page is published
+ * (vance_community_rules_url()).
+ *
+ * Text written in the page body in wp-admin replaces the built-in rules.
+ *
+ * The rules promise only what the Community does today: every post is read
+ * before it shows, a report hides a post at once, and a post that is not
+ * published shows its reason to its author. Do not add a response time, a
+ * retention period or a contact rule here before the business has decided it.
  *
  * @package Vance_Health_Hub
  */
@@ -16,20 +24,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 get_header();
 
-$vmp_own = '';
+$vmp_own    = '';
+$vmp_status = '';
 while ( have_posts() ) {
 	the_post();
-	$vmp_own = trim( (string) get_the_content() );
+	$vmp_own    = trim( (string) get_the_content() );
+	$vmp_status = (string) get_post_status();
 }
 ?>
 <main id="main-content" class="vmp">
 	<div class="vmp__wrap">
 		<h1><?php esc_html_e( 'Community rules', 'vance-health-hub' ); ?></h1>
 
+		<?php if ( 'publish' !== $vmp_status && current_user_can( 'edit_pages' ) ) : ?>
+			<p class="vmp__draft"><?php esc_html_e( 'Editors only: this page is not published. Publish it when a reviewer has approved the wording. Text written in the page body replaces the built-in wording.', 'vance-health-hub' ); ?></p>
+		<?php endif; ?>
+
 		<?php if ( '' !== $vmp_own ) : ?>
 			<div class="vmp__card"><?php echo apply_filters( 'the_content', $vmp_own ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core content filter, editor-written page. ?></div>
 		<?php else : ?>
-			<p class="vmp__draft"><?php esc_html_e( 'DRAFT for review. These rules are not final. Parts in square brackets still need a decision from Vance.', 'vance-health-hub' ); ?></p>
+			<p class="vmp__lead"><?php esc_html_e( 'The Community is a place to share what living with a gut condition is like. Please read these rules before you post.', 'vance-health-hub' ); ?></p>
 
 			<div class="vmp__urgent">
 				<p><strong><?php esc_html_e( 'If you need help now', 'vance-health-hub' ); ?></strong></p>
@@ -38,7 +52,7 @@ while ( have_posts() ) {
 
 			<section class="vmp__card">
 				<h2><?php esc_html_e( 'Privacy', 'vance-health-hub' ); ?></h2>
-				<p><?php esc_html_e( 'Only signed-in members can read discussions and see member profiles. Anything you write is shared with other members and with our moderators. Share only what you are happy for them to read.', 'vance-health-hub' ); ?></p>
+				<p><?php esc_html_e( 'Only signed-in members can read discussions and see member profiles. Search engines do not list the Community page. Anything you post can be read by other members and by our moderators, so share only what you are happy for them to read.', 'vance-health-hub' ); ?></p>
 				<p><?php esc_html_e( 'Do not post other people\'s details, such as names, phone numbers, addresses or photos. Do not post your own contact details.', 'vance-health-hub' ); ?></p>
 				<p><?php esc_html_e( 'Never copy what a member wrote to another place. We do not use a member\'s post in our marketing without that member\'s separate written permission.', 'vance-health-hub' ); ?></p>
 			</section>
@@ -61,17 +75,18 @@ while ( have_posts() ) {
 
 			<section class="vmp__card">
 				<h2><?php esc_html_e( 'Moderation', 'vance-health-hub' ); ?></h2>
-				<p><?php esc_html_e( 'A moderator reads every post before it shows. A moderator may edit, hold or remove a post that breaks these rules, and may remove a member who breaks them again. [Decide: do we tell the member why? How long do we keep removed posts?]', 'vance-health-hub' ); ?></p>
+				<p><?php esc_html_e( 'A moderator reads every post before it shows. You can see the state of your latest posts under "Your posts" on the Community page.', 'vance-health-hub' ); ?></p>
+				<p><?php esc_html_e( 'If a moderator does not publish your post, you see the reason there. The reasons are: gives medical advice, product or health claim, unkind or abusive, shares personal details, or off topic. We may remove a member who keeps breaking these rules.', 'vance-health-hub' ); ?></p>
 			</section>
 
 			<section class="vmp__card">
 				<h2><?php esc_html_e( 'Reporting a post', 'vance-health-hub' ); ?></h2>
-				<p><?php esc_html_e( 'Use the Report link on any post or reply. Say what is wrong. A moderator checks the report. [Decide: how quickly do we check a report?]', 'vance-health-hub' ); ?></p>
+				<p><?php esc_html_e( 'Use the Report link on any post or reply and say what is wrong: medical advice, unkind or abusive, spam or selling, or personal details. Your report hides the post until a moderator has checked it. The moderator then decides whether it can stay.', 'vance-health-hub' ); ?></p>
 			</section>
 
 			<section class="vmp__card">
-				<h2><?php esc_html_e( 'When a post shows a member may be at risk', 'vance-health-hub' ); ?></h2>
-				<p><?php esc_html_e( 'If a post says that someone may be in danger or very unwell, a moderator does not give medical advice. The moderator replies with the NHS 111 and 999 information on this page. [Decide: who may contact a member directly, and in what cases? Needs clinical sign-off.]', 'vance-health-hub' ); ?></p>
+				<h2><?php esc_html_e( 'If a post worries you', 'vance-health-hub' ); ?></h2>
+				<p><?php esc_html_e( 'Moderators do not give medical advice in the Community. If you are worried about your own health, or about another member, use the NHS 111 and 999 details at the top of this page.', 'vance-health-hub' ); ?></p>
 			</section>
 
 			<section class="vmp__card">
@@ -79,7 +94,6 @@ while ( have_posts() ) {
 				<p>
 					<?php esc_html_e( 'If you disagree with a moderator\'s decision, or you have another complaint, contact us.', 'vance-health-hub' ); ?>
 					<a href="<?php echo esc_url( home_url( '/contact-us/' ) ); ?>"><?php esc_html_e( 'Contact us', 'vance-health-hub' ); ?></a>.
-					<?php esc_html_e( '[Decide: who answers a complaint, and how quickly?]', 'vance-health-hub' ); ?>
 				</p>
 			</section>
 		<?php endif; ?>
