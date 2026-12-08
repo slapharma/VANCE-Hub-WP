@@ -1048,19 +1048,24 @@ WordPress picks it by the page slug, so the page needs no template assignment.
 - **Link words are a separate setting.** The link words on the Community page come from the Customizer text
   `vance_hub_text_com_rules_label` (default "Read the community rules"). Renaming the page does not change these words.
   Changing the setting does not change the heading.
-- **Urgent-help wording.** Section 7 says to call 111 in England, Scotland or Wales. In Northern Ireland, it says to contact
-  the GP or the local out-of-hours service. It says to call 999 in a life-threatening emergency. The Community page boxes
+- **Urgent-help wording.** Section 7 says "call 111, or contact your GP or local out-of-hours service". It makes no claim about
+  any UK nation, because a clinician has not confirmed which nations have a 111 service (Clifton chose this wording on 2026-12-08).
+  A test checks that the page names no nation. It says to call 999 in a life-threatening emergency. The Community page boxes
   still say "NHS 111", and the ask form says "call 111 or 999". A clinician should confirm the wording before the page is published.
 - **The built-in rules promise only what the Community does.** Every post and reply is read before it shows. A report may
   hide the post. An author sees the state of their own posts. For a post that is not published, the author sees one reason.
   Do not add a response time, a retention period or a contact rule here before the business decides it. The built-in rules
   keep the nickname warning and the urgent-help wording.
-- **Known gap: report reasons.** The report reasons are "Medical advice", "Unkind or abusive", "Spam or selling" and
-  "Personal details". Section 6 says a report may hide a post. Section 7 tells a member who is worried about another member's
-  wellbeing to use the Report link. The report form has no reason for that case.
-  1. No report reason covers a wellbeing concern or illegal content.
-  2. A report hides the post at once. `vance_community_ajax_report()` in `inc/hub-community.php` sets the post to reported when it runs.
-  3. The business has not decided what a moderator does with a reported post.
+- **Report reasons.** The report form has five reasons, in `vance_community_report_reasons()` in `inc/hub-community.php`:
+  "Medical advice", "Unkind or abusive", "Spam or selling", "Personal details" and "Harmful or illegal" (key `harmful`, added
+  2026-12-08 so that section 6 of the rules has a matching reason). A test pins the exact list. The reject reasons are a separate
+  list (`vance_community_reject_reasons()`) and did not change.
+- **Known gaps: reports.** Section 7 tells a member who is worried about another member's wellbeing to use the Report link.
+  The report form has no wellbeing reason.
+  1. A member's wellbeing concern has no reason of its own. A member must choose "Harmful or illegal" or another reason.
+  2. A report hides the post at once, for every reason. `vance_community_ajax_report()` sets the post to reported when it runs.
+     Clifton chose to keep this on 2026-12-08. A person could use reports to hide other members' posts.
+  3. The business has not decided what a moderator does with a reported post, or with a member who may be at risk.
 - **Composer notes are fixed text.** The reply form and the ask form each show a note. Both say "Share your experience, respect
   others and do not give medical advice." The reply note adds "A moderator reads your reply before it shows." The ask form adds
   "A moderator reads every question before it shows." Neither note has a setting. Both are in `inc/hub-community-view.php`.
