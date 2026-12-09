@@ -2,7 +2,7 @@
 /**
  * Community sample data for a team review.
  *
- * Twenty-two questions with replies across the eight spaces, so the team can see
+ * Twenty-seven questions with replies across the eight spaces, so the team can see
  * the community page with real-looking content before members post. Only staff
  * (users with vance_community_cap(): administrators and editors) see these
  * posts. Visitors and members see only real posts.
@@ -268,6 +268,41 @@ function vance_community_sample_data() {
 				array( 'Megan', 6, "Let him do the changes himself as far as he can. My dad wanted to keep that part private, and it helped his confidence." ),
 			),
 		),
+		array( 'ibd', 'Imogen', 4, 8, "Dealing with the guilt of cancelling plans",
+			"I have cancelled on friends three times this month because of my IBD. They say it is fine, but I feel like I am letting everyone down. Does the guilt ever ease?",
+			array(
+				array( 'Dave', 7, "It eased when I started saying 'I might need to cancel' before I even made the plan. Then it never felt like a broken promise." ),
+				array( 'Fiona', 5, "My real friends cared more about me than about the plan. It took me a while to believe that." ),
+			),
+		),
+		array( 'diverticular-disease', 'Maureen', 8, 6, "Do you worry about eating out after a flare?",
+			"It is three months since my last bad episode. I want to go to a restaurant again, but I keep thinking something will set it off. Did you feel like this?",
+			array(
+				array( 'Brian', 5, "Yes, for a long time. I started with lunch at a quiet cafe. It felt easier than a big dinner out." ),
+				array( 'Pat', 4, "I picked somewhere I knew well first, with a menu I had read online. The worry was much worse than the meal." ),
+			),
+		),
+		array( 'food-and-recipes', 'Dilys', 6, 7, "Ideas for a simple Sunday lunch",
+			"I cook a roast every Sunday for the family, and I want something that is easy on my gut, so I am not left out. What do you serve?",
+			array(
+				array( 'Megan', 6, "I make the roast chicken as normal and keep my own plate plain: peeled potatoes, well-cooked carrots and a little gravy. Nobody notices the difference." ),
+				array( 'Claire', 5, "Slow-cooked meat that falls apart suits me best. The soft texture is easier for me than a dry roast." ),
+			),
+		),
+		array( 'work-and-travel', 'Callum', 14, 5, "Working shifts with a bowel condition",
+			"I work rotating shifts and my routine is all over the place. Nights are the worst. Has anyone found ways to cope?",
+			array(
+				array( 'Jo', 7, "I asked my manager for a fixed pattern, and gave a short note from my IBD team. A steady routine made the biggest difference for me." ),
+				array( 'Kwame', 4, "I keep my meal times as regular as I can, even on nights. My gut seems to like a pattern more than it likes the clock." ),
+			),
+		),
+		array( 'carers', 'Eileen', 19, 6, "Looking after myself while caring for my son",
+			"My son has Crohn's and lives at home. I am always on alert for the next bad day. I am tired and I feel guilty for saying so. How do you keep going?",
+			array(
+				array( 'Beth', 8, "Say it out loud. Being tired does not mean you love him less. I found a local carers group and it was a relief to say it to people who understood." ),
+				array( 'Shona', 6, "I booked one afternoon a week that is only mine. It is small, but I stopped feeling like I was running on empty." ),
+			),
+		),
 	);
 }
 
@@ -467,7 +502,7 @@ function vance_community_sample_box_html() {
 	$count = vance_community_sample_count();
 	$html  = '<div class="vcom-sample card" style="max-width:none;margin:16px 0;padding:12px 16px;">';
 	$html .= '<h2 style="margin-top:0;">' . esc_html__( 'Sample data for team review', 'vance-health-hub' ) . '</h2>';
-	$html .= '<p>' . esc_html__( 'Twenty-two sample questions with replies, across the eight spaces. Only administrators and editors see them on the community page. Visitors and members do not see them.', 'vance-health-hub' ) . '</p>';
+	$html .= '<p>' . esc_html__( 'Twenty-seven sample questions with replies, across the eight spaces. Only administrators and editors see them on the community page. Visitors and members do not see them.', 'vance-health-hub' ) . '</p>';
 	$html .= '<p><strong>' . esc_html( sprintf(
 		/* translators: %s: number of sample questions. */
 		__( 'Sample questions now: %s', 'vance-health-hub' ),
