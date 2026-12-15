@@ -279,6 +279,31 @@ ssh -i ~/.ssh/hostinger_sla -p 65002 u767439438@82.29.185.3 "cd ~/domains/vanceh
 `--post=<id>` for one article, `--refresh` to ignore the 30-day cache. **Exits
 non-zero when anything is wrong**, so it can gate a deploy.
 
+### How a verdict is made
+
+Each DOI gets one status. `ok` means the paper matches the citation. `mismatch` means the DOI opens a different paper. `missing` means CrossRef returned 404. `unchecked` means CrossRef could not be reached or did not give a usable answer. Only `mismatch` and `missing` count as bad.
+
+The checks run in this order. The code is in `vance_citation_reference()` and `vance_citation_verdict()`, with its helpers beside them.
+
+1. **Find the reference.** The reference is the text from the last block break (a list item, paragraph, div, table cell, heading or blank line), or from the previous DOI, up to this DOI. It must hold the numbers of a printed citation, such as `2021;15(6)` or `15(6):879`. If it does not, there is no reference: it is a bare "DOI:" label, or a sentence that links to its source. The checker then uses the 320 characters before the DOI as context, and it skips step 3.
+2. **Measure the title.** The checker takes the words of the CrossRef title that are longer than four letters and are not stopwords. It counts how many of them appear in the reference. The post title counts too, and the higher share wins. That share is the overlap, from 0 to 1. An overlap below 0.20 is a `mismatch`.
+3. **Check the details.** This step runs only when there is a reference.
+   - **The author is named.** The first author's family name appears in the reference, ignoring accents. Any distinctive part of the name counts, so "Cappellini" matches "Cappellini MD".
+     - With an overlap below 0.90, the first page must not differ. The year is not checked.
+     - With an overlap of 0.90 or more, the DOI is a `mismatch` only when the first page and the year both differ.
+   - **The author is not named.** The overlap must be two thirds or more, and neither the first page nor the year may differ. A common title needs the author to confirm it.
+   - **CrossRef gives no author,** for example a group. Neither the first page nor the year may differ. The overlap needs only 0.20, because an unknown author is not a wrong author.
+   - **The first page differs** when the reference holds a volume and page pair, such as `68(4):1234`, and the CrossRef first page is not in it as a whole number. Only plain page numbers of two to five digits are checked. Article numbers of online-only papers are not checked.
+   - **The year differs** when the reference gives years and none of them is within one year of the CrossRef year. Online and print dates often differ by a year.
+
+**Evidence.** On 2026-12-15 the checker ran on the 1,350 DOIs on the site. Each answer was checked by hand. The old title-only rule flagged 11 of the 28 wrong DOIs, and 6 of those were 404s. The current rule flags all 28, with no new false alarm. With the most similar other paper put into each of 1,227 references, the old rule flagged 4 and the current rule flagged 1,198.
+
+### Known limits
+
+- A `missing` verdict means CrossRef returned 404. It does not prove that the DOI is not registered anywhere. Some DOIs belong to other agencies, which CrossRef does not hold. For example, `10.23750/abm.v89i9-S.7924` is registered at doi.org.
+- A DOI written as a hand-made link is counted twice. Each copy gets its own row.
+- A correct DOI with one wrong detail in its reference is not always reported. When the author and the full title agree, one wrong detail passes.
+
 Three things to know before changing it:
 
 1. **The paper's title may legitimately be in the post title rather than the

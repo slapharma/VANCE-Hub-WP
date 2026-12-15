@@ -126,6 +126,10 @@ cd tests && php hub-article-prompt.test.php
 cd tests && php hub-rollout-reset.test.php
 ```
 
+```bash
+cd tests && php citation-check.test.php
+```
+
 Every suite exits non-zero on failure. The checks labelled `DEFECT` in
 `hub-community.test.php` guard bugs that were found and fixed; they must pass
 like every other check. As of 2026-09-01 the first six were
@@ -207,6 +211,7 @@ mutant proves they can fail. Every line must read `went RED`.
 | `hub-community-settings.test.php` | `inc/hub-community-settings.php` - the Community settings, 100 checks: the poll switch (stored false, `'0'`, 0, `''`, missing and true; off prints no poll block); the vote handler (off refuses and writes nothing; a vote saved before the switch went off stays; on, a vote works), run through the real AJAX handler; the visitor and member intros (empty, spaces, default, custom, escaped, and the fixed sentence after a custom member intro); the extra line (nothing when none is saved; one line in each box, before the rules link); the rules link (unpublished, published, site path, full https, `javascript:`, `//evil`, a backslash, a bad saved value) and the label; the fixed safety sentences, which must still print with every setting hostile; and the six Customizer registrations (keys, defaults, sanitisers, sections, priorities). It loads `hub-community-stubs.php` |
 | `hub-community-sample.test.php` | `inc/hub-community-sample.php`, the staff-only sample data: the 20 questions (space split, reply counts, text limits, plain text, no product names); load (published, author-less, marked, named, spaced, me-too and helpful rows with the value 0, dates in the past and in order); a second load refused; the stored name shown only on a marked item with no author; the feed clause (staff and editors see samples, members and visitors do not); remove (only marked questions and their replies); the two admin-post handlers (`manage_options`, nonce, redirect notices), the queue box and the notice |
 | `hub-community-stubs.php` | Not a suite. The WordPress stubs both community suites load: one in-memory store for posts, comments, users, terms and meta, a `$wpdb` stand-in for the four SQL shapes the code uses, and the exceptions that stand in for `wp_send_json_*`, `wp_die` and `wp_safe_redirect` |
+| `citation-check.test.php` | `inc/citation-check.php` - `vance_check_post_citations()` and `vance_extract_citations()`, with CrossRef stubbed: the wrong DOIs that the old title-only rule passed, each of which must now be a `mismatch`; the correct references, which must stay `ok`; the reference text each DOI gets; and transport failures, which must be `unchecked` and never `mismatch` |
 
 ## Not harnesses — the hero photographs
 
