@@ -119,6 +119,8 @@ function wp_send_json_error( $data = null, $status_code = null ) { $GLOBALS['JSO
 function wp_send_json_success( $data = null, $status_code = null ) { $GLOBALS['JSON'][] = array( 'success', $data, $status_code ); }
 function wp_create_nonce( $action = -1 ) { return 'nonce:' . $action; }
 function admin_url( $path = '' ) { return 'https://example.test/wp-admin/' . $path; }
+function nocache_headers() { $GLOBALS['NOCACHE_CALLS']++; }
+function do_action( $tag, ...$args ) { $GLOBALS['ACTIONS'][] = $tag; }
 
 require_once $THEME . '/inc/hub-dashboard.php';
 
@@ -177,6 +179,8 @@ function mp_arrange( array $mods = array(), $logged_in = true, array $get = arra
 	$GLOBALS['NONCE_CALLS']      = array();
 	$GLOBALS['JSON']             = array();
 	$GLOBALS['WRITES']           = array();
+	$GLOBALS['NOCACHE_CALLS']    = 0;
+	$GLOBALS['ACTIONS']          = array();
 	$GLOBALS['USER_META']        = array();
 	$GLOBALS['HISTORY']          = array();
 	$GLOBALS['FEATURE_ON']       = array();
@@ -530,7 +534,8 @@ section( '8. hooks and the Customizer section' );
 
 check( 'hook: the AJAX record is registered for signed-in members', isset( $GLOBALS['HOOKS']['wp_ajax_vance_member_popup_seen'][10] ) && in_array( 'vance_member_popup_seen', $GLOBALS['HOOKS']['wp_ajax_vance_member_popup_seen'][10], true ) );
 check( 'hook: the AJAX record has no nopriv hook (signed-out requests are not served)', ! isset( $GLOBALS['HOOKS']['wp_ajax_nopriv_vance_member_popup_seen'] ) );
-check( 'hook: the member popup is set up on wp_enqueue_scripts at priority 20', isset( $GLOBALS['HOOKS']['wp_enqueue_scripts'][20] ) && in_array( 'vance_member_popup_setup', $GLOBALS['HOOKS']['wp_enqueue_scripts'][20], true ) );
+check( 'hook: the member popup is set up on template_redirect, before any output', isset( $GLOBALS['HOOKS']['template_redirect'][20] ) && in_array( 'vance_member_popup_setup', $GLOBALS['HOOKS']['template_redirect'][20], true ) );
+check( 'hook: the setup is not on wp_enqueue_scripts, where headers are too late', ! in_array( 'vance_member_popup_setup', $GLOBALS['HOOKS']['wp_enqueue_scripts'][20] ?? array(), true ) );
 check( 'hook: the Customizer controls are added at customize_register priority 20', isset( $GLOBALS['HOOKS']['customize_register'][20] ) && in_array( 'vance_popups_customize_register', $GLOBALS['HOOKS']['customize_register'][20], true ) );
 
 $MP_C = new MP_Customize();
@@ -569,6 +574,32 @@ check( 'static: the five retired logged-in text settings are still registered in
 	&& false !== strpos( $MP_FUNCS, "array( 'title', 'subtitle', 'lead', 'cta', 'cta2' ) as \$retired" ) );
 check( 'static: no retired logged-in setting has a control',
 	0 === preg_match( '/add_control\s*\([^;]*vance_askai_intro_loggedin_/s', $MP_FUNCS ) );
+
+/* ===================================================================== */
+section( '9b. a page that holds the popup stays out of page caches' );
+
+// hub-preview.php also hooks wp_footer (priority 100), so count priority 10 only.
+function mp_footer_count() { return count( $GLOBALS['HOOKS']['wp_footer'][10] ?? array() ); }
+$MP_FOOTER_BEFORE = mp_footer_count();
+
+// The "not due" case comes first: a constant cannot be undefined again.
+mp_arrange( mp_on() );
+$GLOBALS['USER_META'][7]['_vance_member_popup_seen'] = time();
+vance_member_popup_setup();
+check( 'cache: no popup sends no no-cache headers', 0 === $GLOBALS['NOCACHE_CALLS'] && array() === $GLOBALS['ACTIONS'] );
+check( 'cache: no popup leaves DONOTCACHEPAGE undefined', ! defined( 'DONOTCACHEPAGE' ) );
+check( 'cache: no popup queues no footer markup', mp_footer_count() === $MP_FOOTER_BEFORE );
+
+mp_arrange( mp_on(), false );
+vance_member_popup_setup();
+check( 'cache: a visitor page stays cacheable', 0 === $GLOBALS['NOCACHE_CALLS'] && ! defined( 'DONOTCACHEPAGE' ) );
+
+mp_arrange( mp_on() );
+vance_member_popup_setup();
+check( 'cache: a page with the popup sends no-cache headers once', 1 === $GLOBALS['NOCACHE_CALLS'] );
+check( 'cache: a page with the popup sets DONOTCACHEPAGE', defined( 'DONOTCACHEPAGE' ) && true === constant( 'DONOTCACHEPAGE' ) );
+check( 'cache: a page with the popup tells LiteSpeed not to store it', array( 'litespeed_control_set_nocache' ) === $GLOBALS['ACTIONS'] );
+check( 'cache: a page with the popup queues its footer markup once', mp_footer_count() === $MP_FOOTER_BEFORE + 1 );
 
 /* ===================================================================== */
 section( '10. negative controls: each guard must be able to fail' );

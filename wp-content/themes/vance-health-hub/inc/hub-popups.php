@@ -258,20 +258,37 @@ function vance_member_popup_html( $m, $record, $nonce ) {
 }
 
 /**
- * Enqueue the member popup's stylesheet and print its markup in the footer,
- * only on a page view where it can open.
+ * Decide whether the member popup can open on this page view. If it can, keep
+ * the page out of every page cache, load the stylesheet and print the markup.
+ *
+ * The page then holds one member's next step and nonce, so a shared cache must
+ * never store it. This runs on template_redirect because headers must go out
+ * before the page starts to print: wp_enqueue_scripts is already too late.
  */
 function vance_member_popup_setup() {
 	$model = vance_member_popup_model();
 	if ( null === $model ) {
 		return;
 	}
-	$file = '/assets/css/vance-popups.css';
-	wp_enqueue_style(
-		'vance-popups',
-		get_template_directory_uri() . $file,
-		array( 'vance-main-style' ),
-		@filemtime( get_template_directory() . $file ) ?: '1.0.0'
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
+	}
+	nocache_headers();
+	// No-op when LiteSpeed is inactive.
+	do_action( 'litespeed_control_set_nocache', 'member popup' );
+
+	add_action(
+		'wp_enqueue_scripts',
+		function () {
+			$file = '/assets/css/vance-popups.css';
+			wp_enqueue_style(
+				'vance-popups',
+				get_template_directory_uri() . $file,
+				array( 'vance-main-style' ),
+				@filemtime( get_template_directory() . $file ) ?: '1.0.0'
+			);
+		},
+		20
 	);
 	add_action(
 		'wp_footer',
@@ -283,7 +300,7 @@ function vance_member_popup_setup() {
 		}
 	);
 }
-add_action( 'wp_enqueue_scripts', 'vance_member_popup_setup', 20 );
+add_action( 'template_redirect', 'vance_member_popup_setup', 20 );
 
 /* =========================================================================
  * AJAX
