@@ -185,6 +185,7 @@ function memberPopup(o) {
 		hidden: true,
 		attrs: {
 			'data-welcome': o.welcome ? '1' : '0',
+			'data-member': o.member === undefined ? 'm-a' : o.member,
 			'data-record': o.record === undefined ? AJAX : o.record,
 			'data-nonce': o.nonce === undefined ? 'n-123' : o.nonce
 		},
@@ -553,7 +554,7 @@ function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 
 {
 	const el = memberPopup();
-	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'member', at: NOW - HOUR }) });
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'member', who: 'm-a', at: NOW - HOUR }) });
 	env.scroll();
 	env.clock.advance(1400);
 	check('the member popup is not shown twice in 24 hours in one browser', el.hidden === true);
@@ -561,7 +562,7 @@ function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 
 {
 	const el = memberPopup();
-	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'member', at: NOW - 25 * HOUR }) });
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'member', who: 'm-a', at: NOW - 25 * HOUR }) });
 	env.scroll();
 	env.clock.advance(1400);
 	check('the member popup shows again after 24 hours in one browser', el.hidden === false);
@@ -585,6 +586,67 @@ function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 	check('the Escape listener is added when the member popup opens', env.document.listenerCount('keydown') === 1);
 	memberButtons(el)[0].fire('click');
 	check('the Escape listener is removed on close', env.document.listenerCount('keydown') === 0);
+}
+
+/* ---- 7b. two members on one browser; a popup that registers late ----------- */
+
+{
+	const el = memberPopup({ member: 'm-b' });
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'member', who: 'm-a', at: NOW - HOUR }) });
+	env.scroll();
+	env.clock.advance(1400);
+	check('a second member on the same browser still sees the popup', el.hidden === false);
+	check('the record now names the second member', JSON.parse(env.store.get(KEY)).who === 'm-b');
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'askai', priority: 20 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('a popup with no member stores an empty member', JSON.parse(env.store.get(KEY)).who === '');
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const early = spy({ id: 'askai', priority: 20, allowed: false });
+	const late = spy({ id: 'guide', priority: 30 });
+	env.arm(early.spec);
+	env.scroll();
+	env.clock.advance(5000);
+	env.arm(late.spec);
+	env.clock.advance(5000);
+	check('a late popup waits for the next scroll', late.shows === 0);
+	env.scroll();
+	env.clock.advance(1400);
+	check('a popup that registers after the first scroll opens on the next one', late.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 0 } });
+	const first = spy({ id: 'askai', priority: 20 });
+	const late = spy({ id: 'guide', priority: 10 });
+	env.arm(first.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	env.arm(late.spec);
+	env.scroll();
+	env.clock.advance(5000);
+	check('a late popup does not open when one already opened in this page view', first.shows === 1 && late.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 0 } });
+	const first = spy({ id: 'askai', priority: 20 });
+	const late = spy({ id: 'guide', priority: 10 });
+	env.arm(first.spec);
+	env.scroll();
+	env.clock.advance(700);
+	env.arm(late.spec);
+	env.scroll();
+	env.clock.advance(5000);
+	check('a popup that registers during the delay still gives one popup in total', first.shows + late.shows === 1);
 }
 
 /* ---- 8. the real initArticleIntro() in vance-askai.js ---------------------- */

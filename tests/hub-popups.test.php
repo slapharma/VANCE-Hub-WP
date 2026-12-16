@@ -120,6 +120,7 @@ function wp_send_json_success( $data = null, $status_code = null ) { $GLOBALS['J
 function wp_create_nonce( $action = -1 ) { return 'nonce:' . $action; }
 // As in WordPress: the 'relative' scheme gives the path with no host.
 function admin_url( $path = '', $scheme = 'admin' ) { return ( 'relative' === $scheme ? '' : 'https://example.test' ) . '/wp-admin/' . $path; }
+function wp_hash( $data ) { return hash( 'sha256', 'salt' . $data ); }
 function nocache_headers() { $GLOBALS['NOCACHE_CALLS']++; }
 function do_action( $tag, ...$args ) { $GLOBALS['ACTIONS'][] = $tag; }
 
@@ -462,10 +463,20 @@ $GLOBALS['POST_TYPE'] = 'page';
 $GLOBALS['SLUG']      = 'about-us';
 check( 'model: the "all" setting shows it on a normal page', mp_field( vance_member_popup_model(), 'title' ) === 'Do the Gastro Self-Assessment' );
 
+// The member key: different for each member, the same each time, never the raw id.
+mp_arrange( mp_on() );
+$MP_KEY_7       = mp_field( vance_member_popup_model(), 'member' );
+$MP_KEY_7_AGAIN = mp_field( vance_member_popup_model(), 'member' );
+$GLOBALS['CURRENT_USER'] = mp_user( 8, '' );
+$MP_KEY_8       = mp_field( vance_member_popup_model(), 'member' );
+check( 'model: the member key is 12 characters and stable', is_string( $MP_KEY_7 ) && 12 === strlen( $MP_KEY_7 ) && $MP_KEY_7 === $MP_KEY_7_AGAIN );
+check( 'model: two members have different keys', is_string( $MP_KEY_8 ) && $MP_KEY_7 !== $MP_KEY_8 );
+
 /* ===================================================================== */
 section( '6. vance_member_popup_html: markup and escaping' );
 
 $HTML_M = array(
+	'member'       => 'abc123',
 	'label'        => 'Your next step',
 	'welcome'      => false,
 	'welcome_text' => 'Welcome to the Hub. Start here.',
@@ -477,6 +488,7 @@ $HTML_M = array(
 $HTML = vance_member_popup_html( $HTML_M, 'https://example.test/wp-admin/admin-ajax.php', 'n-1' );
 
 check( 'html: the popup starts hidden, with the welcome flag off', strpos( $HTML, ' hidden data-welcome="0"' ) !== false );
+check( 'html: the member key is printed', strpos( $HTML, ' data-member="abc123"' ) !== false );
 check( 'html: the record address and the nonce are printed', strpos( $HTML, 'data-record="https://example.test/wp-admin/admin-ajax.php" data-nonce="n-1"' ) !== false );
 check( 'html: the title is the heading', strpos( $HTML, '<h2 class="vance-mpop__title" id="vance-mpop-title">Complete your Health Profile</h2>' ) !== false );
 check( 'html: the button goes to the absolute link', strpos( $HTML, 'href="https://example.test/dashboard/?tab=health-profile"' ) !== false );

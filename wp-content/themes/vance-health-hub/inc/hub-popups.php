@@ -181,7 +181,7 @@ function vance_member_popup_page_ok() {
  * The cheap checks come first, so a page view where nothing is due reads no
  * tool history.
  *
- * @return array|null label, welcome (bool), welcome_text, title, text, cta, href.
+ * @return array|null member, label, welcome (bool), welcome_text, title, text, cta, href.
  */
 function vance_member_popup_model() {
 	if ( ! is_user_logged_in() || ! (bool) vance_get_theme_mod( 'vance_member_popup', false ) || ! vance_member_popup_page_ok() ) {
@@ -218,6 +218,8 @@ function vance_member_popup_model() {
 
 	$welcome = trim( (string) vance_get_theme_mod( 'vance_member_popup_welcome', '' ) );
 	return array(
+		// Tells two members on one browser apart, without showing the user id.
+		'member'       => substr( wp_hash( 'vance_member_popup_' . $user->ID ), 0, 12 ),
 		'label'        => function_exists( 'vance_hub_look_text' ) ? vance_hub_look_text( 'vance_hub_text_dash_step_label' ) : __( 'Your next step', 'vance-health-hub' ),
 		'welcome'      => vance_member_popup_is_welcome( $last, $user->user_registered, $key, $now ),
 		'welcome_text' => '' !== $welcome ? $welcome : vance_member_popup_welcome_default(),
@@ -243,7 +245,7 @@ function vance_member_popup_model() {
  */
 function vance_member_popup_html( $m, $record, $nonce ) {
 	$html  = '<div class="vance-mpop" id="vance-member-popup" role="dialog" aria-labelledby="vance-mpop-title" hidden';
-	$html .= ' data-welcome="' . ( $m['welcome'] ? '1' : '0' ) . '"';
+	$html .= ' data-welcome="' . ( $m['welcome'] ? '1' : '0' ) . '" data-member="' . esc_attr( $m['member'] ) . '"';
 	$html .= ' data-record="' . esc_url( $record ) . '" data-nonce="' . esc_attr( $nonce ) . '">';
 	$html .= '<button type="button" class="vance-mpop__close" data-mpop-close aria-label="' . esc_attr__( 'Close', 'vance-health-hub' ) . '"><span aria-hidden="true">&times;</span></button>';
 	$html .= '<p class="vance-mpop__label">' . esc_html( $m['label'] ) . '</p>';

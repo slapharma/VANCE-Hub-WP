@@ -7,6 +7,7 @@
  *   allowed     function: may this popup show now? (its own frequency)
  *   ignoreRest  true to skip the rest time (the welcome after sign-up)
  *   show        function that opens it
+ *   who         optional: the member it is for, stored with the showing
  *
  * After the first scroll, the cookie choice and a short delay, ONE of them
  * opens. After that, no other popup opens in this page view, and a different
@@ -29,6 +30,7 @@
 
 	var armed = [];
 	var watching = false;
+	var opened = false;
 
 	function readLast() {
 		try {
@@ -39,9 +41,9 @@
 		}
 	}
 
-	function writeLast(id) {
+	function writeLast(id, who) {
 		try {
-			window.localStorage.setItem(LAST_KEY, JSON.stringify({ id: id, at: Date.now() }));
+			window.localStorage.setItem(LAST_KEY, JSON.stringify({ id: id, at: Date.now(), who: who || '' }));
 		} catch (e) {}
 	}
 
@@ -92,6 +94,9 @@
 	}
 
 	function openOne() {
+		if (opened) {
+			return;
+		}
 		// Don't interrupt someone who is already chatting, or who is mid-quiz,
 		// mid-form or mid-signup. Nothing is recorded, so the popup is still
 		// free to show on a later page view.
@@ -104,7 +109,8 @@
 			if (!popup.allowed() || (!popup.ignoreRest && isResting(popup.id))) {
 				continue;
 			}
-			writeLast(popup.id);
+			opened = true;
+			writeLast(popup.id, popup.who);
 			popup.show();
 			return;
 		}
@@ -112,6 +118,8 @@
 
 	function onScroll() {
 		window.removeEventListener('scroll', onScroll);
+		// A popup that registers after this scroll waits for the next one.
+		watching = false;
 		if (consentIsResolved()) {
 			window.setTimeout(openOne, DELAY);
 			return;
@@ -172,15 +180,19 @@
 			btn.addEventListener('click', close);
 		});
 
+		var who = el.getAttribute('data-member') || '';
+
 		arm({
 			id: 'member',
+			who: who,
 			priority: 10,
 			ignoreRest: '1' === el.getAttribute('data-welcome'),
 			// The server already applied the frequency. This only covers a
-			// failed record request: not twice in one day in one browser.
+			// failed record request: the same member does not see it twice in one
+			// day in one browser. Another member on this browser still can.
 			allowed: function () {
 				var rec = readLast();
-				return !(rec && 'member' === rec.id && withinHours(rec, 24)) || !el.getAttribute('data-record');
+				return !(rec && 'member' === rec.id && (rec.who || '') === who && withinHours(rec, 24)) || !el.getAttribute('data-record');
 			},
 			show: function () {
 				el.hidden = false;
