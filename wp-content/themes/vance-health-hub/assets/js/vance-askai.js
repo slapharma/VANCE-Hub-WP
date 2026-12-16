@@ -1680,102 +1680,23 @@
 	}
 
 	/**
-	 * True while any other full-screen site modal (health quiz, clinical info,
-	 * the unified tool modal, guest save, or quick register) is on screen. The
-	 * intro overlay sits at a very high z-index and covers the whole viewport,
-	 * so injecting it over one of these silently eats every click on it —
-	 * the popup itself may still be at opacity:0 mid-fade-in, so there's
-	 * nothing visible to blame. Checked right before the overlay is created,
-	 * not just at page load, since a reader can still be mid-quiz well past
-	 * the 1400ms delay below.
+	 * Register the intro with the shared popup rule (vance-popups.js), which
+	 * waits for a scroll and the cookie choice and keeps it off other modals.
+	 * CFG.introEnabled is false for a signed-in member.
 	 */
-	function otherModalIsOpen() {
-		// The quiz and clinical modals moved to the shared modal kit, which
-		// toggles an `is-open` class rather than an inline display style.
-		var quiz = document.getElementById('vance-quiz-modal');
-		if (quiz && quiz.classList.contains('is-open')) { return true; }
-		var clinical = document.getElementById('vance-clinical-info-modal');
-		if (clinical && clinical.classList.contains('is-open')) { return true; }
-		var toolModal = document.getElementById('vance-tool-modal');
-		if (toolModal && toolModal.classList.contains('is-open')) { return true; }
-		var guestModal = document.getElementById('guest-save-modal');
-		if (guestModal && guestModal.style.display === 'flex') { return true; }
-		var regOverlay = document.getElementById('vance-reg-overlay');
-		if (regOverlay && regOverlay.classList.contains('is-open')) { return true; }
-		// The Complianz cookie banner renders server-side with .cmplz-hidden
-		// already on it; JS reveals it by adding .cmplz-show (not simply
-		// removing .cmplz-hidden — live DOM inspection on 2026-09-02 found the
-		// dismiss transition actually goes cmplz-show -> cmplz-dismissed, and
-		// .cmplz-hidden is never touched again once the banner has been shown
-		// once). Checking for the ABSENCE of .cmplz-hidden as "banner open" was
-		// wrong: after a real accept/deny the banner still lacks .cmplz-hidden
-		// forever, which made this permanently true and blocked the intro
-		// popup for every visitor. Check for .cmplz-show instead.
-		var cookieBanner = document.querySelector('.cmplz-cookiebanner');
-		if (cookieBanner && cookieBanner.classList.contains('cmplz-show')) { return true; }
-		return false;
-	}
-
-	/**
-	 * True once the reader has made a cookie choice (or there was never a
-	 * banner to answer — a returning visitor with consent already stored,
-	 * where Complianz never adds .cmplz-show at all).
-	 */
-	function consentIsResolved() {
-		var cookieBanner = document.querySelector('.cmplz-cookiebanner');
-		return !cookieBanner || !cookieBanner.classList.contains('cmplz-show');
-	}
-
 	function initArticleIntro() {
-		if (!CFG.postId || !CFG.introEnabled || !introFrequencyAllows()) {
+		if (!CFG.postId || !CFG.introEnabled || !window.VancePopups) {
 			return;
 		}
 		if (document.getElementById('vance-askai-inline')) {
 			return;
 		}
-
-		var fired = false;
-
-		function fireAfterDelay() {
-			window.setTimeout(function () {
-				// Don't interrupt someone who has already started chatting.
-				if (document.body.classList.contains('vance-askai-open')) {
-					return;
-				}
-				// Don't interrupt someone mid-quiz, mid-form, mid-signup, or
-				// still facing the cookie banner — see otherModalIsOpen()
-				// above. Skipping here (rather than showing over them) leaves
-				// markIntroSeen() uncalled, so the intro is still free to show
-				// on a later qualifying pageview.
-				if (otherModalIsOpen()) {
-					return;
-				}
-				fired = true;
-				showIntro();
-			}, 1400);
-		}
-
-		// Wait for consent to be resolved (banner answered, or none shown for
-		// a returning visitor) before starting the delay at all.
-		function onScroll() {
-			window.removeEventListener('scroll', onScroll);
-			if (consentIsResolved()) {
-				fireAfterDelay();
-				return;
-			}
-			var consentPoll = window.setInterval(function () {
-				if (fired) {
-					window.clearInterval(consentPoll);
-					return;
-				}
-				if (consentIsResolved()) {
-					window.clearInterval(consentPoll);
-					fireAfterDelay();
-				}
-			}, 300);
-		}
-
-		window.addEventListener('scroll', onScroll, { passive: true, once: true });
+		window.VancePopups.arm({
+			id: 'askai',
+			priority: 20,
+			allowed: introFrequencyAllows,
+			show: showIntro
+		});
 	}
 
 	/**

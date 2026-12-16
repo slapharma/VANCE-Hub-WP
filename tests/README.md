@@ -130,6 +130,14 @@ cd tests && php hub-rollout-reset.test.php
 cd tests && php citation-check.test.php
 ```
 
+```bash
+cd tests && php hub-popups.test.php
+```
+
+```bash
+cd tests && node hub-popups.test.js
+```
+
 Every suite exits non-zero on failure. The checks labelled `DEFECT` in
 `hub-community.test.php` guard bugs that were found and fixed; they must pass
 like every other check. As of 2026-09-01 the first six were

@@ -1,0 +1,712 @@
+/**
+ * Tests for the shared popup rule in assets/js/vance-popups.js, and for the
+ * VANCE-Ai intro's arming in assets/js/vance-askai.js (initArticleIntro).
+ *
+ * The real vance-popups.js is run inside a Node vm context with hand-written
+ * stubs for window, document, localStorage, fetch and the clock. Nothing is
+ * mocked inside the file under test. The clock is fake: setTimeout and
+ * setInterval only run when a test advances time, so no test sleeps.
+ *
+ * The askai check runs the real initArticleIntro() source, cut out of
+ * vance-askai.js, in its own context. The rest of that 1900-line file needs a
+ * full DOM, so only that one function is run.
+ *
+ * Run: cd tests && node hub-popups.test.js
+ */
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const THEME = path.join(__dirname, '..', 'wp-content', 'themes', 'vance-health-hub');
+const POPUPS_SRC = fs.readFileSync(path.join(THEME, 'assets', 'js', 'vance-popups.js'), 'utf8');
+const ASKAI_SRC = fs.readFileSync(path.join(THEME, 'assets', 'js', 'vance-askai.js'), 'utf8');
+
+const NOW = 1800000000000;
+const HOUR = 60 * 60 * 1000;
+const KEY = 'vancePopupLast';
+const AJAX = 'https://example.test/wp-admin/admin-ajax.php';
+
+let pass = 0;
+const fail = [];
+function check(label, cond) { if (cond) { pass++; } else { fail.push(label); } }
+
+/* ---- fake clock: timers run only when a test advances time ---------------- */
+
+function makeClock(start) {
+	let now = start;
+	let seq = 0;
+	const timers = [];
+	function add(fn, ms, every) {
+		const t = { id: ++seq, due: now + ms, fn: fn, every: every ? ms : 0, live: true };
+		timers.push(t);
+		return t.id;
+	}
+	function stop(id) {
+		timers.forEach((t) => { if (t.id === id) { t.live = false; } });
+	}
+	return {
+		now: () => now,
+		setTimeout: (fn, ms) => add(fn, ms || 0, false),
+		setInterval: (fn, ms) => add(fn, ms || 0, true),
+		clearTimeout: stop,
+		clearInterval: stop,
+		advance(ms) {
+			const target = now + ms;
+			let next = null;
+			while ((next = nextDue(timers, target))) {
+				now = next.due;
+				if (next.every) { next.due += next.every; } else { next.live = false; }
+				next.fn();
+			}
+			now = target;
+		}
+	};
+}
+
+function nextDue(timers, target) {
+	let best = null;
+	timers.forEach((t) => {
+		if (t.live && t.due <= target && (!best || t.due < best.due || (t.due === best.due && t.id < best.id))) {
+			best = t;
+		}
+	});
+	return best;
+}
+
+/* ---- DOM stubs ------------------------------------------------------------- */
+
+function classListOf(set) {
+	return {
+		add: (c) => { set.add(c); },
+		remove: (c) => { set.delete(c); },
+		contains: (c) => set.has(c)
+	};
+}
+
+function element(id, o) {
+	o = o || {};
+	const classes = new Set(o.classes || []);
+	const attrs = Object.assign({}, o.attrs || {});
+	const listeners = {};
+	return {
+		id: id,
+		hidden: !!o.hidden,
+		offsetWidth: 0,
+		style: Object.assign({}, o.style || {}),
+		classList: classListOf(classes),
+		getAttribute: (name) => (Object.prototype.hasOwnProperty.call(attrs, name) ? attrs[name] : null),
+		// The popup script asks only for '[data-mpop-close]'.
+		querySelectorAll: () => (o.buttons || []),
+		addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); },
+		fire: (type, ev) => { (listeners[type] || []).slice().forEach((fn) => fn(ev || {})); },
+		listenerCount: (type) => (listeners[type] || []).length
+	};
+}
+
+function makeDocument(elements, bodyClasses, banner) {
+	const byId = {};
+	elements.forEach((e) => { byId[e.id] = e; });
+	const listeners = {};
+	return {
+		readyState: 'complete',
+		body: { classList: classListOf(new Set(bodyClasses)) },
+		getElementById: (id) => (Object.prototype.hasOwnProperty.call(byId, id) ? byId[id] : null),
+		querySelector: (sel) => (sel === '.cmplz-cookiebanner' ? banner : null),
+		addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); },
+		removeEventListener: (type, fn) => { listeners[type] = (listeners[type] || []).filter((f) => f !== fn); },
+		fire: (type, ev) => { (listeners[type] || []).slice().forEach((fn) => fn(ev || {})); },
+		listenerCount: (type) => (listeners[type] || []).length
+	};
+}
+
+/**
+ * One browser page view. o: cfg (window.vancePopupsCfg), stored (raw value
+ * under the popup key), lsThrows, banner (cookie banner showing), bodyClasses,
+ * elements (DOM elements the page has).
+ */
+function makeEnv(o) {
+	o = o || {};
+	const clock = makeClock(NOW);
+	const store = new Map();
+	if (o.stored !== undefined) { store.set(KEY, o.stored); }
+	const localStorage = o.lsThrows
+		? { getItem: () => { throw new Error('storage denied'); }, setItem: () => { throw new Error('storage denied'); } }
+		: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); } };
+	const banner = o.banner ? element('', { classes: ['cmplz-cookiebanner', 'cmplz-show'] }) : null;
+	const document = makeDocument(o.elements || [], o.bodyClasses || [], banner);
+	const fetchCalls = [];
+	const win = {
+		localStorage: localStorage,
+		vancePopupsCfg: o.cfg,
+		setTimeout: clock.setTimeout,
+		clearTimeout: clock.clearTimeout,
+		setInterval: clock.setInterval,
+		clearInterval: clock.clearInterval,
+		fetch: (url, init) => { fetchCalls.push({ url: url, init: init }); return Promise.resolve({ ok: true }); }
+	};
+	const winListeners = {};
+	win.addEventListener = (type, fn) => { (winListeners[type] = winListeners[type] || []).push(fn); };
+	win.removeEventListener = (type, fn) => { winListeners[type] = (winListeners[type] || []).filter((f) => f !== fn); };
+
+	const ctx = { window: win, document: document, Date: { now: clock.now }, URLSearchParams: URLSearchParams };
+	vm.createContext(ctx);
+	vm.runInContext(POPUPS_SRC, ctx, { filename: 'vance-popups.js' });
+
+	return {
+		clock: clock,
+		store: store,
+		fetchCalls: fetchCalls,
+		banner: banner,
+		document: document,
+		scroll: () => { (winListeners.scroll || []).slice().forEach((fn) => fn({})); },
+		arm: (spec) => win.VancePopups.arm(spec)
+	};
+}
+
+/** A popup that records how often its rules and its show() ran. */
+function spy(o) {
+	const s = { shows: 0, asked: 0 };
+	s.spec = {
+		id: o.id,
+		priority: o.priority,
+		ignoreRest: !!o.ignoreRest,
+		allowed: () => { s.asked++; return o.allowed === undefined ? true : o.allowed; },
+		show: () => { s.shows++; }
+	};
+	return s;
+}
+
+/** The member popup markup, as inc/hub-popups.php prints it. */
+function memberPopup(o) {
+	o = o || {};
+	const close = element('', { attrs: { 'data-mpop-close': '' }, classes: ['vance-mpop__close'] });
+	const later = element('', { attrs: { 'data-mpop-close': '' }, classes: ['vance-mpop__later'] });
+	return element('vance-member-popup', {
+		hidden: true,
+		attrs: {
+			'data-welcome': o.welcome ? '1' : '0',
+			'data-member': o.member === undefined ? 'm-a' : o.member,
+			'data-record': o.record === undefined ? AJAX : o.record,
+			'data-nonce': o.nonce === undefined ? 'n-123' : o.nonce
+		},
+		buttons: [close, later]
+	});
+}
+function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
+
+/* ---- 1. the normal case, timing and nothing before scroll ------------------ */
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'askai', priority: 20 });
+	env.arm(p.spec);
+	env.clock.advance(60000);
+	check('nothing opens before the first scroll', p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'askai', priority: 20 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1399);
+	check('a popup does not open 1399 ms after the scroll', p.shows === 0);
+	env.clock.advance(1);
+	check('a popup opens exactly 1400 ms after the first scroll', p.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'askai', priority: 20 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	env.scroll();
+	env.clock.advance(60000);
+	check('a second scroll does not open the popup again', p.shows === 1);
+}
+
+/* ---- 2. the cookie banner guard -------------------------------------------- */
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, banner: true });
+	const p = spy({ id: 'askai', priority: 20 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(5000);
+	check('does not open while the cookie banner is showing', p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, banner: true });
+	const p = spy({ id: 'askai', priority: 20 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(2999);
+	env.banner.classList.remove('cmplz-show');
+	env.clock.advance(1);
+	check('the poll sees the answered banner at 3000 ms and opens nothing yet', p.shows === 0);
+	env.clock.advance(1399);
+	check('opens 1400 ms after the banner was answered (not before)', p.shows === 0);
+	env.clock.advance(1);
+	check('opens 1400 ms after the banner was answered', p.shows === 1);
+}
+
+/* ---- 3. the other modals and the VANCE-Ai chat ----------------------------- */
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [element('vance-quiz-modal', { classes: ['is-open'] })] });
+	const p = spy({ id: 'askai', priority: 20 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('does not open over an open quiz modal', p.shows === 0);
+	check('does not record a showing it did not make', !env.store.has(KEY));
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [element('vance-clinical-info-modal', { classes: ['is-open'] })] });
+	const p = spy({ id: 'askai', priority: 20 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('does not open over an open clinical info modal', p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [element('vance-tool-modal', { classes: ['is-open'] })] });
+	const p = spy({ id: 'askai', priority: 20 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('does not open over an open tool modal', p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [element('vance-reg-overlay', { classes: ['is-open'] })] });
+	const p = spy({ id: 'askai', priority: 20 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('does not open over an open quick register overlay', p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [element('guest-save-modal', { style: { display: 'flex' } })] });
+	const p = spy({ id: 'askai', priority: 20 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('does not open over the guest save modal while it is shown (display flex)', p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [element('guest-save-modal', { style: { display: 'none' } })] });
+	const p = spy({ id: 'askai', priority: 20 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('a hidden guest save modal (display none) does not block the popup', p.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, bodyClasses: ['vance-askai-open'] });
+	const p = spy({ id: 'askai', priority: 20 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('does not open while the VANCE-Ai chat is open (body.vance-askai-open)', p.shows === 0);
+}
+
+/* ---- 4. one popup per page view, lowest priority first --------------------- */
+
+{
+	const env = makeEnv({ cfg: { restHours: 0 } });
+	const a = spy({ id: 'askai', priority: 20 });
+	const b = spy({ id: 'member', priority: 10 });
+	env.arm(a.spec);
+	env.arm(b.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('only one popup opens per page view: the lower priority number opens', b.shows === 1);
+	check('the other popup does not open in the same page view', a.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 0 } });
+	const a = spy({ id: 'askai', priority: 20 });
+	const b = spy({ id: 'member', priority: 10 });
+	env.arm(a.spec);
+	env.arm(b.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	env.clock.advance(2 * HOUR);
+	check('the second popup still does not open later in the same page view (rest is 0)', a.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 0 } });
+	const first = spy({ id: 'member', priority: 10, allowed: false });
+	const second = spy({ id: 'askai', priority: 20 });
+	env.arm(first.spec);
+	env.arm(second.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('an ineligible first popup lets the second one open', second.shows === 1);
+	check('the ineligible popup was asked and did not open', first.shows === 0 && first.asked === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const a = spy({ id: 'askai', priority: 20 });
+	const b = spy({ id: 'member', priority: 10 });
+	env.arm(a.spec);
+	env.arm(b.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('the record names the popup that opened', JSON.parse(env.store.get(KEY)).id === 'member');
+}
+
+/* ---- 5. the rest time between two different popups ------------------------- */
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
+	const p = spy({ id: 'member', priority: 10 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('a different popup waits inside the rest time (shown an hour ago, rest 24 h)', p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, stored: JSON.stringify({ id: 'member', at: NOW - HOUR }) });
+	const p = spy({ id: 'member', priority: 10 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('the same popup is not held back by its own earlier showing', p.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
+	const p = spy({ id: 'member', priority: 10, ignoreRest: true });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('ignoreRest lets a popup open inside another popup\'s rest time', p.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, stored: JSON.stringify({ id: 'askai', at: NOW - 25 * HOUR }) });
+	const p = spy({ id: 'member', priority: 10 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('the rest time is over after restHours (shown 25 h ago, rest 24 h)', p.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 0 }, stored: JSON.stringify({ id: 'askai', at: NOW }) });
+	const p = spy({ id: 'member', priority: 10 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('restHours 0 means no rest: a different popup opens at once', p.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: '0' }, stored: JSON.stringify({ id: 'askai', at: NOW }) });
+	const p = spy({ id: 'member', priority: 10 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('restHours given as the string "0" (wp_localize_script) also means no rest', p.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: {}, stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
+	const p = spy({ id: 'member', priority: 10 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('a missing restHours falls back to 24 hours', p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'member', priority: 10 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('records the popup id and the time it opened', JSON.parse(env.store.get(KEY)).at === NOW + 1400);
+}
+
+/* ---- 6. storage that is corrupt or throws ---------------------------------- */
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, stored: 'not json {' });
+	const p = spy({ id: 'member', priority: 10 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('a corrupt stored record counts as no record: the popup opens', p.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, stored: JSON.stringify({ id: 'askai' }) });
+	const p = spy({ id: 'member', priority: 10 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('a stored record with no time does not hold a popup back', p.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, lsThrows: true });
+	const p = spy({ id: 'member', priority: 10 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('a throwing localStorage does not stop the popup opening', p.shows === 1);
+}
+
+/* ---- 7. the member popup ---------------------------------------------------- */
+
+{
+	const el = memberPopup();
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el] });
+	env.scroll();
+	env.clock.advance(1400);
+	check('the member popup opens after the delay', el.hidden === false && el.classList.contains('is-open'));
+}
+
+{
+	const el = memberPopup();
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el] });
+	env.scroll();
+	env.clock.advance(1400);
+	const body = env.fetchCalls[0].init.body;
+	check('the member popup POSTs the seen action to the record address', env.fetchCalls.length === 1 && env.fetchCalls[0].url === AJAX && env.fetchCalls[0].init.method === 'POST');
+	check('the POST carries action vance_member_popup_seen', body.get('action') === 'vance_member_popup_seen');
+	check('the POST carries the nonce from data-nonce', body.get('nonce') === 'n-123');
+}
+
+{
+	const el = memberPopup({ record: '' });
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el] });
+	env.scroll();
+	env.clock.advance(1400);
+	check('no request is sent when data-record is empty (Customizer preview)', env.fetchCalls.length === 0);
+	check('the member popup still opens when data-record is empty', el.hidden === false);
+}
+
+{
+	const el = memberPopup();
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el] });
+	env.scroll();
+	env.clock.advance(1400);
+	memberButtons(el)[0].fire('click');
+	check('the close button hides the member popup', el.hidden === true && !el.classList.contains('is-open'));
+}
+
+{
+	const el = memberPopup();
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el] });
+	env.scroll();
+	env.clock.advance(1400);
+	memberButtons(el)[1].fire('click');
+	check('Not now hides the member popup', el.hidden === true && !el.classList.contains('is-open'));
+}
+
+{
+	const el = memberPopup();
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el] });
+	env.scroll();
+	env.clock.advance(1400);
+	env.document.fire('keydown', { key: 'Escape' });
+	check('Escape hides the member popup', el.hidden === true);
+}
+
+{
+	const el = memberPopup();
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el] });
+	env.scroll();
+	env.clock.advance(1400);
+	env.document.fire('keydown', { key: 'Enter' });
+	check('another key leaves the member popup open', el.hidden === false);
+}
+
+{
+	const el = memberPopup({ welcome: true });
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
+	env.scroll();
+	env.clock.advance(1400);
+	check('the welcome popup ignores the rest time', el.hidden === false);
+}
+
+{
+	const el = memberPopup({ welcome: false });
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
+	env.scroll();
+	env.clock.advance(1400);
+	check('a member popup that is not the welcome waits inside the rest time (control)', el.hidden === true);
+}
+
+{
+	const el = memberPopup();
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'member', who: 'm-a', at: NOW - HOUR }) });
+	env.scroll();
+	env.clock.advance(1400);
+	check('the member popup is not shown twice in 24 hours in one browser', el.hidden === true);
+}
+
+{
+	const el = memberPopup();
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'member', who: 'm-a', at: NOW - 25 * HOUR }) });
+	env.scroll();
+	env.clock.advance(1400);
+	check('the member popup shows again after 24 hours in one browser', el.hidden === false);
+}
+
+{
+	const el = memberPopup();
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el] });
+	const visitor = spy({ id: 'askai', priority: 20 });
+	env.arm(visitor.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('the member popup (priority 10) opens before a visitor popup (priority 20)', el.hidden === false && visitor.shows === 0);
+}
+
+{
+	const el = memberPopup();
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el] });
+	env.scroll();
+	env.clock.advance(1400);
+	check('the Escape listener is added when the member popup opens', env.document.listenerCount('keydown') === 1);
+	memberButtons(el)[0].fire('click');
+	check('the Escape listener is removed on close', env.document.listenerCount('keydown') === 0);
+}
+
+/* ---- 7b. two members on one browser; a popup that registers late ----------- */
+
+{
+	const el = memberPopup({ member: 'm-b' });
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'member', who: 'm-a', at: NOW - HOUR }) });
+	env.scroll();
+	env.clock.advance(1400);
+	check('a second member on the same browser still sees the popup', el.hidden === false);
+	check('the record now names the second member', JSON.parse(env.store.get(KEY)).who === 'm-b');
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'askai', priority: 20 });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('a popup with no member stores an empty member', JSON.parse(env.store.get(KEY)).who === '');
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const early = spy({ id: 'askai', priority: 20, allowed: false });
+	const late = spy({ id: 'guide', priority: 30 });
+	env.arm(early.spec);
+	env.scroll();
+	env.clock.advance(5000);
+	env.arm(late.spec);
+	env.clock.advance(5000);
+	check('a late popup waits for the next scroll', late.shows === 0);
+	env.scroll();
+	env.clock.advance(1400);
+	check('a popup that registers after the first scroll opens on the next one', late.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 0 } });
+	const first = spy({ id: 'askai', priority: 20 });
+	const late = spy({ id: 'guide', priority: 10 });
+	env.arm(first.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	env.arm(late.spec);
+	env.scroll();
+	env.clock.advance(5000);
+	check('a late popup does not open when one already opened in this page view', first.shows === 1 && late.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 0 } });
+	const first = spy({ id: 'askai', priority: 20 });
+	const late = spy({ id: 'guide', priority: 10 });
+	env.arm(first.spec);
+	env.scroll();
+	env.clock.advance(700);
+	env.arm(late.spec);
+	env.scroll();
+	env.clock.advance(5000);
+	check('a popup that registers during the delay still gives one popup in total', first.shows + late.shows === 1);
+}
+
+/* ---- 8. the real initArticleIntro() in vance-askai.js ---------------------- */
+
+// Lift the one function out of the real file, from its tab-indented opening
+// line to its closing brace, and run it. The rest of the file needs a full DOM.
+const LIFT = ASKAI_SRC.match(/\tfunction initArticleIntro\(\) \{[\s\S]*?\r?\n\t\}/);
+if (!LIFT) {
+	console.log('FAILED: could not find initArticleIntro() in vance-askai.js');
+	process.exit(1);
+}
+
+function runIntro(o) {
+	const calls = [];
+	const ctx = {
+		CFG: { postId: o.postId, introEnabled: o.introEnabled },
+		introFrequencyAllows: function introFrequencyAllows() { return true; },
+		showIntro: function showIntro() {},
+		document: { getElementById: (id) => (o.inline && id === 'vance-askai-inline' ? {} : null) },
+		window: o.popups ? { VancePopups: { arm: (spec) => { calls.push(spec); } } } : {}
+	};
+	vm.createContext(ctx);
+	vm.runInContext(LIFT[0] + '\ninitArticleIntro();', ctx, { filename: 'vance-askai.js (initArticleIntro)' });
+	return { calls: calls, ctx: ctx };
+}
+
+{
+	const r = runIntro({ postId: 42, introEnabled: true, popups: true });
+	check('the intro arms the popup rule for a visitor reading an article', r.calls.length === 1);
+	check('the intro is armed with the id askai', r.calls[0] && r.calls[0].id === 'askai');
+	check('the intro is armed at priority 20 (after the member popup)', r.calls[0] && r.calls[0].priority === 20);
+	check('the intro asks its own frequency rule (allowed is introFrequencyAllows)', r.calls[0] && r.calls[0].allowed === r.ctx.introFrequencyAllows);
+	check('the intro opens with showIntro', r.calls[0] && r.calls[0].show === r.ctx.showIntro);
+}
+
+{
+	const r = runIntro({ postId: 0, introEnabled: true, popups: true });
+	check('the intro is not armed on a page with no post (postId 0)', r.calls.length === 0);
+}
+
+{
+	const r = runIntro({ postId: 42, introEnabled: false, popups: true });
+	check('the intro is not armed when introEnabled is false (a signed-in member)', r.calls.length === 0);
+}
+
+{
+	const r = runIntro({ postId: 42, introEnabled: true, popups: false });
+	check('the intro is not armed when the popup rule is not loaded', r.calls.length === 0);
+}
+
+{
+	const r = runIntro({ postId: 42, introEnabled: true, popups: true, inline: true });
+	check('the intro is not armed when the inline VANCE-Ai block is on the page', r.calls.length === 0);
+}
+
+/* ---- result ----------------------------------------------------------------- */
+
+if (fail.length) {
+	console.log(fail.length + ' FAILED of ' + (pass + fail.length) + ':');
+	fail.forEach((f) => console.log('  x  ' + f));
+	process.exit(1);
+}
+console.log('OK — ' + pass + ' checks passed.');

@@ -494,40 +494,22 @@ function vance_hub_dashboard_tab_url( $slug ) {
 }
 
 /**
- * Everything the hub dashboard home shows for one member.
+ * How far one member is: what is done, and which dashboard tabs are on.
  *
- * Reads only. The meta keys are the legacy `_sla_*` keys the rest of the
- * dashboard uses; they must not be renamed (see CLAUDE.md).
+ * Shared by the dashboard home and the member popup (inc/hub-popups.php), so
+ * the two can never disagree about the next step. Reads only.
  *
- * @param WP_User $user The logged-in member.
- * @return array See vance_hub_dashboard_home_html() for the shape.
+ * @param int $uid Member id.
+ * @return array{state: array, enabled: array, checks: array}
  */
-function vance_hub_dashboard_data( $user ) {
-	$uid = (int) $user->ID;
-	$on  = function ( $slug ) {
+function vance_hub_dashboard_progress( $uid ) {
+	$on   = function ( $slug ) {
 		return function_exists( 'vance_dashboard_feature_enabled' ) && vance_dashboard_feature_enabled( $slug );
-	};
-	$label = function ( $slug, $fallback ) {
-		$text = function_exists( 'vance_dashboard_feature_label' ) ? (string) vance_dashboard_feature_label( $slug ) : '';
-		return '' !== $text ? $text : $fallback;
 	};
 	$date = function ( $ts ) {
 		return $ts > 0 ? (string) wp_date( 'j M Y', $ts ) : '';
 	};
 
-	$first = (string) get_user_meta( $uid, 'first_name', true );
-	if ( '' === $first ) {
-		$first = (string) $user->display_name;
-	}
-	// Empty parses as "now" and the zero date as a negative year, so only a
-	// non-blank value that parses to a positive timestamp counts as a join date.
-	$registered = trim( (string) $user->user_registered );
-	$joined     = '' === $registered ? false : strtotime( $registered . ' UTC' );
-	if ( false === $joined || $joined <= 0 ) {
-		$joined = 0;
-	}
-
-	$bookmarks = array_values( array_filter( array_map( 'absint', vance_hub_dashboard_list( get_user_meta( $uid, '_sla_reading_list', true ) ) ) ) );
 	$plans     = function_exists( 'vance_get_tool_history' ) ? vance_get_tool_history( $uid, 'ibd-recipes', 0 ) : array();
 	$checks    = function_exists( 'vance_get_tool_history' ) ? vance_get_tool_history( $uid, 'malnutrition-calculator', 0 ) : array();
 
@@ -545,18 +527,44 @@ function vance_hub_dashboard_data( $user ) {
 		'my-recipes'     => $on( 'my-recipes' ),
 	);
 
-	// -- Next step ---------------------------------------------------------
+	return array(
+		'state'   => $state,
+		'enabled' => $enabled,
+		'checks'  => $checks,
+	);
+}
+
+/**
+ * The hub tools, keyed by their 'mod'.
+ *
+ * @return array
+ */
+function vance_hub_dashboard_tools_by_mod() {
 	$tools_by_mod = array();
 	foreach ( vance_hub_tools() as $tool ) {
 		$tools_by_mod[ $tool['mod'] ] = $tool;
 	}
+	return $tools_by_mod;
+}
+
+/**
+ * The wording and link of every next step, keyed like
+ * vance_hub_dashboard_next_step().
+ *
+ * The profile link is relative to the dashboard page. A caller on another page
+ * must set its own.
+ *
+ * @param array $tools_by_mod vance_hub_dashboard_tools_by_mod().
+ * @return array
+ */
+function vance_hub_dashboard_steps( $tools_by_mod ) {
 	// Each title, text and button can be changed in the Customizer
 	// (inc/hub-look-settings.php); the literals below are the fallback when that
 	// file is missing, and they equal the defaults of the settings.
 	$look  = function ( $mod, $fallback ) {
 		return function_exists( 'vance_hub_look_text' ) ? vance_hub_look_text( $mod ) : $fallback;
 	};
-	$steps = array(
+	return array(
 		'survey'  => array(
 			'title' => $look( 'vance_hub_text_dash_survey_title', __( 'Do the Gastro Self-Assessment', 'vance-health-hub' ) ),
 			'text'  => $look( 'vance_hub_text_dash_survey_text', __( 'Your answers go into your Health Profile. The Hub then shows what fits you.', 'vance-health-hub' ) ),
@@ -582,8 +590,50 @@ function vance_hub_dashboard_data( $user ) {
 			'href'  => isset( $tools_by_mod['nutrition'] ) ? $tools_by_mod['nutrition']['href'] : '',
 		),
 	);
-	$step_key = vance_hub_dashboard_next_step( $state, $enabled );
-	$step     = ( '' !== $step_key && '' !== $steps[ $step_key ]['href'] ) ? $steps[ $step_key ] : null;
+}
+
+/**
+ * Everything the hub dashboard home shows for one member.
+ *
+ * Reads only. The meta keys are the legacy `_sla_*` keys the rest of the
+ * dashboard uses; they must not be renamed (see CLAUDE.md).
+ *
+ * @param WP_User $user The logged-in member.
+ * @return array See vance_hub_dashboard_home_html() for the shape.
+ */
+function vance_hub_dashboard_data( $user ) {
+	$uid = (int) $user->ID;
+	$on  = function ( $slug ) {
+		return function_exists( 'vance_dashboard_feature_enabled' ) && vance_dashboard_feature_enabled( $slug );
+	};
+	$label = function ( $slug, $fallback ) {
+		$text = function_exists( 'vance_dashboard_feature_label' ) ? (string) vance_dashboard_feature_label( $slug ) : '';
+		return '' !== $text ? $text : $fallback;
+	};
+
+	$first = (string) get_user_meta( $uid, 'first_name', true );
+	if ( '' === $first ) {
+		$first = (string) $user->display_name;
+	}
+	// Empty parses as "now" and the zero date as a negative year, so only a
+	// non-blank value that parses to a positive timestamp counts as a join date.
+	$registered = trim( (string) $user->user_registered );
+	$joined     = '' === $registered ? false : strtotime( $registered . ' UTC' );
+	if ( false === $joined || $joined <= 0 ) {
+		$joined = 0;
+	}
+
+	$bookmarks = array_values( array_filter( array_map( 'absint', vance_hub_dashboard_list( get_user_meta( $uid, '_sla_reading_list', true ) ) ) ) );
+	$progress = vance_hub_dashboard_progress( $uid );
+	$state    = $progress['state'];
+	$enabled  = $progress['enabled'];
+	$checks   = $progress['checks'];
+
+	// -- Next step ---------------------------------------------------------
+	$tools_by_mod = vance_hub_dashboard_tools_by_mod();
+	$steps        = vance_hub_dashboard_steps( $tools_by_mod );
+	$step_key     = vance_hub_dashboard_next_step( $state, $enabled );
+	$step         = ( '' !== $step_key && '' !== $steps[ $step_key ]['href'] ) ? $steps[ $step_key ] : null;
 
 	// -- Tools, each with the member's own progress -------------------------
 	$tools = array();
