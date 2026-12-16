@@ -118,7 +118,8 @@ function check_ajax_referer( $action = -1, $query_arg = false, $die = true ) {
 function wp_send_json_error( $data = null, $status_code = null ) { $GLOBALS['JSON'][] = array( 'error', $data, $status_code ); }
 function wp_send_json_success( $data = null, $status_code = null ) { $GLOBALS['JSON'][] = array( 'success', $data, $status_code ); }
 function wp_create_nonce( $action = -1 ) { return 'nonce:' . $action; }
-function admin_url( $path = '' ) { return 'https://example.test/wp-admin/' . $path; }
+// As in WordPress: the 'relative' scheme gives the path with no host.
+function admin_url( $path = '', $scheme = 'admin' ) { return ( 'relative' === $scheme ? '' : 'https://example.test' ) . '/wp-admin/' . $path; }
 function nocache_headers() { $GLOBALS['NOCACHE_CALLS']++; }
 function do_action( $tag, ...$args ) { $GLOBALS['ACTIONS'][] = $tag; }
 
@@ -600,6 +601,19 @@ check( 'cache: a page with the popup sends no-cache headers once', 1 === $GLOBAL
 check( 'cache: a page with the popup sets DONOTCACHEPAGE', defined( 'DONOTCACHEPAGE' ) && true === constant( 'DONOTCACHEPAGE' ) );
 check( 'cache: a page with the popup tells LiteSpeed not to store it', array( 'litespeed_control_set_nocache' ) === $GLOBALS['ACTIONS'] );
 check( 'cache: a page with the popup queues its footer markup once', mp_footer_count() === $MP_FOOTER_BEFORE + 1 );
+
+// Run the queued footer callback, so the real record address is checked.
+function mp_footer_html() {
+	$queued = $GLOBALS['HOOKS']['wp_footer'][10] ?? array();
+	ob_start();
+	if ( $queued ) { call_user_func( end( $queued ) ); }
+	return ob_get_clean();
+}
+$MP_FOOTER = mp_footer_html();
+check( 'footer: the record address has no host, so it stays on the page host', false !== strpos( $MP_FOOTER, 'data-record="/wp-admin/admin-ajax.php"' ) );
+check( 'negative control: the default admin_url() has a host, so the check above would fail on it', '/wp-admin/admin-ajax.php' !== admin_url( 'admin-ajax.php' ) );
+$GLOBALS['IS_PREVIEW'] = true;
+check( 'footer: the Customizer preview prints an empty record address', false !== strpos( mp_footer_html(), 'data-record=""' ) );
 
 /* ===================================================================== */
 section( '10. negative controls: each guard must be able to fail' );

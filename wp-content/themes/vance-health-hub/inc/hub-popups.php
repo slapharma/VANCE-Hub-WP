@@ -295,7 +295,9 @@ function vance_member_popup_setup() {
 		function () use ( $model ) {
 			// The Customizer preview shows the popup but must not use up the
 			// administrator's own showing.
-			$record = is_customize_preview() ? '' : admin_url( 'admin-ajax.php' );
+			// A relative address keeps the request on the page's own host. On another
+			// host (www or not) the browser would not send the login cookie.
+			$record = is_customize_preview() ? '' : admin_url( 'admin-ajax.php', 'relative' );
 			echo vance_member_popup_html( $model, $record, wp_create_nonce( 'vance_member_popup' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in vance_member_popup_html().
 		}
 	);
