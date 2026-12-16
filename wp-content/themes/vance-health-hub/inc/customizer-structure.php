@@ -268,6 +268,7 @@ function vance_customizer_structure_sections() {
 		),
 
 		'vance_advanced_panel'         => array(
+			'vance_popups_settings'    => 'Popups',
 			'vance_scripts'            => 'Tracking scripts',
 			'vance_social_api'         => 'Social posting webhook',
 			'vance_contact_recaptcha'  => 'Contact form spam protection',

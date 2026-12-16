@@ -530,6 +530,8 @@ First deploy only — activate over SSH: `cd ~/domains/vancehealthhub.co.uk/publ
 - **The community page still shows its poll with nothing saved.** As a member, open `/community/` with the
   Community switch on and an active poll. The poll shows in the side column. With no active poll, no poll
   block shows.
+- **The member popup opens once.** With `vance_member_popup` on, sign in as a member who has a next step, and open an article. The popup opens after the first scroll. "Not now" closes it. A reload does not open it again before the frequency has passed.
+- **One popup per page view.** On a page where two popups could open, only one opens after the first scroll.
 
 A quick way to run most of this: fetch every URL in the sitemap and assert on
 content, not status codes. All 217 returned 200 with zero PHP notices on
@@ -1156,6 +1158,32 @@ Self-Assessment", of the VanceHubClub panel.
   layout, delete the `require_once` line for `inc/hub-article.php` in `functions.php`.
 - **Tests.** Run `cd tests && php hub-article-prompt.test.php`. It exits 2 when it cannot find the stub
   block in `tests/hub-layout.test.php`. It exits 1 when a check fails.
+
+### Popups — `inc/hub-popups.php`
+
+Two popups open on the site. Visitors who are not signed in see the VANCE-Ai popup. Signed-in members see the member popup. The member popup names the first step the member has not done. It shows the step name only. It never shows an answer, a score or a result.
+
+- **The shared rule.** `assets/js/vance-popups.js` opens at most one popup per page view. It waits for the first scroll, the cookie choice and 1.4 seconds. Then it opens the armed popup with the lowest priority number that may show. The member popup has priority 10. The VANCE-Ai popup has priority 20.
+- **Add a popup.** Call `VancePopups.arm()` with `id`, `priority`, `allowed` (a function that applies the popup's own frequency), `show` (a function that opens it) and, if needed, `ignoreRest: true`. Do not call `show()` yourself. The `id` is stored as the last popup this browser saw, so give it a unique name.
+- **Rest time and frequency.** After one popup opens, a different popup waits for the rest time, `vance_popup_rest_hours`. The same popup does not wait for the rest time. Its own frequency decides when it returns. The member popup uses `vance_member_popup_frequency`. The VANCE-Ai popup uses `vance_askai_intro_frequency`.
+- **The welcome exception.** The member popup with the welcome line skips the rest time. It shows once, to a member who joined in the last seven days, has never seen the popup, and still has the Self-Assessment as the next step.
+- **Who sees the member popup.** A signed-in member, when `vance_member_popup` is on, the page passes `vance_member_popup_page_ok()`, the frequency allows it, and a next step exists whose link is not the current page. It never shows on a 404 or in a tool embed.
+- **Where it shows.** `vance_member_popup_where` has two values. `articles` (default) means articles only. The VANCE-Ai popup also shows on ordinary pages, because `vance_ai_source_post_types()` includes `page`. `all` means every page except the dashboard, `login` and `ask-ai`.
+- **Settings.** All five are in the Customizer section "Popups", in the panel "Website Functions".
+
+  | Setting | Default | Meaning |
+  |---|---|---|
+  | `vance_member_popup` | off | Show the member popup |
+  | `vance_member_popup_where` | `articles` | `articles` or `all` |
+  | `vance_member_popup_frequency` | `weekly` | `daily`, `weekly` or `monthly` |
+  | `vance_member_popup_welcome` | empty | Welcome line. Empty uses "Welcome to the Hub. Start here." |
+  | `vance_popup_rest_hours` | 24 | Rest time, 0 to 168 hours |
+
+- **Storage.** After a showing, the browser posts the action `vance_member_popup_seen` with the nonce action `vance_member_popup`. The server writes its own time to user meta `_vance_member_popup_seen`. The request sends no time. The browser also keeps the last popup in local storage under `vancePopupLast`.
+- **Next step.** The member popup uses the same next-step logic as the member dashboard: `vance_hub_dashboard_progress()`, `vance_hub_dashboard_next_step()` and `vance_hub_dashboard_steps()`.
+- **Retired settings.** The seven `vance_askai_intro_loggedin_*` settings (`enable`, `image`, `title`, `subtitle`, `lead`, `cta`, `cta2`) stay registered with no control. Nothing reads them. They stay so that a saved value is not lost.
+- **Back it out.** One line is not enough. Remove the `require_once` for `inc/hub-popups.php` in `functions.php`, and change the `vance_popup_rest_hours()` call in the `wp_localize_script` for `vance-popups` (about line 1530). Without the require, that call is a fatal error. `vance-askai.js` depends on the `vance-popups` script (about line 1534). If you remove that script, the VANCE-Ai intro does not arm and never opens.
+- **Tests.** Run `cd tests && node hub-popups.test.js` for the browser rule. Run `cd tests && php hub-popups.test.php` for the PHP side. The PHP file says it was written without PHP and was not run at that time. Run it before you rely on it.
 
 ## Customizer structure: one map decides where everything sits
 

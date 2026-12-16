@@ -1,0 +1,201 @@
+/**
+ * One rule for every site popup.
+ *
+ * A popup calls VancePopups.arm() with:
+ *   id          name, stored as "the last popup this browser saw"
+ *   priority    lower opens first when two popups could open
+ *   allowed     function: may this popup show now? (its own frequency)
+ *   ignoreRest  true to skip the rest time (the welcome after sign-up)
+ *   show        function that opens it
+ *
+ * After the first scroll, the cookie choice and a short delay, ONE of them
+ * opens. After that, no other popup opens in this page view, and a different
+ * popup waits for the rest time (Customizer, "Popups").
+ */
+(function () {
+	'use strict';
+
+	if (window.VancePopups) {
+		return;
+	}
+
+	var LAST_KEY = 'vancePopupLast';
+	var DELAY = 1400;
+	var cfg = window.vancePopupsCfg || {};
+	var restHours = parseInt(cfg.restHours, 10);
+	if (isNaN(restHours)) {
+		restHours = 24;
+	}
+
+	var armed = [];
+	var watching = false;
+
+	function readLast() {
+		try {
+			var rec = JSON.parse(window.localStorage.getItem(LAST_KEY));
+			return (rec && 'object' === typeof rec) ? rec : null;
+		} catch (e) {
+			return null;
+		}
+	}
+
+	function writeLast(id) {
+		try {
+			window.localStorage.setItem(LAST_KEY, JSON.stringify({ id: id, at: Date.now() }));
+		} catch (e) {}
+	}
+
+	function withinHours(rec, hours) {
+		return (Date.now() - (Number(rec.at) || 0)) < hours * 60 * 60 * 1000;
+	}
+
+	/** A different popup showed inside the rest time. */
+	function isResting(id) {
+		var rec = readLast();
+		return !!rec && rec.id !== id && withinHours(rec, restHours);
+	}
+
+	/**
+	 * True while any other full-screen site modal (health quiz, clinical info,
+	 * the unified tool modal, guest save, or quick register) is on screen. The
+	 * VANCE-Ai intro overlay sits at a very high z-index and covers the whole
+	 * viewport, so opening it over one of these silently eats every click on
+	 * it. Checked right before a popup opens, not just at page load, since a
+	 * reader can still be mid-quiz well past the delay.
+	 */
+	function otherModalIsOpen() {
+		// The quiz and clinical modals moved to the shared modal kit, which
+		// toggles an `is-open` class rather than an inline display style.
+		var ids = ['vance-quiz-modal', 'vance-clinical-info-modal', 'vance-tool-modal', 'vance-reg-overlay'];
+		for (var i = 0; i < ids.length; i++) {
+			var modal = document.getElementById(ids[i]);
+			if (modal && modal.classList.contains('is-open')) { return true; }
+		}
+		var guestModal = document.getElementById('guest-save-modal');
+		if (guestModal && guestModal.style.display === 'flex') { return true; }
+		return !consentIsResolved();
+	}
+
+	/**
+	 * True once the reader has made a cookie choice (or there was never a
+	 * banner to answer — a returning visitor with consent already stored,
+	 * where Complianz never adds .cmplz-show at all).
+	 *
+	 * The banner renders server-side with .cmplz-hidden already on it, and
+	 * .cmplz-hidden is never touched again once the banner has been shown once
+	 * (live DOM inspection, 2026-09-02: cmplz-show -> cmplz-dismissed). So the
+	 * check is for .cmplz-show, never for the absence of .cmplz-hidden.
+	 */
+	function consentIsResolved() {
+		var cookieBanner = document.querySelector('.cmplz-cookiebanner');
+		return !cookieBanner || !cookieBanner.classList.contains('cmplz-show');
+	}
+
+	function openOne() {
+		// Don't interrupt someone who is already chatting, or who is mid-quiz,
+		// mid-form or mid-signup. Nothing is recorded, so the popup is still
+		// free to show on a later page view.
+		if (document.body.classList.contains('vance-askai-open') || otherModalIsOpen()) {
+			return;
+		}
+		armed.sort(function (a, b) { return a.priority - b.priority; });
+		for (var i = 0; i < armed.length; i++) {
+			var popup = armed[i];
+			if (!popup.allowed() || (!popup.ignoreRest && isResting(popup.id))) {
+				continue;
+			}
+			writeLast(popup.id);
+			popup.show();
+			return;
+		}
+	}
+
+	function onScroll() {
+		window.removeEventListener('scroll', onScroll);
+		if (consentIsResolved()) {
+			window.setTimeout(openOne, DELAY);
+			return;
+		}
+		var consentPoll = window.setInterval(function () {
+			if (consentIsResolved()) {
+				window.clearInterval(consentPoll);
+				window.setTimeout(openOne, DELAY);
+			}
+		}, 300);
+	}
+
+	function arm(popup) {
+		armed.push(popup);
+		if (!watching) {
+			watching = true;
+			window.addEventListener('scroll', onScroll, { passive: true });
+		}
+	}
+
+	window.VancePopups = { arm: arm };
+
+	// =====================================================================
+	// Member popup (markup: inc/hub-popups.php)
+	// =====================================================================
+
+	function initMemberPopup() {
+		var el = document.getElementById('vance-member-popup');
+		if (!el) {
+			return;
+		}
+
+		function close() {
+			el.hidden = true;
+			el.classList.remove('is-open');
+			document.removeEventListener('keydown', onKey);
+		}
+
+		function onKey(event) {
+			if ('Escape' === event.key) {
+				close();
+			}
+		}
+
+		function record() {
+			var url = el.getAttribute('data-record');
+			if (!url || !window.fetch) {
+				return;
+			}
+			var body = new URLSearchParams();
+			body.append('action', 'vance_member_popup_seen');
+			body.append('nonce', el.getAttribute('data-nonce') || '');
+			// keepalive: the member may follow the button at once.
+			window.fetch(url, { method: 'POST', credentials: 'same-origin', keepalive: true, body: body }).catch(function () {});
+		}
+
+		Array.prototype.forEach.call(el.querySelectorAll('[data-mpop-close]'), function (btn) {
+			btn.addEventListener('click', close);
+		});
+
+		arm({
+			id: 'member',
+			priority: 10,
+			ignoreRest: '1' === el.getAttribute('data-welcome'),
+			// The server already applied the frequency. This only covers a
+			// failed record request: not twice in one day in one browser.
+			allowed: function () {
+				var rec = readLast();
+				return !(rec && 'member' === rec.id && withinHours(rec, 24)) || !el.getAttribute('data-record');
+			},
+			show: function () {
+				el.hidden = false;
+				// Read a layout value so the slide-in starts from its first frame.
+				void el.offsetWidth;
+				el.classList.add('is-open');
+				document.addEventListener('keydown', onKey);
+				record();
+			}
+		});
+	}
+
+	if ('loading' === document.readyState) {
+		document.addEventListener('DOMContentLoaded', initMemberPopup);
+	} else {
+		initMemberPopup();
+	}
+})();

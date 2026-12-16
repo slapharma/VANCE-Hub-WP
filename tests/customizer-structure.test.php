@@ -333,6 +333,7 @@ $registration_files = array(
 	$THEME . '/inc/page-hero-spotlight.php',
 	$THEME . '/inc/hero-mobile.php',
 	$THEME . '/inc/dashboard-features.php',
+	$THEME . '/inc/hub-popups.php',
 );
 $haystack = '';
 foreach ( $registration_files as $f ) {

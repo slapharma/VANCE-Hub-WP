@@ -1464,14 +1464,17 @@
 	   under the viewport keeps the dimmed background visibly framing it on
 	   every phone size; content that doesn't fit still scrolls internally via
 	   the overflow-y:auto already on .vance-askai-intro. */
-	.vance-askai-intro-overlay { padding: 20px 16px; }
+	/* A bottom sheet: it sits on the lower edge and leaves the page visible
+	   above it. */
+	.vance-askai-intro-overlay { align-items: flex-end; padding: 0; }
 	/* The card itself no longer scrolls: the grid inside does. The Close
 	   button is absolutely positioned in the card, so when the card was the
 	   scroller it scrolled away with the content and a reader who had scrolled
 	   even slightly had no visible way to dismiss the popup. Now it stays put
 	   while the copy scrolls beneath it. */
 	.vance-askai-intro {
-		max-height: min(600px, calc(100dvh - 40px));
+		max-height: min(600px, calc(100dvh - 80px));
+		border-radius: var(--radius-surface) var(--radius-surface) 0 0;
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;

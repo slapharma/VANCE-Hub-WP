@@ -158,6 +158,8 @@ require_once get_template_directory() . '/inc/hub-golive.php';
 require_once get_template_directory() . '/inc/hub-article.php';
 // VanceHubClub member dashboard home: opt-in (Customizer, default off). Needs hub-layout.php.
 require_once get_template_directory() . '/inc/hub-dashboard.php';
+// Popups: the member "next step" popup and the rest time between popups. Needs hub-dashboard.php.
+require_once get_template_directory() . '/inc/hub-popups.php';
 // Its optional blocks (member number, results chart, weekly check-in), each default off.
 require_once get_template_directory() . '/inc/hub-dashboard-features.php';
 // The flare plan card. Reuses the consent and lock helpers above, so it comes after.
@@ -1516,10 +1518,20 @@ function vance_health_hub_scripts() {
         array( 'vance-main-style' ),
         @filemtime( get_template_directory() . '/assets/css/vance-askai.css' ) ?: '1.0.0'
     );
+    // The popup rule (one per page view, rest time). vance-askai.js registers
+    // its intro popup with it, so it must load first.
+    wp_enqueue_script(
+        'vance-popups',
+        get_template_directory_uri() . '/assets/js/vance-popups.js',
+        array(),
+        @filemtime( get_template_directory() . '/assets/js/vance-popups.js' ) ?: '1.0.0',
+        true
+    );
+    wp_localize_script( 'vance-popups', 'vancePopupsCfg', array( 'restHours' => vance_popup_rest_hours() ) );
     wp_enqueue_script(
         'vance-askai',
         get_template_directory_uri() . '/assets/js/vance-askai.js',
-        array(),
+        array( 'vance-popups' ),
         @filemtime( get_template_directory() . '/assets/js/vance-askai.js' ) ?: '1.0.0',
         true
     );
@@ -1580,7 +1592,7 @@ function vance_tool_embed_slim_assets() {
         return;
     }
 
-    foreach ( array( 'vance-askai', 'google-gsi', 'vance-header-search' ) as $handle ) {
+    foreach ( array( 'vance-askai', 'vance-popups', 'google-gsi', 'vance-header-search' ) as $handle ) {
         wp_dequeue_script( $handle );
     }
     foreach ( array( 'vance-askai', 'dashicons' ) as $handle ) {
@@ -1886,22 +1898,6 @@ function vance_askai_script_data() {
 
     $intro_image = trim( (string) vance_get_theme_mod( 'vance_askai_intro_image', '' ) );
 
-    // Logged-in visitors already skip the "Register for free" link (below); when
-    // this variant is switched on, an admin can also swap the headline copy,
-    // image and buttons so returning members see a distinct message instead of
-    // a sign-up pitch aimed at strangers.
-    if ( is_user_logged_in() && (bool) vance_get_theme_mod( 'vance_askai_intro_loggedin_enable', false ) ) {
-        $intro_title    = $intro_field( 'vance_askai_intro_loggedin_title', $intro_title );
-        $intro_subtitle = $intro_field( 'vance_askai_intro_loggedin_subtitle', $intro_subtitle );
-        $intro_lead     = $intro_field( 'vance_askai_intro_loggedin_lead', $intro_lead );
-        $intro_cta      = $intro_field( 'vance_askai_intro_loggedin_cta', $intro_cta );
-        $intro_cta2     = $intro_field( 'vance_askai_intro_loggedin_cta2', $intro_cta2 );
-        $loggedin_image = trim( (string) vance_get_theme_mod( 'vance_askai_intro_loggedin_image', '' ) );
-        if ( '' !== $loggedin_image ) {
-            $intro_image = $loggedin_image;
-        }
-    }
-
     $levels = array();
     foreach ( vance_ai_reading_levels() as $key => $level ) {
         $levels[] = array(
@@ -1925,7 +1921,8 @@ function vance_askai_script_data() {
         'ajaxUrl'       => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
         'notesNonce'    => is_user_logged_in() ? wp_create_nonce( 'vance_dashboard_nonce' ) : '',
         'notesUrl'      => esc_url( home_url( '/my-notes/' ) ),
-        'introEnabled'  => (bool) vance_get_theme_mod( 'vance_askai_intro_popup', true ),
+        // Visitors only. A signed-in member sees the popup in inc/hub-popups.php.
+        'introEnabled'  => ! is_user_logged_in() && (bool) vance_get_theme_mod( 'vance_askai_intro_popup', true ),
         'introFrequency' => vance_askai_intro_frequency(),
         'introPerDay'   => max( 1, absint( vance_get_theme_mod( 'vance_askai_intro_per_day', 2 ) ) ),
         'introPerHour'  => max( 1, absint( vance_get_theme_mod( 'vance_askai_intro_per_hour', 2 ) ) ),
@@ -6289,7 +6286,7 @@ function vance_customize_register( $wp_customize ) {
     ) );
     $wp_customize->add_control( 'vance_askai_intro_popup', array(
         'label'       => __( 'Article intro popup', 'vance-health-hub' ),
-        'description' => __( 'Show a short popup on articles explaining how VANCE-Ai can help the reader understand what they are about to read.', 'vance-health-hub' ),
+        'description' => __( 'Show visitors who are not signed in a short popup that explains how VANCE-Ai can help them understand what they are about to read. The popup for signed-in members is in Website Functions, Popups.', 'vance-health-hub' ),
         'section'     => 'vance_askai_settings',
         'type'        => 'checkbox',
     ) );
@@ -6473,86 +6470,23 @@ function vance_customize_register( $wp_customize ) {
         'type'    => 'text',
     ) );
 
-    // --- Logged-in variant --------------------------------------------------
-    // Off by default: a signed-in reader sees the same popup as everyone else,
-    // minus the "Register for free" link. Switching this on lets an admin swap
-    // the headline, image and buttons for something aimed at existing members
-    // instead of a sign-up pitch.
+    // Retired: the logged-in variant. Members no longer see this popup (they
+    // have their own, inc/hub-popups.php), so these seven have no control and
+    // nothing reads them. They stay registered so a saved value is not lost.
     $wp_customize->add_setting( 'vance_askai_intro_loggedin_enable', array(
         'default'           => false,
         'sanitize_callback' => 'wp_validate_boolean',
     ) );
-    $wp_customize->add_control( 'vance_askai_intro_loggedin_enable', array(
-        'label'       => __( 'Popup: show a different version to logged-in visitors', 'vance-health-hub' ),
-        'description' => __( 'When on, the fields below replace the heading, image and buttons for signed-in readers. Leave any field blank to keep the standard version for that field.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
-        'type'        => 'checkbox',
-    ) );
-
-    $wp_customize->add_setting( 'vance_askai_intro_loggedin_title', array(
-        'default'           => '',
-        'sanitize_callback' => 'sanitize_text_field',
-    ) );
-    $wp_customize->add_control( 'vance_askai_intro_loggedin_title', array(
-        'label'       => __( 'Popup (logged-in): heading', 'vance-health-hub' ),
-        'description' => __( 'Blank = use the standard heading above.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
-        'type'        => 'text',
-    ) );
-
-    $wp_customize->add_setting( 'vance_askai_intro_loggedin_subtitle', array(
-        'default'           => '',
-        'sanitize_callback' => 'sanitize_text_field',
-    ) );
-    $wp_customize->add_control( 'vance_askai_intro_loggedin_subtitle', array(
-        'label'       => __( 'Popup (logged-in): subtitle', 'vance-health-hub' ),
-        'description' => __( 'Blank = use the standard subtitle above.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
-        'type'        => 'textarea',
-    ) );
-
     $wp_customize->add_setting( 'vance_askai_intro_loggedin_image', array(
         'default'           => '',
         'sanitize_callback' => 'esc_url_raw',
     ) );
-    $wp_customize->add_control( new WP_Customize_Image_Control( $wp_customize, 'vance_askai_intro_loggedin_image', array(
-        'label'       => __( 'Popup (logged-in): image', 'vance-health-hub' ),
-        'description' => __( 'Blank = use the standard popup image (or placeholder) above.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
-    ) ) );
-
-    $wp_customize->add_setting( 'vance_askai_intro_loggedin_lead', array(
-        'default'           => '',
-        'sanitize_callback' => 'sanitize_text_field',
-    ) );
-    $wp_customize->add_control( 'vance_askai_intro_loggedin_lead', array(
-        'label'       => __( 'Popup (logged-in): button lead-in', 'vance-health-hub' ),
-        'description' => __( 'Blank = use the standard lead-in above.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
-        'type'        => 'text',
-    ) );
-
-    $wp_customize->add_setting( 'vance_askai_intro_loggedin_cta', array(
-        'default'           => '',
-        'sanitize_callback' => 'sanitize_text_field',
-    ) );
-    $wp_customize->add_control( 'vance_askai_intro_loggedin_cta', array(
-        'label'       => __( 'Popup (logged-in): button 1 label', 'vance-health-hub' ),
-        'description' => __( 'Blank = use the standard button 1 label above.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
-        'type'        => 'text',
-    ) );
-
-    $wp_customize->add_setting( 'vance_askai_intro_loggedin_cta2', array(
-        'default'           => '',
-        'sanitize_callback' => 'sanitize_text_field',
-    ) );
-    $wp_customize->add_control( 'vance_askai_intro_loggedin_cta2', array(
-        'label'       => __( 'Popup (logged-in): button 2 label', 'vance-health-hub' ),
-        'description' => __( 'Blank = use the standard button 2 label above.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
-        'type'        => 'text',
-    ) );
+    foreach ( array( 'title', 'subtitle', 'lead', 'cta', 'cta2' ) as $retired ) {
+        $wp_customize->add_setting( 'vance_askai_intro_loggedin_' . $retired, array(
+            'default'           => '',
+            'sanitize_callback' => 'sanitize_text_field',
+        ) );
+    }
 
     // Legacy freeform body: superseded by the structured fields above and no
     // longer rendered by the redesigned popup. Kept so any previously saved copy
