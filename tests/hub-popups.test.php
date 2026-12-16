@@ -9,8 +9,7 @@
  * is lifted and evaluated. If that block cannot be found, this suite stops with
  * exit 2 rather than passing on nothing.
  *
- * NOT YET RUN. This suite was written on a machine without PHP. Run it before
- * relying on it:  cd tests && php hub-popups.test.php
+ * Run:  cd tests && php hub-popups.test.php
  *
  * WHAT IS COVERED
  *   1  vance_member_popup_due: never shown, each period at and just before its

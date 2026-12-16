@@ -1184,7 +1184,7 @@ Two popups open on the site. Visitors who are not signed in see the VANCE-Ai pop
 - **Next step.** The member popup uses the same next-step logic as the member dashboard: `vance_hub_dashboard_progress()`, `vance_hub_dashboard_next_step()` and `vance_hub_dashboard_steps()`.
 - **Retired settings.** The seven `vance_askai_intro_loggedin_*` settings (`enable`, `image`, `title`, `subtitle`, `lead`, `cta`, `cta2`) stay registered with no control. Nothing reads them. They stay so that a saved value is not lost.
 - **Back it out.** One line is not enough. Remove the `require_once` for `inc/hub-popups.php` in `functions.php`, and change the `vance_popup_rest_hours()` call in the `wp_localize_script` for `vance-popups` (about line 1530). Without the require, that call is a fatal error. `vance-askai.js` depends on the `vance-popups` script (about line 1534). If you remove that script, the VANCE-Ai intro does not arm and never opens.
-- **Tests.** Run `cd tests && node hub-popups.test.js` for the browser rule. Run `cd tests && php hub-popups.test.php` for the PHP side. The PHP file says it was written without PHP and was not run at that time. Run it before you rely on it.
+- **Tests.** Run `cd tests && node hub-popups.test.js` for the browser rule. Run `cd tests && php hub-popups.test.php` for the PHP side. Each exits 1 when a check fails. On 2026-12-16 both passed: 66 and 155 checks.
 
 ## Customizer structure: one map decides where everything sits
 
