@@ -163,6 +163,8 @@ require_once get_template_directory() . '/inc/hub-article.php';
 require_once get_template_directory() . '/inc/hub-dashboard.php';
 // Popups: the member "next step" popup and the rest time between popups. Needs hub-dashboard.php.
 require_once get_template_directory() . '/inc/hub-popups.php';
+// Two visitor popups on articles: a free guide by email, and save for later. Both default off.
+require_once get_template_directory() . '/inc/visitor-popups.php';
 // Its optional blocks (member number, results chart, weekly check-in), each default off.
 require_once get_template_directory() . '/inc/hub-dashboard-features.php';
 // The flare plan card. Reuses the consent and lock helpers above, so it comes after.
@@ -2830,6 +2832,7 @@ function vance_refresh_auth_nonces() {
         'signup'       => wp_create_nonce( 'vance_quick_register' ),
         'lostpassword' => wp_create_nonce( 'vance_lostpassword_nonce' ),
         'contact'      => wp_create_nonce( 'vance_contact_form' ),
+        'guide'        => wp_create_nonce( 'vance_guide_request' ),
     ) );
 }
 add_action( 'wp_ajax_nopriv_vance_refresh_auth_nonces', 'vance_refresh_auth_nonces' );
