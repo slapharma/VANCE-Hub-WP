@@ -157,12 +157,12 @@ $vpd_downloads = array(
 		'pages' => 3,
 	),
 	array(
-		'slug'  => 'uc-medicines-record',
-		'title' => 'Ulcerative Colitis: My Medicines Record',
+		'slug'  => 'uc-managing-work',
+		'title' => 'Managing Work with Ulcerative Colitis',
 		'tag'   => 'Ulcerative Colitis',
-		'desc'  => 'The medicine groups used for UC, safety points on steroids, vaccines and blood tests, and a sheet for your own details.',
-		'file'  => 'Vance-Health-Hub-UC-Medicines-Record.pdf',
-		'pages' => 4,
+		'desc'  => 'Urgency, flare-ups and tiredness at work: adjustments to ask for, your rights in general terms, and a plan for the conversation.',
+		'file'  => 'Vance-Health-Hub-UC-Managing-Work.pdf',
+		'pages' => 3,
 	),
 );
 ?>
