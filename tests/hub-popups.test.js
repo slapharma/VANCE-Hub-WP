@@ -1107,6 +1107,20 @@ function turnAgainstWaiting(ago, rival) {
 	check('preview: it opens and stores no showing', p.shows === 1 && !env.store.has(KEY));
 }
 
+{
+	const env = makeEnv({});
+	const a = spy({ id: 'askai', priority: 10 });
+	const b = spy({ id: 'save', priority: 20, when: 'exit', allowed: false });
+	env.arm(a.spec);
+	env.arm(b.spec);
+	env.clock.advance(5000);
+	leave(env);
+	check('exit: before the first scroll it never opens a popup that waits for a scroll', a.shows === 0);
+	env.scroll();
+	env.clock.advance(1400);
+	check('exit: that popup still opens after the scroll', a.shows === 1);
+}
+
 /* ---- result ----------------------------------------------------------------- */
 
 if (fail.length) {

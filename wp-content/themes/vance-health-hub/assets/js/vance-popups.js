@@ -136,7 +136,8 @@
 		armed.sort(function (a, b) { return a.priority - b.priority; });
 		for (var i = 0; i < armed.length; i++) {
 			var popup = armed[i];
-			if (!popup.fired || !mayOpen(popup) || givesWay(popup)) {
+			// Before the first scroll only an 'exit' popup may open.
+			if (!popup.fired || (!ready && 'exit' !== popup.when) || !mayOpen(popup) || givesWay(popup)) {
 				continue;
 			}
 			opened = true;

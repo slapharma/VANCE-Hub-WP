@@ -30,11 +30,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Option: the agreements to get updates (rows) and the wordings agreed to (texts). */
-const VANCE_GUIDE_CONSENTS = 'vance_guide_consents';
-
-/** The most agreements kept. After this, a guide is still sent but no one is added. */
-const VANCE_GUIDE_MAX_RECORDS = 5000;
+/**
+ * Option name prefix: one agreement to get updates, for one address. One option
+ * for each address, so two readers at the same moment cannot overwrite each other.
+ */
+const VANCE_GUIDE_CONSENT = 'vance_guide_consent_';
 
 /** Guide emails one address can get in a day, and all addresses together. */
 const VANCE_GUIDE_PER_ADDRESS = 2;
@@ -276,10 +276,21 @@ add_action( 'wp_enqueue_scripts', 'vance_visitor_popups_enqueue', 20 );
  * ====================================================================== */
 
 /**
- * Count one event against a limit for the next 24 hours.
+ * The name of today's counter. The date is in the name, so a counter ends with
+ * its day. An expiry alone would move on with every count and might never come.
  *
- * @param string $key   Transient name.
- * @param int    $limit Most events in the window.
+ * @param string $name What is counted.
+ * @return string
+ */
+function vance_guide_counter( $name ) {
+	return 'vance_guide_' . $name . '_' . gmdate( 'Ymd' );
+}
+
+/**
+ * Count one event against a limit for today (UTC).
+ *
+ * @param string $key   vance_guide_counter().
+ * @param int    $limit Most events in a day.
  * @return bool False when the limit is reached.
  */
 function vance_guide_count( $key, $limit ) {
@@ -319,25 +330,29 @@ function vance_guide_send( $email, $guide, $updates ) {
 }
 
 /**
+ * The option that holds one address's agreement.
+ *
+ * @param string $email Address.
+ * @return string
+ */
+function vance_guide_consent_key( $email ) {
+	return VANCE_GUIDE_CONSENT . md5( strtolower( trim( $email ) ) );
+}
+
+/**
  * Keep the agreement as evidence: the address, the time and the exact words.
+ * A repeat with the same words keeps the first time.
  *
  * @param string $email Address.
  * @param string $text  Wording agreed to.
- * @return bool False when the list is full.
  */
 function vance_guide_record_consent( $email, $text ) {
-	$store = get_option( VANCE_GUIDE_CONSENTS, array() );
-	$rows  = isset( $store['rows'] ) && is_array( $store['rows'] ) ? $store['rows'] : array();
-	$texts = isset( $store['texts'] ) && is_array( $store['texts'] ) ? $store['texts'] : array();
-	$key   = strtolower( $email );
-	if ( ! isset( $rows[ $key ] ) && count( $rows ) >= VANCE_GUIDE_MAX_RECORDS ) {
-		return false;
+	$key = vance_guide_consent_key( $email );
+	$row = get_option( $key );
+	if ( is_array( $row ) && $text === $row['wording'] ) {
+		return;
 	}
-	$id           = vance_guide_wording_id( $text );
-	$texts[ $id ] = $text;
-	$rows[ $key ] = array( 'at' => gmdate( 'c' ), 'wording' => $id );
-	update_option( VANCE_GUIDE_CONSENTS, array( 'rows' => $rows, 'texts' => $texts ), false );
-	return true;
+	update_option( $key, array( 'email' => $email, 'at' => gmdate( 'c' ), 'wording' => $text ), false );
 }
 
 /**
@@ -397,6 +412,10 @@ function vance_guide_request_ajax() {
 	if ( null === $guide ) {
 		wp_send_json_error( array( 'message' => __( 'This guide is not available now.', 'vance-health-hub' ) ), 404 );
 	}
+	// A cached page can still show the guide that was chosen before.
+	if ( ! isset( $_POST['guide'] ) || (string) $guide['id'] !== $_POST['guide'] ) {
+		wp_send_json_error( array( 'message' => __( 'This page is out of date. Reload it and try again.', 'vance-health-hub' ) ), 409 );
+	}
 	$updates = isset( $_POST['updates'] ) && '1' === $_POST['updates'];
 	$agree   = vance_visitor_popup_text( 'vance_guide_popup_agree' );
 	$seen    = isset( $_POST['wording'] ) && is_string( $_POST['wording'] ) ? sanitize_key( wp_unslash( $_POST['wording'] ) ) : '';
@@ -405,13 +424,16 @@ function vance_guide_request_ajax() {
 	}
 
 	// The address is hashed, so the counter does not store it.
-	if ( ! vance_guide_count( 'vance_guide_to_' . md5( wp_salt() . strtolower( $email ) ), VANCE_GUIDE_PER_ADDRESS ) ) {
-		wp_send_json_success( $sent );
-	}
-	if ( ! vance_guide_count( 'vance_guide_today', VANCE_GUIDE_PER_DAY ) || ! vance_guide_send( $email, $guide, $updates ) ) {
+	$counter = vance_guide_counter( md5( wp_salt() . strtolower( $email ) ) );
+	$send    = vance_guide_count( $counter, VANCE_GUIDE_PER_ADDRESS );
+	if ( $send && ( ! vance_guide_count( vance_guide_counter( 'all' ), VANCE_GUIDE_PER_DAY ) || ! vance_guide_send( $email, $guide, $updates ) ) ) {
+		// Nothing arrived, so it does not count against this address.
+		set_transient( $counter, max( 0, (int) get_transient( $counter ) - 1 ), DAY_IN_SECONDS );
 		wp_send_json_error( array( 'message' => __( 'We could not send the guide. Please try again later, or open it on the site.', 'vance-health-hub' ) ), 503 );
 	}
-	if ( $updates && vance_guide_record_consent( $email, $agree ) ) {
+	// A reader who has had the guide twice today can still ask for updates, once.
+	if ( $updates && ( $send || false === get_option( vance_guide_consent_key( $email ) ) ) ) {
+		vance_guide_record_consent( $email, $agree );
 		vance_guide_add_contact( $email );
 	}
 	wp_send_json_success( $sent );
@@ -423,7 +445,7 @@ add_action( 'wp_ajax_nopriv_vance_guide_request', 'vance_guide_request_ajax' );
  * ====================================================================== */
 
 /**
- * Export the agreement held for an address.
+ * Export the agreement held for an address. FluentCRM exports its own contact.
  *
  * @param string $email Address.
  * @param int    $page  Page.
@@ -431,19 +453,17 @@ add_action( 'wp_ajax_nopriv_vance_guide_request', 'vance_guide_request_ajax' );
  */
 function vance_guide_export( $email, $page = 1 ) {
 	unset( $page );
-	$store = get_option( VANCE_GUIDE_CONSENTS, array() );
-	$key   = strtolower( $email );
-	$data  = array();
-	if ( isset( $store['rows'][ $key ] ) ) {
-		$row    = $store['rows'][ $key ];
+	$row  = get_option( vance_guide_consent_key( $email ) );
+	$data = array();
+	if ( is_array( $row ) ) {
 		$data[] = array(
 			'group_id'    => 'vance-guide-popup',
 			'group_label' => __( 'Email updates agreed to in the guide popup', 'vance-health-hub' ),
-			'item_id'     => 'vance-guide-' . md5( $key ),
+			'item_id'     => vance_guide_consent_key( $email ),
 			'data'        => array(
-				array( 'name' => __( 'Email address', 'vance-health-hub' ), 'value' => $key ),
-				array( 'name' => __( 'Agreed at', 'vance-health-hub' ), 'value' => (string) $row['at'] ),
-				array( 'name' => __( 'Wording agreed to', 'vance-health-hub' ), 'value' => isset( $store['texts'][ $row['wording'] ] ) ? $store['texts'][ $row['wording'] ] : '' ),
+				array( 'name' => __( 'Email address', 'vance-health-hub' ), 'value' => $row['email'] ),
+				array( 'name' => __( 'Agreed at', 'vance-health-hub' ), 'value' => $row['at'] ),
+				array( 'name' => __( 'Wording agreed to', 'vance-health-hub' ), 'value' => $row['wording'] ),
 			),
 		);
 	}
@@ -451,7 +471,9 @@ function vance_guide_export( $email, $page = 1 ) {
 }
 
 /**
- * Erase the agreement held for an address.
+ * Erase the agreement held for an address. The FluentCRM contact can belong to
+ * a member or to another list, so it is not deleted here. The administrator is
+ * told about it.
  *
  * @param string $email Address.
  * @param int    $page  Page.
@@ -459,14 +481,21 @@ function vance_guide_export( $email, $page = 1 ) {
  */
 function vance_guide_erase( $email, $page = 1 ) {
 	unset( $page );
-	$store   = get_option( VANCE_GUIDE_CONSENTS, array() );
-	$key     = strtolower( $email );
-	$removed = isset( $store['rows'][ $key ] );
-	if ( $removed ) {
-		unset( $store['rows'][ $key ] );
-		update_option( VANCE_GUIDE_CONSENTS, $store, false );
+	$removed = delete_option( vance_guide_consent_key( $email ) );
+	$in_crm  = false;
+	if ( $removed && function_exists( 'FluentCrmApi' ) ) {
+		try {
+			$in_crm = (bool) FluentCrmApi( 'contacts' )->getContact( $email );
+		} catch ( \Throwable $e ) {
+			$in_crm = true; // Not known, so ask the administrator to look.
+		}
 	}
-	return array( 'items_removed' => $removed, 'items_retained' => false, 'messages' => array(), 'done' => true );
+	return array(
+		'items_removed'  => $removed,
+		'items_retained' => $in_crm,
+		'messages'       => $in_crm ? array( __( 'This address can still be a contact in FluentCRM. Delete the contact there.', 'vance-health-hub' ) ) : array(),
+		'done'           => true,
+	);
 }
 
 add_filter( 'wp_privacy_personal_data_exporters', function ( $exporters ) {

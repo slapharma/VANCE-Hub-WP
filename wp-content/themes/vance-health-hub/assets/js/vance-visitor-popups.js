@@ -96,6 +96,7 @@
 			post('vance_refresh_auth_nonces', {}).then(function (fresh) {
 				return post('vance_guide_request', {
 					nonce: fresh.data.guide,
+					guide: guide,
 					email: email.value.trim(),
 					updates: updates.checked ? '1' : '',
 					// The exact wording this reader saw, so a cached page cannot

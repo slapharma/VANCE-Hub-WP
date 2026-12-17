@@ -483,6 +483,7 @@ function pending(id, at) { return JSON.stringify({ id: id, at: at }); }
 	check('form: the guide request is sent only after the fresh nonce comes back', env.fetchCalls.length === 2 && env.fetchCalls[1].action === 'vance_guide_request');
 	check('form: the guide request carries the nonce that came back, not one from the page', env.fetchCalls[1].init.body.get('nonce') === 'fresh-1');
 	check('form: the guide request carries the trimmed address', env.fetchCalls[1].init.body.get('email') === 'ruth@example.test');
+	check('form: the guide request names the guide the reader saw', env.fetchCalls[1].init.body.get('guide') === '7');
 	check('form: the guide request carries the wording the reader saw', env.fetchCalls[1].init.body.get('wording') === AGREE_ID);
 	check('form: the guide request carries an empty honeypot field', env.fetchCalls[1].init.body.get('website') === '');
 	check('form: the guide request posts to the admin-ajax address', env.fetchCalls[1].url === AJAX && env.fetchCalls[1].init.method === 'POST');

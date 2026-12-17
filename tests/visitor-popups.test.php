@@ -172,6 +172,11 @@ function update_option( $key, $value, $autoload = null ) {
 	$GLOBALS['OPTION_WRITES'][] = $key;
 	return true;
 }
+function delete_option( $key ) {
+	$had = array_key_exists( $key, $GLOBALS['OPTIONS'] );
+	unset( $GLOBALS['OPTIONS'][ $key ] );
+	return $had;
+}
 function wp_salt( $scheme = 'auth' ) { return 'test-salt'; }
 function is_email( $email ) { return false !== filter_var( $email, FILTER_VALIDATE_EMAIL ); }
 // As in WordPress: characters outside an address are removed, case is kept.
@@ -308,6 +313,7 @@ function vp_req( array $over = array() ) {
 		'email'   => 'ruth@example.test',
 		'updates' => '',
 		'wording' => vp_agree_id(),
+		'guide'   => (string) VP_GUIDE_ID,
 		'website' => '',
 	), $over );
 }
@@ -328,13 +334,9 @@ function vp_reply_is( $reply, $ok, $status = null ) {
 	return null !== $reply && $ok === $reply->ok && $status === $reply->status;
 }
 
-/** An agreement store that already holds $n addresses. */
-function vp_full_store( $n ) {
-	$rows = array();
-	for ( $i = 0; $i < $n; $i++ ) {
-		$rows[ 'u' . $i . '@example.test' ] = array( 'at' => '2026-01-01T00:00:00+00:00', 'wording' => 'w' );
-	}
-	return array( 'rows' => $rows, 'texts' => array( 'w' => 'old wording' ) );
+/** The agreement kept for an address, or null. The name is written out here on purpose. */
+function vp_row( $email ) {
+	return $GLOBALS['OPTIONS'][ 'vance_guide_consent_' . md5( $email ) ] ?? null;
 }
 
 /** The footer callback that enqueue queued, run now, and its markup. */
@@ -590,7 +592,7 @@ vp_arrange( vp_guide_mods() );
 $R_HONEY = vp_ajax( vp_req( array( 'website' => 'http://spam.example' ) ) );
 check( 'honeypot: a filled box gets the same success reply', vp_reply_is( $R_HONEY, true ) && false !== strpos( $R_HONEY->data['message'], 'Check your inbox' ) );
 check( 'honeypot: a filled box sends no mail', 0 === count( $GLOBALS['MAIL'] ) );
-check( 'honeypot: a filled box makes no CRM call and writes no agreement', array() === $GLOBALS['CRM']->calls && ! isset( $GLOBALS['OPTIONS']['vance_guide_consents'] ) );
+check( 'honeypot: a filled box makes no CRM call and writes no agreement', array() === $GLOBALS['CRM']->calls && array() === $GLOBALS['OPTIONS'] );
 
 vp_arrange( vp_guide_mods() );
 $R_BAD = vp_ajax( vp_req( array( 'email' => 'not an email' ) ) );
@@ -610,7 +612,7 @@ check( 'guide off: no mail is sent', 0 === count( $GLOBALS['MAIL'] ) );
 vp_arrange( vp_guide_mods() );
 $R_WORD = vp_ajax( vp_req( array( 'updates' => '1', 'wording' => 'oldwording00' ) ) );
 check( 'wording: a ticked box with words the reader did not see is refused with 409', vp_reply_is( $R_WORD, false, 409 ) );
-check( 'wording: a ticked box with old words sends no mail and writes no agreement', 0 === count( $GLOBALS['MAIL'] ) && ! isset( $GLOBALS['OPTIONS']['vance_guide_consents'] ) );
+check( 'wording: a ticked box with old words sends no mail and writes no agreement', 0 === count( $GLOBALS['MAIL'] ) && array() === $GLOBALS['OPTIONS'] );
 
 vp_arrange( vp_guide_mods() );
 $R_WORD_OFF = vp_ajax( vp_req( array( 'updates' => '', 'wording' => 'oldwording00' ) ) );
@@ -637,13 +639,13 @@ $R_B3 = vp_ajax( vp_req( array( 'email' => 'three@example.test' ) ) );
 check( 'per address: each address has its own allowance (three addresses, three mails)', 3 === count( $GLOBALS['MAIL'] ) );
 
 vp_arrange( vp_guide_mods() );
-$GLOBALS['TRANSIENTS']['vance_guide_today'] = 300;
+$GLOBALS['TRANSIENTS'][ 'vance_guide_all_' . gmdate( 'Ymd' ) ] = 300;
 $R_DAY = vp_ajax( vp_req() );
 check( 'daily: at 300 guides sent today the request is refused with 503', vp_reply_is( $R_DAY, false, 503 ) );
 check( 'daily: at the daily limit no mail is sent', 0 === count( $GLOBALS['MAIL'] ) );
 
 vp_arrange( vp_guide_mods() );
-$GLOBALS['TRANSIENTS']['vance_guide_today'] = 299;
+$GLOBALS['TRANSIENTS'][ 'vance_guide_all_' . gmdate( 'Ymd' ) ] = 299;
 $R_DAY_OK = vp_ajax( vp_req() );
 check( 'daily: at 299 the last guide of the day is still sent (control)', vp_reply_is( $R_DAY_OK, true ) && 1 === count( $GLOBALS['MAIL'] ) );
 
@@ -662,19 +664,19 @@ vp_arrange( vp_guide_mods() );
 $GLOBALS['MAIL_OK'] = false;
 $R_MAIL_TICK = vp_ajax( vp_req( array( 'updates' => '1' ) ) );
 check( 'mail fails: a ticked box is refused with 503 and the message to try later', vp_reply_is( $R_MAIL_TICK, false, 503 ) && false !== strpos( $R_MAIL_TICK->data['message'], 'try again later' ) );
-check( 'mail fails: no agreement is stored', ! isset( $GLOBALS['OPTIONS']['vance_guide_consents'] ) );
+check( 'mail fails: no agreement is stored', array() === $GLOBALS['OPTIONS'] );
 check( 'mail fails: the CRM is not called', array() === $GLOBALS['CRM']->calls );
 
 vp_arrange( vp_guide_mods() );
 $GLOBALS['MAIL_OK'] = false;
 $R_MAIL_UNTICK = vp_ajax( vp_req() );
 check( 'mail fails: an unticked box is refused with 503 too', vp_reply_is( $R_MAIL_UNTICK, false, 503 ) );
-check( 'mail fails: an unticked box stores no agreement and calls no CRM', ! isset( $GLOBALS['OPTIONS']['vance_guide_consents'] ) && array() === $GLOBALS['CRM']->calls );
+check( 'mail fails: an unticked box stores no agreement and calls no CRM', array() === $GLOBALS['OPTIONS'] && array() === $GLOBALS['CRM']->calls );
 
 vp_arrange( vp_guide_mods() );
 $R_UNTICK = vp_ajax( vp_req() );
 check( 'unticked: the guide is sent and the reply is the success reply', vp_reply_is( $R_UNTICK, true ) && 1 === count( $GLOBALS['MAIL'] ) );
-check( 'unticked: the address is not written to the agreement store', ! isset( $GLOBALS['OPTIONS']['vance_guide_consents'] ) );
+check( 'unticked: the address is not written to the agreement store', array() === $GLOBALS['OPTIONS'] );
 check( 'unticked: the CRM is not called at all', array() === $GLOBALS['CRM']->calls );
 check( 'unticked: the guide mail says it does not add the reader to a list', false !== strpos( $GLOBALS['MAIL'][0][2], 'This email does not add you to a mailing list.' ) );
 
@@ -682,9 +684,9 @@ vp_arrange( vp_guide_mods() );
 $R_NEW = vp_ajax( vp_req( array( 'updates' => '1', 'email' => 'Ruth@Example.test' ) ) );
 $NEW_CRM = $GLOBALS['CRM'];
 check( 'ticked, new contact: the reply is the success reply', vp_reply_is( $R_NEW, true ) );
-check( 'ticked, new contact: the agreement is kept under the lower-case address', isset( $GLOBALS['OPTIONS']['vance_guide_consents']['rows']['ruth@example.test'] ) );
-check( 'ticked, new contact: the agreement names the wording fingerprint that was shown', vp_agree_id() === $GLOBALS['OPTIONS']['vance_guide_consents']['rows']['ruth@example.test']['wording'] );
-check( 'ticked, new contact: the agreement keeps the exact words', vance_visitor_popup_text( 'vance_guide_popup_agree' ) === $GLOBALS['OPTIONS']['vance_guide_consents']['texts'][ vp_agree_id() ] );
+check( 'ticked, new contact: the agreement is kept under the lower-case address', null !== vp_row( 'ruth@example.test' ) && 1 === count( $GLOBALS['OPTIONS'] ) );
+check( 'ticked, new contact: the agreement holds the time, in UTC', abs( time() - strtotime( vp_row( 'ruth@example.test' )['at'] ) ) < 60 );
+check( 'ticked, new contact: the agreement keeps the exact words', vance_visitor_popup_text( 'vance_guide_popup_agree' ) === vp_row( 'ruth@example.test' )['wording'] );
 check( 'ticked, new contact: the CRM is asked once for the address, then one new contact is written', array( 'getContact', 'createOrUpdate', 'sendDoubleOptinEmail' ) === $NEW_CRM->calls );
 check( 'ticked, new contact: the contact is pending, tagged guide-request, and on the Guide Requests list', 1 === count( $NEW_CRM->created ) && 'pending' === $NEW_CRM->created[0]['status'] && array( 'guide-request' ) === $NEW_CRM->created[0]['tags'] && array( 'Guide Requests' ) === $NEW_CRM->created[0]['lists'] );
 check( 'ticked, new contact: the source is the guide popup', 'guide-popup' === $NEW_CRM->created[0]['source'] );
@@ -701,7 +703,7 @@ $GLOBALS['CRM']->existing = (object) array( 'status' => 'subscribed' );
 $R_SUB = vp_ajax( vp_req( array( 'updates' => '1' ) ) );
 check( 'ticked, existing subscribed: the contact is left alone (no write, no confirmation)', 0 === count( $GLOBALS['CRM']->created ) && 0 === $GLOBALS['CRM']->optins );
 check( 'ticked, existing subscribed: the reply is still the success reply', vp_reply_is( $R_SUB, true ) );
-check( 'ticked, existing subscribed: the agreement is still recorded', isset( $GLOBALS['OPTIONS']['vance_guide_consents']['rows']['ruth@example.test'] ) );
+check( 'ticked, existing subscribed: the agreement is still recorded', null !== vp_row( 'ruth@example.test' ) );
 
 vp_arrange( vp_guide_mods() );
 $GLOBALS['CRM']->existing = (object) array( 'status' => 'unsubscribed' );
@@ -712,14 +714,14 @@ vp_arrange( vp_guide_mods() );
 $GLOBALS['CRM']->get_throws = true;
 $R_GETX = vp_ajax( vp_req( array( 'updates' => '1' ) ) );
 check( 'CRM throws on lookup: the reply is still success', vp_reply_is( $R_GETX, true ) );
-check( 'CRM throws on lookup: the guide was sent and the agreement is kept', 1 === count( $GLOBALS['MAIL'] ) && isset( $GLOBALS['OPTIONS']['vance_guide_consents']['rows']['ruth@example.test'] ) );
+check( 'CRM throws on lookup: the guide was sent and the agreement is kept', 1 === count( $GLOBALS['MAIL'] ) && null !== vp_row( 'ruth@example.test' ) );
 check( 'CRM throws on lookup: the failure is written to the error log', false !== strpos( (string) @file_get_contents( $VP_LOG ), 'vance guide popup: FluentCRM call failed: CRM is down' ) );
 
 vp_arrange( vp_guide_mods() );
 $GLOBALS['CRM']->create_throws = true;
 $R_CREATEX = vp_ajax( vp_req( array( 'updates' => '1', 'email' => 'create@example.test' ) ) );
 check( 'CRM throws on write: the reply is still success', vp_reply_is( $R_CREATEX, true ) );
-check( 'CRM throws on write: the agreement is kept', isset( $GLOBALS['OPTIONS']['vance_guide_consents']['rows']['create@example.test'] ) );
+check( 'CRM throws on write: the agreement is kept', null !== vp_row( 'create@example.test' ) );
 
 vp_arrange( vp_guide_mods() );
 $R_TICK_MAIL = vp_ajax( vp_req( array( 'updates' => '1' ) ) );
@@ -743,40 +745,59 @@ $R_DEFAULT_OK = vp_ajax( vp_req() );
 check( 'success: the reply carries the thank-you message', vp_reply_is( $R_DEFAULT_OK, true ) && false !== strpos( $R_DEFAULT_OK->data['message'], 'junk folder' ) );
 
 /* ===================================================================== */
-section( '9. the agreement record: the cap, and an address already on the list' );
+section( '9. the agreement record, the counters and the guide that was shown' );
 
 vp_arrange( vp_guide_mods() );
-$GLOBALS['OPTIONS']['vance_guide_consents'] = vp_full_store( 4999 );
-$R_ONE_UNDER = vp_ajax( vp_req( array( 'updates' => '1', 'email' => 'last@example.test' ) ) );
-check( 'cap: a new address under the 5000 limit is added (4999 becomes 5000)', vp_reply_is( $R_ONE_UNDER, true ) && 5000 === count( $GLOBALS['OPTIONS']['vance_guide_consents']['rows'] ) );
+$FIRST = array( 'email' => 'ruth@example.test', 'at' => '2026-01-01T00:00:00+00:00', 'wording' => vance_visitor_popup_text( 'vance_guide_popup_agree' ) );
+$GLOBALS['OPTIONS'][ 'vance_guide_consent_' . md5( 'ruth@example.test' ) ] = $FIRST;
+vp_ajax( vp_req( array( 'updates' => '1' ) ) );
+check( 'record: a repeat with the same words keeps the first time', $FIRST === vp_row( 'ruth@example.test' ) );
 
 vp_arrange( vp_guide_mods() );
-$GLOBALS['OPTIONS']['vance_guide_consents'] = vp_full_store( 5000 );
-$R_FULL = vp_ajax( vp_req( array( 'updates' => '1', 'email' => 'new@example.test' ) ) );
-check( 'cap: a full list still sends the guide', vp_reply_is( $R_FULL, true ) && 1 === count( $GLOBALS['MAIL'] ) );
-check( 'cap: a full list adds no new address to the store', 5000 === count( $GLOBALS['OPTIONS']['vance_guide_consents']['rows'] ) && ! isset( $GLOBALS['OPTIONS']['vance_guide_consents']['rows']['new@example.test'] ) );
-check( 'cap: a full list adds no new contact to the CRM', array() === $GLOBALS['CRM']->calls );
+$GLOBALS['OPTIONS'][ 'vance_guide_consent_' . md5( 'ruth@example.test' ) ] = array( 'wording' => 'Older words' ) + $FIRST;
+vp_ajax( vp_req( array( 'updates' => '1' ) ) );
+check( 'record: new words replace the old agreement, with a new time', $FIRST['wording'] === vp_row( 'ruth@example.test' )['wording'] && $FIRST['at'] !== vp_row( 'ruth@example.test' )['at'] );
 
 vp_arrange( vp_guide_mods() );
-$GLOBALS['OPTIONS']['vance_guide_consents'] = vp_full_store( 5000 );
-$R_KNOWN = vp_ajax( vp_req( array( 'updates' => '1', 'email' => 'u1@example.test' ) ) );
-$KNOWN_ROW = $GLOBALS['OPTIONS']['vance_guide_consents']['rows']['u1@example.test'];
-check( 'cap: an address already on a full list has its agreement refreshed', vp_reply_is( $R_KNOWN, true ) && vp_agree_id() === $KNOWN_ROW['wording'] && '2026-01-01T00:00:00+00:00' !== $KNOWN_ROW['at'] );
-check( 'cap: an address already on a full list keeps the list at 5000', 5000 === count( $GLOBALS['OPTIONS']['vance_guide_consents']['rows'] ) );
+vp_ajax( vp_req( array( 'updates' => '1', 'email' => 'one@example.test' ) ) );
+vp_ajax( vp_req( array( 'updates' => '1', 'email' => 'two@example.test' ) ) );
+check( 'record: two addresses are two separate options, so one cannot overwrite the other', 2 === count( $GLOBALS['OPTIONS'] ) && null !== vp_row( 'one@example.test' ) && null !== vp_row( 'two@example.test' ) );
+
+vp_arrange( vp_guide_mods() );
+$GLOBALS['MAIL_OK'] = false;
+vp_ajax( vp_req() );
+vp_ajax( vp_req() );
+$GLOBALS['MAIL_OK'] = true;
+$R_AFTER = vp_ajax( vp_req() );
+check( 'counter: two failed sends do not use up the two guides of this address', vp_reply_is( $R_AFTER, true ) && 3 === count( $GLOBALS['MAIL'] ) );
+
+vp_arrange( vp_guide_mods() );
+vp_ajax( vp_req() );
+vp_ajax( vp_req() );
+$R_LATE = vp_ajax( vp_req( array( 'updates' => '1' ) ) );
+check( 'counter: a third request with the box ticked sends no guide, but keeps the agreement and asks to confirm', vp_reply_is( $R_LATE, true ) && 2 === count( $GLOBALS['MAIL'] ) && null !== vp_row( 'ruth@example.test' ) && 1 === $GLOBALS['CRM']->optins );
+vp_ajax( vp_req( array( 'updates' => '1' ) ) );
+check( 'counter: a fourth one does not send the confirmation again', 1 === $GLOBALS['CRM']->optins );
+
+check( 'counter: the name holds the UTC date, so it ends with the day', 'vance_guide_all_' . gmdate( 'Ymd' ) === vance_guide_counter( 'all' ) );
+vp_arrange( vp_guide_mods() );
+$GLOBALS['TRANSIENTS'][ 'vance_guide_all_' . gmdate( 'Ymd', time() - 86400 ) ] = 300;
+check( 'counter: a full count from yesterday does not stop today', vp_reply_is( vp_ajax( vp_req() ), true ) );
+
+vp_arrange( vp_guide_mods() );
+$R_OLD_GUIDE = vp_ajax( vp_req( array( 'guide' => '17' ) ) );
+check( 'guide: a cached page that shows another guide is refused with 409, and no mail is sent', vp_reply_is( $R_OLD_GUIDE, false, 409 ) && 0 === count( $GLOBALS['MAIL'] ) );
+$R_NO_GUIDE = vp_ajax( vp_req( array( 'guide' => array( '7' ) ) ) );
+check( 'guide: an array in place of the guide is refused with 409', vp_reply_is( $R_NO_GUIDE, false, 409 ) );
 
 /* ===================================================================== */
 section( '10. the privacy exporter and eraser, and the case-insensitive address' );
 
 vp_arrange( array() );
-$GLOBALS['OPTIONS']['vance_guide_consents'] = array(
-	'rows'  => array( 'ruth@example.test' => array( 'at' => '2026-12-10T10:00:00+00:00', 'wording' => 'abc123abc123' ) ),
-	'texts' => array( 'abc123abc123' => 'The words Ruth saw' ),
-);
+$GLOBALS['OPTIONS'][ 'vance_guide_consent_' . md5( 'ruth@example.test' ) ] = array( 'email' => 'ruth@example.test', 'at' => '2026-12-10T10:00:00+00:00', 'wording' => 'The words Ruth saw' );
 $EXP = vance_guide_export( 'Ruth@Example.test' );
 check( 'export: an address in any case finds its agreement', 1 === count( $EXP['data'] ) );
-check( 'export: the exporter reports the address in lower case', 'ruth@example.test' === $EXP['data'][0]['data'][0]['value'] );
-check( 'export: the exporter reports when the agreement was given', '2026-12-10T10:00:00+00:00' === $EXP['data'][0]['data'][1]['value'] );
-check( 'export: the exporter reports the exact words that were agreed to', 'The words Ruth saw' === $EXP['data'][0]['data'][2]['value'] );
+check( 'export: the address, the time and the exact words', array( 'ruth@example.test', '2026-12-10T10:00:00+00:00', 'The words Ruth saw' ) === array_column( $EXP['data'][0]['data'], 'value' ) );
 check( 'export: the exporter is done after one page', true === $EXP['done'] );
 
 $EXP_NONE = vance_guide_export( 'nobody@example.test' );
@@ -784,12 +805,21 @@ check( 'export: an address with no agreement exports nothing', array() === $EXP_
 
 $ERA = vance_guide_erase( 'RUTH@example.test' );
 check( 'erase: an address in upper case removes the agreement stored in lower case', true === $ERA['items_removed'] );
-check( 'erase: the agreement is gone from the store', ! isset( $GLOBALS['OPTIONS']['vance_guide_consents']['rows']['ruth@example.test'] ) );
+check( 'erase: the agreement is gone from the store', array() === $GLOBALS['OPTIONS'] );
 check( 'erase: the eraser is done and retains nothing', true === $ERA['done'] && false === $ERA['items_retained'] );
 
 vp_arrange( array() );
 $ERA_NONE = vance_guide_erase( 'nobody@example.test' );
-check( 'erase: an address with no agreement removes nothing and writes nothing', false === $ERA_NONE['items_removed'] && ! in_array( 'vance_guide_consents', $GLOBALS['OPTION_WRITES'], true ) );
+check( 'erase: an address with no agreement removes nothing and writes nothing', false === $ERA_NONE['items_removed'] && array() === $GLOBALS['OPTION_WRITES'] );
+
+foreach ( array( 'exists' => false, 'throws' => true ) as $CASE => $THROWS ) {
+	vp_arrange( array() );
+	$GLOBALS['OPTIONS'][ 'vance_guide_consent_' . md5( 'ruth@example.test' ) ] = array( 'email' => 'ruth@example.test' );
+	$GLOBALS['CRM']->existing   = (object) array( 'status' => 'pending' );
+	$GLOBALS['CRM']->get_throws = $THROWS;
+	$ERA_CRM = vance_guide_erase( 'ruth@example.test' );
+	check( "erase: the administrator is told about the FluentCRM contact (contact $CASE)", true === $ERA_CRM['items_removed'] && true === $ERA_CRM['items_retained'] && 1 === count( $ERA_CRM['messages'] ) );
+}
 
 check( 'hooks: the exporter is registered under vance-guide-popup', isset( $GLOBALS['HOOKS']['wp_privacy_personal_data_exporters'][10] ) );
 
@@ -849,9 +879,8 @@ section( '14. the guards in the source, read as text' );
 // These read the source, so a rewrite that drops a guard fails here even when the
 // behaviour checks above still pass by accident.
 check( 'source: the per-address limit is 2 a day', 1 === preg_match( '/const VANCE_GUIDE_PER_ADDRESS = 2;/', $VP_SRC ) );
-check( 'source: the consent write is gated by the updates box', 1 === preg_match( '/if \( \$updates && vance_guide_record_consent\(/', $VP_SRC ) );
+check( 'source: the agreement and the CRM call sit together behind the updates box', 1 === substr_count( $VP_SRC, 'if ( $updates && ( $send ||' ) && 1 === substr_count( $VP_SRC, 'vance_guide_record_consent( $email, $agree );' ) && 1 === substr_count( $VP_SRC, 'vance_guide_add_contact( $email );' ) );
 check( 'source: the wording check runs only when the updates box is ticked', 1 === preg_match( '/if \( \$updates && vance_guide_wording_id\( \$agree \) !== \$seen \)/', $VP_SRC ) );
-check( 'source: the CRM call is gated by the updates box', 1 === preg_match( '/if \( \$updates && vance_guide_record_consent\( \$email, \$agree \) \) \{\s*vance_guide_add_contact\( \$email \);/', $VP_SRC ) );
 
 /* ===================================================================== */
 echo "\n";
