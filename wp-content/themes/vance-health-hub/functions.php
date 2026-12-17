@@ -6280,14 +6280,17 @@ function vance_customize_register( $wp_customize ) {
         'type'        => 'checkbox',
     ) );
 
+    // The visitor popup. These controls sit in the "Popups" section with the
+    // member popup (inc/hub-popups.php registers it); 30 puts them after it.
     $wp_customize->add_setting( 'vance_askai_intro_popup', array(
         'default'           => true,
         'sanitize_callback' => 'wp_validate_boolean',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_popup', array(
-        'label'       => __( 'Article intro popup', 'vance-health-hub' ),
-        'description' => __( 'Show visitors who are not signed in a short popup that explains how VANCE-Ai can help them understand what they are about to read. The popup for signed-in members is in Website Functions, Popups.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
+        'label'       => __( 'Show the visitor popup', 'vance-health-hub' ),
+        'description' => __( 'Show visitors who are not signed in a short popup that explains how VANCE-Ai can help them understand what they are about to read.', 'vance-health-hub' ),
+        'section'     => 'vance_popups_settings',
+        'priority'    => 30,
         'type'        => 'checkbox',
     ) );
 
@@ -6296,9 +6299,10 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'sanitize_key',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_frequency', array(
-        'label'       => __( 'Popup: how often', 'vance-health-hub' ),
+        'label'       => __( 'Visitor popup: how often', 'vance-health-hub' ),
         'description' => __( 'How often one visitor may see the popup. Counted per browser.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
+        'section'     => 'vance_popups_settings',
+        'priority'    => 30,
         'type'        => 'select',
         'choices'     => array(
             'x_per_hour' => __( 'A set number of times per hour', 'vance-health-hub' ),
@@ -6315,9 +6319,10 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'absint',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_per_hour', array(
-        'label'       => __( 'Popup: times per hour', 'vance-health-hub' ),
-        'description' => __( 'Only used when "How often" is set to a number of times per hour.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
+        'label'       => __( 'Visitor popup: times per hour', 'vance-health-hub' ),
+        'description' => __( 'Only used when "Visitor popup: how often" is set to a number of times per hour.', 'vance-health-hub' ),
+        'section'     => 'vance_popups_settings',
+        'priority'    => 30,
         'type'        => 'number',
         'input_attrs' => array( 'min' => 1, 'max' => 60, 'step' => 1 ),
     ) );
@@ -6327,9 +6332,10 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'absint',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_per_day', array(
-        'label'       => __( 'Popup: times per day', 'vance-health-hub' ),
-        'description' => __( 'Only used when "How often" is set to a number of times per day.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
+        'label'       => __( 'Visitor popup: times per day', 'vance-health-hub' ),
+        'description' => __( 'Only used when "Visitor popup: how often" is set to a number of times per day.', 'vance-health-hub' ),
+        'section'     => 'vance_popups_settings',
+        'priority'    => 30,
         'type'        => 'number',
         'input_attrs' => array( 'min' => 1, 'max' => 20, 'step' => 1 ),
     ) );
@@ -6339,9 +6345,10 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'esc_url_raw',
     ) );
     $wp_customize->add_control( new WP_Customize_Image_Control( $wp_customize, 'vance_askai_intro_image', array(
-        'label'       => __( 'Popup: image', 'vance-health-hub' ),
+        'label'       => __( 'Visitor popup: image', 'vance-health-hub' ),
         'description' => __( 'Shown in the right-hand column of the popup. Leave empty to show a branded placeholder. Landscape or square images around 600x600 work best.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
+        'section'     => 'vance_popups_settings',
+        'priority'    => 30,
     ) ) );
 
     $wp_customize->add_setting( 'vance_askai_intro_title', array(
@@ -6349,9 +6356,10 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'sanitize_text_field',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_title', array(
-        'label'       => __( 'Popup: heading', 'vance-health-hub' ),
-        'description' => __( 'The large headline in the article intro popup.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
+        'label'       => __( 'Visitor popup: heading', 'vance-health-hub' ),
+        'description' => __( 'The large headline in the visitor popup.', 'vance-health-hub' ),
+        'section'     => 'vance_popups_settings',
+        'priority'    => 30,
         'type'        => 'text',
     ) );
 
@@ -6360,8 +6368,9 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'sanitize_text_field',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_subtitle', array(
-        'label'   => __( 'Popup: subtitle', 'vance-health-hub' ),
-        'section' => 'vance_askai_settings',
+        'label'   => __( 'Visitor popup: subtitle', 'vance-health-hub' ),
+        'section' => 'vance_popups_settings',
+        'priority' => 30,
         'type'    => 'textarea',
     ) );
 
@@ -6370,9 +6379,10 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'esc_url_raw',
     ) );
     $wp_customize->add_control( new WP_Customize_Image_Control( $wp_customize, 'vance_askai_intro_logo', array(
-        'label'       => __( 'Popup: logo', 'vance-health-hub' ),
+        'label'       => __( 'Visitor popup: logo', 'vance-health-hub' ),
         'description' => __( 'Shown top-left of the popup. Leave empty to use the site logo.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
+        'section'     => 'vance_popups_settings',
+        'priority'    => 30,
     ) ) );
 
     // Feature row 1 (paired with the highlighter glyph).
@@ -6381,8 +6391,9 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'sanitize_text_field',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_feat1_title', array(
-        'label'   => __( 'Popup: feature 1 title', 'vance-health-hub' ),
-        'section' => 'vance_askai_settings',
+        'label'   => __( 'Visitor popup: feature 1 title', 'vance-health-hub' ),
+        'section' => 'vance_popups_settings',
+        'priority' => 30,
         'type'    => 'text',
     ) );
     $wp_customize->add_setting( 'vance_askai_intro_feat1_desc', array(
@@ -6390,8 +6401,9 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'sanitize_text_field',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_feat1_desc', array(
-        'label'   => __( 'Popup: feature 1 description', 'vance-health-hub' ),
-        'section' => 'vance_askai_settings',
+        'label'   => __( 'Visitor popup: feature 1 description', 'vance-health-hub' ),
+        'section' => 'vance_popups_settings',
+        'priority' => 30,
         'type'    => 'textarea',
     ) );
 
@@ -6401,8 +6413,9 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'sanitize_text_field',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_feat2_title', array(
-        'label'   => __( 'Popup: feature 2 title', 'vance-health-hub' ),
-        'section' => 'vance_askai_settings',
+        'label'   => __( 'Visitor popup: feature 2 title', 'vance-health-hub' ),
+        'section' => 'vance_popups_settings',
+        'priority' => 30,
         'type'    => 'text',
     ) );
     $wp_customize->add_setting( 'vance_askai_intro_feat2_desc', array(
@@ -6410,8 +6423,9 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'sanitize_text_field',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_feat2_desc', array(
-        'label'   => __( 'Popup: feature 2 description', 'vance-health-hub' ),
-        'section' => 'vance_askai_settings',
+        'label'   => __( 'Visitor popup: feature 2 description', 'vance-health-hub' ),
+        'section' => 'vance_popups_settings',
+        'priority' => 30,
         'type'    => 'textarea',
     ) );
 
@@ -6421,9 +6435,10 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'sanitize_text_field',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_lead', array(
-        'label'       => __( 'Popup: button lead-in', 'vance-health-hub' ),
+        'label'       => __( 'Visitor popup: button lead-in', 'vance-health-hub' ),
         'description' => __( 'The prompt shown directly above the button.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
+        'section'     => 'vance_popups_settings',
+        'priority'    => 30,
         'type'        => 'text',
     ) );
 
@@ -6432,9 +6447,10 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'sanitize_text_field',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_cta', array(
-        'label'       => __( 'Popup: button 1 label', 'vance-health-hub' ),
+        'label'       => __( 'Visitor popup: button 1 label', 'vance-health-hub' ),
         'description' => __( 'First button. Activates and closes the popup without opening the chat.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
+        'section'     => 'vance_popups_settings',
+        'priority'    => 30,
         'type'        => 'text',
     ) );
 
@@ -6443,9 +6459,10 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'sanitize_text_field',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_cta2', array(
-        'label'       => __( 'Popup: button 2 label', 'vance-health-hub' ),
+        'label'       => __( 'Visitor popup: button 2 label', 'vance-health-hub' ),
         'description' => __( 'Second button. Activates, then opens the VANCE-Ai chat.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
+        'section'     => 'vance_popups_settings',
+        'priority'    => 30,
         'type'        => 'text',
     ) );
 
@@ -6454,9 +6471,10 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'sanitize_text_field',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_activated', array(
-        'label'       => __( 'Popup: activated label', 'vance-health-hub' ),
+        'label'       => __( 'Visitor popup: activated label', 'vance-health-hub' ),
         'description' => __( 'Shown briefly on a button after it is clicked (the confirmation state).', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
+        'section'     => 'vance_popups_settings',
+        'priority'    => 30,
         'type'        => 'text',
     ) );
 
@@ -6465,8 +6483,9 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'sanitize_text_field',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_trust', array(
-        'label'   => __( 'Popup: trust line', 'vance-health-hub' ),
-        'section' => 'vance_askai_settings',
+        'label'   => __( 'Visitor popup: trust line', 'vance-health-hub' ),
+        'section' => 'vance_popups_settings',
+        'priority' => 30,
         'type'    => 'text',
     ) );
 
@@ -6496,9 +6515,10 @@ function vance_customize_register( $wp_customize ) {
         'sanitize_callback' => 'wp_kses_post',
     ) );
     $wp_customize->add_control( 'vance_askai_intro_body', array(
-        'label'       => __( 'Popup: body text (legacy)', 'vance-health-hub' ),
+        'label'       => __( 'Visitor popup: body text (legacy)', 'vance-health-hub' ),
         'description' => __( 'No longer shown in the redesigned popup. Use the subtitle and feature fields above instead.', 'vance-health-hub' ),
-        'section'     => 'vance_askai_settings',
+        'section'     => 'vance_popups_settings',
+        'priority'    => 30,
         'type'        => 'textarea',
     ) );
 

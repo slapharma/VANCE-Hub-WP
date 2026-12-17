@@ -103,12 +103,13 @@ function element(id, o) {
 	};
 }
 
-function makeDocument(elements, bodyClasses, banner) {
+function makeDocument(elements, bodyClasses, banner, active) {
 	const byId = {};
 	elements.forEach((e) => { byId[e.id] = e; });
 	const listeners = {};
 	return {
 		readyState: 'complete',
+		activeElement: active || null,
 		body: { classList: classListOf(new Set(bodyClasses)) },
 		getElementById: (id) => (Object.prototype.hasOwnProperty.call(byId, id) ? byId[id] : null),
 		querySelector: (sel) => (sel === '.cmplz-cookiebanner' ? banner : null),
@@ -133,7 +134,7 @@ function makeEnv(o) {
 		? { getItem: () => { throw new Error('storage denied'); }, setItem: () => { throw new Error('storage denied'); } }
 		: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); } };
 	const banner = o.banner ? element('', { classes: ['cmplz-cookiebanner', 'cmplz-show'] }) : null;
-	const document = makeDocument(o.elements || [], o.bodyClasses || [], banner);
+	const document = makeDocument(o.elements || [], o.bodyClasses || [], banner, o.active);
 	const fetchCalls = [];
 	const win = {
 		localStorage: localStorage,
@@ -181,8 +182,8 @@ function memberPopup(o) {
 	o = o || {};
 	const close = element('', { attrs: { 'data-mpop-close': '' }, classes: ['vance-mpop__close'] });
 	const later = element('', { attrs: { 'data-mpop-close': '' }, classes: ['vance-mpop__later'] });
-	return element('vance-member-popup', {
-		hidden: true,
+	// A native dialog: the browser owns open, Escape, the focus and the dimming.
+	const el = element('vance-member-popup', {
 		attrs: {
 			'data-welcome': o.welcome ? '1' : '0',
 			'data-member': o.member === undefined ? 'm-a' : o.member,
@@ -191,6 +192,15 @@ function memberPopup(o) {
 		},
 		buttons: [close, later]
 	});
+	el.open = false;
+	el.modals = 0;
+	el.focused = 0;
+	el.focus = () => { el.focused += el.open ? 1 : 0; };
+	if (!o.oldBrowser) {
+		el.showModal = () => { el.open = true; el.modals++; };
+	}
+	el.close = () => { el.open = false; };
+	return el;
 }
 function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 
@@ -477,7 +487,7 @@ function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el] });
 	env.scroll();
 	env.clock.advance(1400);
-	check('the member popup opens after the delay', el.hidden === false && el.classList.contains('is-open'));
+	check('the member popup opens after the delay', el.open === true && el.modals === 1);
 }
 
 {
@@ -497,7 +507,7 @@ function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 	env.scroll();
 	env.clock.advance(1400);
 	check('no request is sent when data-record is empty (Customizer preview)', env.fetchCalls.length === 0);
-	check('the member popup still opens when data-record is empty', el.hidden === false);
+	check('the member popup still opens when data-record is empty', el.open === true);
 }
 
 {
@@ -506,7 +516,7 @@ function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 	env.scroll();
 	env.clock.advance(1400);
 	memberButtons(el)[0].fire('click');
-	check('the close button hides the member popup', el.hidden === true && !el.classList.contains('is-open'));
+	check('the close button hides the member popup', el.open === false && el.modals === 1);
 }
 
 {
@@ -515,7 +525,7 @@ function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 	env.scroll();
 	env.clock.advance(1400);
 	memberButtons(el)[1].fire('click');
-	check('Not now hides the member popup', el.hidden === true && !el.classList.contains('is-open'));
+	check('Not now hides the member popup', el.open === false && el.modals === 1);
 }
 
 {
@@ -523,17 +533,41 @@ function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el] });
 	env.scroll();
 	env.clock.advance(1400);
-	env.document.fire('keydown', { key: 'Escape' });
-	check('Escape hides the member popup', el.hidden === true);
+	check('the focus goes to the popup itself after it opens', el.focused === 1);
+	el.fire('mousedown', { target: {} });
+	el.fire('click', { target: {} });
+	check('a click inside the card leaves the member popup open', el.open === true);
+	el.fire('mousedown', { target: {} });
+	el.fire('click', { target: el });
+	check('a text selection that ends outside the card leaves the member popup open', el.open === true);
+	el.fire('mousedown', { target: el });
+	el.fire('click', { target: el });
+	check('a click on the dimmed page closes the member popup', el.open === false);
+}
+
+['INPUT', 'TEXTAREA', 'SELECT', 'IFRAME'].forEach((tag) => {
+	const el = memberPopup();
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], active: { tagName: tag } });
+	env.scroll();
+	env.clock.advance(1400);
+	check('the member popup does not open while the focus is in ' + tag, el.open === false);
+	check('nothing is recorded while the focus is in ' + tag, env.fetchCalls.length === 0 && !env.store.has(KEY));
+});
+
+{
+	const el = memberPopup();
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], active: { tagName: 'DIV', isContentEditable: true } });
+	env.scroll();
+	env.clock.advance(1400);
+	check('the member popup does not open while the member types in an editable block', el.open === false);
 }
 
 {
 	const el = memberPopup();
-	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el] });
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], active: { tagName: 'A' } });
 	env.scroll();
 	env.clock.advance(1400);
-	env.document.fire('keydown', { key: 'Enter' });
-	check('another key leaves the member popup open', el.hidden === false);
+	check('the member popup opens when the focus is on a link (control)', el.open === true);
 }
 
 {
@@ -541,7 +575,7 @@ function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
 	env.scroll();
 	env.clock.advance(1400);
-	check('the welcome popup ignores the rest time', el.hidden === false);
+	check('the welcome popup ignores the rest time', el.open === true);
 }
 
 {
@@ -549,7 +583,7 @@ function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
 	env.scroll();
 	env.clock.advance(1400);
-	check('a member popup that is not the welcome waits inside the rest time (control)', el.hidden === true);
+	check('a member popup that is not the welcome waits inside the rest time (control)', el.open === false);
 }
 
 {
@@ -557,7 +591,7 @@ function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'member', who: 'm-a', at: NOW - HOUR }) });
 	env.scroll();
 	env.clock.advance(1400);
-	check('the member popup is not shown twice in 24 hours in one browser', el.hidden === true);
+	check('the member popup is not shown twice in 24 hours in one browser', el.open === false);
 }
 
 {
@@ -565,7 +599,7 @@ function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'member', who: 'm-a', at: NOW - 25 * HOUR }) });
 	env.scroll();
 	env.clock.advance(1400);
-	check('the member popup shows again after 24 hours in one browser', el.hidden === false);
+	check('the member popup shows again after 24 hours in one browser', el.open === true);
 }
 
 {
@@ -575,17 +609,20 @@ function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 	env.arm(visitor.spec);
 	env.scroll();
 	env.clock.advance(1400);
-	check('the member popup (priority 10) opens before a visitor popup (priority 20)', el.hidden === false && visitor.shows === 0);
+	check('the member popup (priority 10) opens before a visitor popup (priority 20)', el.open === true && visitor.shows === 0);
 }
 
 {
-	const el = memberPopup();
+	const el = memberPopup({ oldBrowser: true });
 	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el] });
 	env.scroll();
 	env.clock.advance(1400);
-	check('the Escape listener is added when the member popup opens', env.document.listenerCount('keydown') === 1);
-	memberButtons(el)[0].fire('click');
-	check('the Escape listener is removed on close', env.document.listenerCount('keydown') === 0);
+	check('a browser with no showModal() gets no popup and no record', el.open === false && env.fetchCalls.length === 0 && !env.store.has(KEY));
+}
+
+{
+	const css = fs.readFileSync(path.join(THEME, 'assets', 'css', 'vance-popups.css'), 'utf8');
+	check('a closed popup is hidden by the stylesheet too, for a browser with no dialog', css.includes('.vance-mpop:not([open]) { display: none; }'));
 }
 
 /* ---- 7b. two members on one browser; a popup that registers late ----------- */
@@ -595,7 +632,7 @@ function memberButtons(el) { return el.querySelectorAll('[data-mpop-close]'); }
 	const env = makeEnv({ cfg: { restHours: 24 }, elements: [el], stored: JSON.stringify({ id: 'member', who: 'm-a', at: NOW - HOUR }) });
 	env.scroll();
 	env.clock.advance(1400);
-	check('a second member on the same browser still sees the popup', el.hidden === false);
+	check('a second member on the same browser still sees the popup', el.open === true);
 	check('the record now names the second member', JSON.parse(env.store.get(KEY)).who === 'm-b');
 }
 

@@ -244,9 +244,15 @@ function vance_member_popup_model() {
  * @return string
  */
 function vance_member_popup_html( $m, $record, $nonce ) {
-	$html  = '<div class="vance-mpop" id="vance-member-popup" role="dialog" aria-labelledby="vance-mpop-title" hidden';
+	// A native dialog: closed until vance-popups.js calls showModal().
+	$html  = '<dialog class="vance-mpop" id="vance-member-popup" aria-labelledby="vance-mpop-title" tabindex="-1"';
 	$html .= ' data-welcome="' . ( $m['welcome'] ? '1' : '0' ) . '" data-member="' . esc_attr( $m['member'] ) . '"';
 	$html .= ' data-record="' . esc_url( $record ) . '" data-nonce="' . esc_attr( $nonce ) . '">';
+	$html .= '<span class="vance-mpop__burst" aria-hidden="true">';
+	for ( $i = 0; $i < 20; $i++ ) {
+		$html .= '<i style="--a:' . ( $i * 18 ) . 'deg"></i>';
+	}
+	$html .= '</span><div class="vance-mpop__card">';
 	$html .= '<button type="button" class="vance-mpop__close" data-mpop-close aria-label="' . esc_attr__( 'Close', 'vance-health-hub' ) . '"><span aria-hidden="true">&times;</span></button>';
 	$html .= '<p class="vance-mpop__label">' . esc_html( $m['label'] ) . '</p>';
 	if ( $m['welcome'] ) {
@@ -256,7 +262,7 @@ function vance_member_popup_html( $m, $record, $nonce ) {
 	$html .= '<p class="vance-mpop__text">' . esc_html( $m['text'] ) . '</p>';
 	$html .= '<div class="vance-mpop__row"><a class="vance-mpop__cta" href="' . esc_url( $m['href'] ) . '">' . esc_html( $m['cta'] ) . '</a>';
 	$html .= '<button type="button" class="vance-mpop__later" data-mpop-close>' . esc_html__( 'Not now', 'vance-health-hub' ) . '</button></div>';
-	return $html . '</div>';
+	return $html . '</div></dialog>';
 }
 
 /**
@@ -330,14 +336,16 @@ add_action( 'wp_ajax_vance_member_popup_seen', 'vance_member_popup_seen' );
 
 /**
  * The "Popups" section. Its panel and order are set in
- * inc/customizer-structure.php.
+ * inc/customizer-structure.php. In the section: the shared rest time (5), the
+ * member popup (10), then the visitor popup (30), whose controls are
+ * registered with the rest of VANCE-Ai in functions.php.
  *
  * @param WP_Customize_Manager $wp_customize Manager.
  */
 function vance_popups_customize_register( $wp_customize ) {
 	$wp_customize->add_section( 'vance_popups_settings', array(
 		'title'       => __( 'Popups', 'vance-health-hub' ),
-		'description' => __( 'Visitors who are not signed in see the VANCE-Ai popup. Its settings are in Section · VANCE-Ai. Signed-in members see the popup below. Only one popup opens in a page view.', 'vance-health-hub' ),
+		'description' => __( 'Signed-in members see the member popup. Visitors who are not signed in see the visitor popup, which introduces VANCE-Ai. Only one popup opens in a page view.', 'vance-health-hub' ),
 		'panel'       => 'vance_advanced_panel',
 	) );
 
@@ -401,6 +409,7 @@ function vance_popups_customize_register( $wp_customize ) {
 		'label'       => __( 'Rest time between two different popups (hours)', 'vance-health-hub' ),
 		'description' => __( 'From 0 (no rest) to 168 (one week). The welcome popup after sign-up does not wait.', 'vance-health-hub' ),
 		'section'     => 'vance_popups_settings',
+		'priority'    => 5,
 		'type'        => 'number',
 		'input_attrs' => array( 'min' => 0, 'max' => 168, 'step' => 1 ),
 	) );

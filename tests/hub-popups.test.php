@@ -20,7 +20,7 @@
  *   4  vance_member_popup_page_ok: articles, a normal page, 'all', 404, tool embed
  *   5  vance_member_popup_model: signed out, switch off, each step, the step
  *      order, the welcome line, the frequency, the page the button goes to
- *   6  vance_member_popup_html: escaping, hidden state, welcome line, buttons
+ *   6  vance_member_popup_html: escaping, closed dialog, burst, welcome line, buttons
  *   7  vance_member_popup_seen: the AJAX handler and what it writes
  *   8  hooks and the Customizer section
  *   9  functions.php and askai-functions.php by static inspection
@@ -486,7 +486,8 @@ $HTML_M = array(
 );
 $HTML = vance_member_popup_html( $HTML_M, 'https://example.test/wp-admin/admin-ajax.php', 'n-1' );
 
-check( 'html: the popup starts hidden, with the welcome flag off', strpos( $HTML, ' hidden data-welcome="0"' ) !== false );
+check( 'html: the popup is a closed dialog, with the welcome flag off', strpos( $HTML, '<dialog class="vance-mpop" id="vance-member-popup" ' ) === 0 && preg_match( '/<dialog[^>]* open[ >=]/', $HTML ) === 0 && strpos( $HTML, ' data-welcome="0"' ) !== false && substr( $HTML, -15 ) === '</div></dialog>' );
+check( 'html: the burst is 20 sparks that a screen reader skips', strpos( $HTML, '<span class="vance-mpop__burst" aria-hidden="true"><i style="--a:0deg"></i>' ) !== false && substr_count( $HTML, '<i style="--a:' ) === 20 );
 check( 'html: the member key is printed', strpos( $HTML, ' data-member="abc123"' ) !== false );
 check( 'html: the record address and the nonce are printed', strpos( $HTML, 'data-record="https://example.test/wp-admin/admin-ajax.php" data-nonce="n-1"' ) !== false );
 check( 'html: the title is the heading', strpos( $HTML, '<h2 class="vance-mpop__title" id="vance-mpop-title">Complete your Health Profile</h2>' ) !== false );
@@ -495,7 +496,7 @@ check( 'html: there is no welcome line when the flag is off', strpos( $HTML, 'va
 check( 'html: there are two close controls (the x and Not now)', substr_count( $HTML, 'data-mpop-close' ) === 2 );
 
 $HTML_W = vance_member_popup_html( array_merge( $HTML_M, array( 'welcome' => true ) ), 'https://example.test/wp-admin/admin-ajax.php', 'n-1' );
-check( 'html: the welcome flag is set to 1', strpos( $HTML_W, ' hidden data-welcome="1"' ) !== false );
+check( 'html: the welcome flag is set to 1', strpos( $HTML_W, ' data-welcome="1"' ) !== false );
 check( 'html: the welcome line is printed when the flag is on', strpos( $HTML_W, '<p class="vance-mpop__welcome">Welcome to the Hub. Start here.</p>' ) !== false );
 
 $HTML_NOREC = vance_member_popup_html( $HTML_M, '', 'n-1' );
@@ -586,6 +587,22 @@ check( 'static: the five retired logged-in text settings are still registered in
 	&& false !== strpos( $MP_FUNCS, "array( 'title', 'subtitle', 'lead', 'cta', 'cta2' ) as \$retired" ) );
 check( 'static: no retired logged-in setting has a control',
 	0 === preg_match( '/add_control\s*\([^;]*vance_askai_intro_loggedin_/s', $MP_FUNCS ) );
+
+// One piece of source per add_setting() call; keep the visitor popup's pieces that add a control.
+$MP_INTRO = array_filter(
+	explode( 'add_setting( ', $MP_FUNCS ),
+	function ( $piece ) {
+		return 0 === strpos( $piece, "'vance_askai_intro_" ) && false !== strpos( $piece, 'add_control(' );
+	}
+);
+$MP_INTRO_PLACED = array_filter(
+	$MP_INTRO,
+	function ( $piece ) {
+		return 1 === preg_match( '/\'section\'\s*=>\s*\'vance_popups_settings\',\s*\'priority\'\s*=>\s*30,/', $piece );
+	}
+);
+check( 'static: all 18 visitor popup controls are in the Popups section, after the member popup',
+	18 === count( $MP_INTRO ) && 18 === count( $MP_INTRO_PLACED ) );
 
 /* ===================================================================== */
 section( '9b. a page that holds the popup stays out of page caches' );
