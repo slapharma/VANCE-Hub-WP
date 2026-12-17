@@ -140,6 +140,30 @@ $vpd_downloads = array(
 		'file'  => 'Vance-Health-Hub-UC-3-Day-Meal-Plan.pdf',
 		'pages' => 9,
 	),
+	array(
+		'slug'  => 'crohns-warning-signs',
+		'title' => 'Crohn’s Disease: Warning Signs and When to Get Help',
+		'tag'   => 'Crohn’s Disease',
+		'desc'  => 'Strictures, fistulas and abscesses: what they feel like, what to report, and when to call NHS 111.',
+		'file'  => 'Vance-Health-Hub-Crohns-Warning-Signs.pdf',
+		'pages' => 3,
+	),
+	array(
+		'slug'  => 'crohns-tests-and-scans',
+		'title' => 'Crohn’s Disease: Tests and Scans Explained',
+		'tag'   => 'Crohn’s Disease',
+		'desc'  => 'Calprotectin, colonoscopy, capsule endoscopy, MRI and ultrasound, with questions to ask and a results record.',
+		'file'  => 'Vance-Health-Hub-Crohns-Tests-and-Scans.pdf',
+		'pages' => 3,
+	),
+	array(
+		'slug'  => 'uc-medicines-record',
+		'title' => 'Ulcerative Colitis: My Medicines Record',
+		'tag'   => 'Ulcerative Colitis',
+		'desc'  => 'The medicine groups used for UC, safety points on steroids, vaccines and blood tests, and a sheet for your own details.',
+		'file'  => 'Vance-Health-Hub-UC-Medicines-Record.pdf',
+		'pages' => 4,
+	),
 );
 ?>
 
