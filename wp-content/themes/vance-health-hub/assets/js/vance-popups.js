@@ -153,15 +153,13 @@
 		}
 
 		function close() {
-			el.hidden = true;
-			el.classList.remove('is-open');
-			document.removeEventListener('keydown', onKey);
+			el.close();
 		}
 
-		function onKey(event) {
-			if ('Escape' === event.key) {
-				close();
-			}
+		/** The popup takes the focus, so it must not open while someone types. */
+		function isTyping() {
+			var at = document.activeElement;
+			return !!at && (/^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(at.tagName) || at.isContentEditable);
 		}
 
 		function record() {
@@ -179,6 +177,19 @@
 		Array.prototype.forEach.call(el.querySelectorAll('[data-mpop-close]'), function (btn) {
 			btn.addEventListener('click', close);
 		});
+		// The card fills the dialog, so a click on the dialog itself is a click
+		// on the dimmed page behind it. The press must start there too: a text
+		// selection that ends outside the card is not a close. Escape is
+		// handled by the browser.
+		var pressedOutside = false;
+		el.addEventListener('mousedown', function (event) {
+			pressedOutside = event.target === el;
+		});
+		el.addEventListener('click', function (event) {
+			if (pressedOutside && event.target === el) {
+				close();
+			}
+		});
 
 		var who = el.getAttribute('data-member') || '';
 
@@ -191,15 +202,17 @@
 			// failed record request: the same member does not see it twice in one
 			// day in one browser. Another member on this browser still can.
 			allowed: function () {
+				if (!el.showModal || isTyping()) {
+					return false;
+				}
 				var rec = readLast();
 				return !(rec && 'member' === rec.id && (rec.who || '') === who && withinHours(rec, 24)) || !el.getAttribute('data-record');
 			},
 			show: function () {
-				el.hidden = false;
-				// Read a layout value so the slide-in starts from its first frame.
-				void el.offsetWidth;
-				el.classList.add('is-open');
-				document.addEventListener('keydown', onKey);
+				el.showModal();
+				// Not on the close button, where the browser puts it: a key press
+				// in progress must not close the popup.
+				el.focus();
 				record();
 			}
 		});
