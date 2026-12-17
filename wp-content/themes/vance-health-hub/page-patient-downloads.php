@@ -222,7 +222,7 @@ $vpd_downloads = array(
 					<?php if ( $is_live ) : ?>
 						<?php echo vpd_download_btn( $pdf_url ); ?>
 						<?php if ( $post_link ) : ?>
-						<a href="<?php echo esc_url( $post_link ); ?>" class="vpd-card__readmore" style="display: block; margin-top: 10px; font-size: 13px; font-weight: 600; color: #6B489E;">Read the summary &rarr;</a>
+						<a href="<?php echo esc_url( $post_link ); ?>" class="vpd-card__readmore">Read the summary &rarr;</a>
 						<?php endif; ?>
 					<?php else : ?>
 						<span class="btn vpd-card__btn vpd-card__btn--disabled" style="display: inline-flex; align-items: center; justify-content: center; background: var(--accent-color, #F3F4F6); color: var(--text-light); cursor: default;">Coming soon</span>
@@ -245,10 +245,24 @@ $vpd_downloads = array(
 			.vpd-card { padding: 14px !important; }
 			.vpd-card__title { font-size: 14px !important; margin-bottom: 6px !important; }
 			.vpd-card__desc { font-size: 12px !important; margin-bottom: 12px !important; -webkit-line-clamp: 3; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
-			.vpd-card__readmore { font-size: 11px !important; }
+			.vpd-card__readmore { font-size: 12px !important; padding: 8px 10px !important; }
 			.vpd-card__btn { width: 100%; padding: 10px 12px !important; font-size: 12px !important; }
 		}
 		.vpd-card--soon { opacity: 0.82; }
+
+		/* "Read the summary": an outlined button under the filled Download
+		   button, so it reads as a second action and not as stray text.
+		   Radius from the --radius-control token (CLAUDE.md, constraint 5). */
+		.vpd-card__readmore {
+			display: flex; align-items: center; justify-content: center; gap: 6px;
+			margin-top: 10px; padding: 10px 16px;
+			border: 2px solid #6B489E; border-radius: var(--radius-control, 6px);
+			background: #fff; color: #6B489E;
+			font-size: 14px; font-weight: 700; line-height: 1.3; text-align: center; text-decoration: none;
+			transition: background-color .15s ease, color .15s ease;
+		}
+		.vpd-card__readmore:hover,
+		.vpd-card__readmore:focus-visible { background: #6B489E; color: #fff; }
 
 		/*
 		 * Patient Downloads is the site's PURPLE section (settled 2026-09-07,
