@@ -140,6 +140,30 @@ $vpd_downloads = array(
 		'file'  => 'Vance-Health-Hub-UC-3-Day-Meal-Plan.pdf',
 		'pages' => 9,
 	),
+	array(
+		'slug'  => 'crohns-warning-signs',
+		'title' => 'Crohn’s Disease: Warning Signs and When to Get Help',
+		'tag'   => 'Crohn’s Disease',
+		'desc'  => 'Strictures, fistulas and abscesses: what they feel like, what to report, and when to call NHS 111.',
+		'file'  => 'Vance-Health-Hub-Crohns-Warning-Signs.pdf',
+		'pages' => 3,
+	),
+	array(
+		'slug'  => 'crohns-tests-and-scans',
+		'title' => 'Crohn’s Disease: Tests and Scans Explained',
+		'tag'   => 'Crohn’s Disease',
+		'desc'  => 'Calprotectin, colonoscopy, capsule endoscopy, MRI and ultrasound, with questions to ask and a results record.',
+		'file'  => 'Vance-Health-Hub-Crohns-Tests-and-Scans.pdf',
+		'pages' => 3,
+	),
+	array(
+		'slug'  => 'uc-managing-work',
+		'title' => 'Managing Work with Ulcerative Colitis',
+		'tag'   => 'Ulcerative Colitis',
+		'desc'  => 'Urgency, flare-ups and tiredness at work: adjustments to ask for, your rights in general terms, and a plan for the conversation.',
+		'file'  => 'Vance-Health-Hub-UC-Managing-Work.pdf',
+		'pages' => 3,
+	),
 );
 ?>
 
