@@ -21,6 +21,8 @@
  */
 
 $vance_apply = in_array( 'apply', isset( $args ) ? (array) $args : array(), true );
+// 'update-live' also lets the script rewrite a recipe that is already published. The status is kept.
+$vance_live = in_array( 'update-live', isset( $args ) ? (array) $args : array(), true );
 
 $vance_recipes = array(
 	array(
@@ -28,33 +30,33 @@ $vance_recipes = array(
 		'old_slug' => 'spinach-and-feta-egg-muffins',
 		'title'    => 'Sage, Spinach and Feta Egg Muffins with Pomegranate',
 		'intro'    => 'Soft, savoury egg muffins with sage, spinach and feta, topped with ruby pomegranate seeds.',
-		'why'      => 'Eggs and feta supply protein; spinach and courgette add vegetables without a strong texture, and sage gives a warm, savoury flavour. Pomegranate seeds add a fresh, juicy contrast and a splash of colour for a table that looks special. Make a batch and keep the muffins in the fridge for up to 3 days, without the pomegranate, adding it fresh when you serve. Contains egg and milk. Check the feta label if you avoid unpasteurised cheese.',
+		'why'      => 'Eggs and feta supply protein; spinach and courgette add vegetables cooked until soft, and sage gives a warm, savoury flavour. Pomegranate seeds add a fresh, juicy contrast and a splash of colour for a table that looks special. Make a batch, cool the muffins quickly, then keep them in the fridge and eat them within 48 hours, or freeze them. Reheat until steaming hot, and add the pomegranate fresh when you serve. Contains egg and milk. Use feta labelled as suitable for vegetarians if you avoid animal rennet, and check the label if you avoid unpasteurised cheese.',
 		'cat'      => 'breakfast',
 		'tags'     => array( 'gluten-free', 'vegetarian', 'no-onion', 'no-garlic', 'refined-sugar-free', 'ibd' ),
 		'servings' => 4,
 		'prep'     => 10,
 		'cook'     => 20,
-		'kcal'     => 200,
-		'protein'  => 12,
+		'kcal'     => 225,
+		'protein'  => 15,
 		'carbs'    => 3,
-		'fat'      => 15,
+		'fat'      => 16,
 		'fibre'    => 1,
 		'items'    => array(
 			'6 large eggs',
 			'100 g baby spinach, finely chopped',
-			'60 g courgette, grated and squeezed dry',
-			'80 g feta, crumbled',
+			'60 g courgette, grated (weigh before squeezing), then squeezed dry',
+			'80 g feta, crumbled (labelled suitable for vegetarians)',
 			'1 tablespoon olive oil',
 			'1 tablespoon fresh sage, finely chopped, or 1 teaspoon dried sage',
 			'Black pepper, to taste',
 			'3 tablespoons pomegranate seeds, to serve',
 		),
 		'method'   => array(
-			'Heat the oven to 180°C (160°C fan). Grease 8 holes of a muffin tin with a little of the olive oil.',
+			'Heat the oven to 180°C (160°C fan). Grease 8 holes of a standard 12-hole muffin tin with a little of the olive oil.',
 			'Warm the remaining oil in a frying pan. Cook the spinach and courgette for 2 to 3 minutes until soft, then leave to cool for 5 minutes.',
 			'Whisk the eggs with the sage and black pepper. Stir in the cooled vegetables and the feta.',
 			'Divide the mixture between the 8 holes of the tin.',
-			'Bake for 18 to 20 minutes until the muffins are set in the middle and lightly golden.',
+			'Bake for 18 to 20 minutes until the muffins are fully set in the centre, with no wet egg, and lightly golden.',
 			'Leave to cool in the tin for 5 minutes before lifting out. Serve 2 muffins per person, warm or cold, with the pomegranate seeds scattered on top.',
 		),
 	),
@@ -63,32 +65,32 @@ $vance_recipes = array(
 		'old_slug' => 'red-lentil-carrot-and-ginger-soup',
 		'title'    => 'Roast Parsnip, Chestnut and Red Lentil Soup',
 		'intro'    => 'A velvety, lightly spiced soup of sweet parsnip, chestnut and red lentils, finished with thyme.',
-		'why'      => 'Red lentils provide plant protein and starchy carbohydrate; parsnip and chestnut give a naturally sweet, nutty flavour, and a pinch of nutmeg adds a warming note. Blend for a smooth texture if whole lentils or pieces are hard to tolerate. Shop-bought stock can contain onion, celery or gluten, so check the label or use a stock that suits you. Contains chestnuts, so check this suits you if you avoid nuts.',
+		'why'      => 'Red lentils provide plant protein and starchy carbohydrate; parsnip and chestnut give a naturally sweet, nutty flavour, and a pinch of nutmeg adds a warming note. Blending gives a smooth texture. Shop-bought stock can contain onion, garlic, celery, milk, gluten or added sugar, so check the label and choose a stock that suits you. This recipe is only gluten-free, dairy-free, vegan and free from onion and garlic when the stock, lentils and chestnuts are too. Contains chestnuts, so check this suits you if you avoid nuts.',
 		'cat'      => 'lunch',
 		'tags'     => array( 'vegan-friendly', 'vegetarian', 'dairy-free', 'gluten-free', 'no-onion', 'no-garlic', 'refined-sugar-free', 'ibd' ),
 		'servings' => 2,
 		'prep'     => 15,
 		'cook'     => 40,
-		'kcal'     => 380,
-		'protein'  => 15,
+		'kcal'     => 420,
+		'protein'  => 16,
 		'carbs'    => 63,
-		'fat'      => 6,
-		'fibre'    => 12,
+		'fat'      => 7,
+		'fibre'    => 14,
 		'items'    => array(
-			'250 g parsnips, peeled and chopped',
-			'100 g dried red lentils, rinsed',
-			'100 g cooked, peeled chestnuts',
+			'250 g parsnips, peeled and cut into 2 cm pieces',
+			'100 g dried split red lentils, rinsed',
+			'100 g plain, cooked, peeled chestnuts (unsweetened; drain if packed in liquid)',
 			'2 teaspoons olive oil',
 			'1 teaspoon fresh thyme leaves',
 			'¼ teaspoon ground nutmeg',
-			'800 ml mild vegetable stock',
-			'Squeeze of lemon juice',
+			'800 ml mild vegetable stock, made up (choose one that is free from onion, garlic, gluten and milk if you need that)',
+			'1 teaspoon lemon juice',
 		),
 		'method'   => array(
 			'Heat the oven to 200°C (180°C fan). Toss the parsnips with half of the olive oil on a baking tray and roast for 20 minutes until soft and lightly golden.',
 			'Warm the remaining oil in a large saucepan over a medium heat. Add the thyme and nutmeg and stir for 30 seconds.',
-			'Add the roasted parsnips, lentils, chestnuts and stock. Bring to the boil, then lower the heat and simmer for 20 minutes until the lentils are very soft.',
-			'Blend with a stick blender until smooth, or leave some texture if you prefer.',
+			'Add the roasted parsnips, lentils, chestnuts and stock. Bring to the boil, then lower the heat and simmer for about 20 minutes, or follow the cooking instructions on the lentil packet, until the lentils are completely soft.',
+			'Take the pan off the heat. Blend with a stick blender, keeping the blender head under the surface to avoid splashes, until smooth. Leave some texture if you prefer.',
 			'Stir in the lemon juice. Add a splash of water if the soup is too thick, and serve hot.',
 		),
 	),
@@ -103,13 +105,13 @@ $vance_recipes = array(
 		'servings' => 2,
 		'prep'     => 10,
 		'cook'     => 35,
-		'kcal'     => 570,
+		'kcal'     => 600,
 		'protein'  => 35,
-		'carbs'    => 38,
-		'fat'      => 32,
-		'fibre'    => 6,
+		'carbs'    => 36,
+		'fat'      => 33,
+		'fibre'    => 8,
 		'items'    => array(
-			'2 salmon fillets (about 140 g each), skinless',
+			'2 salmon fillets (about 140 g each), skinless and boneless',
 			'350 g baby potatoes, halved',
 			'150 g Brussels sprouts, trimmed and halved',
 			'2 tablespoons olive oil',
@@ -121,9 +123,9 @@ $vance_recipes = array(
 		'method'   => array(
 			'Heat the oven to 200°C (180°C fan).',
 			'Toss the potatoes with half of the olive oil and the rosemary on a large baking tray. Roast for 20 minutes.',
-			'Move the potatoes to one side. Add the salmon and sprouts to the tray. Drizzle with the rest of the oil and the orange juice, then lay the orange slices on the salmon and scatter with the thyme.',
-			'Roast for 12 to 15 minutes until the salmon flakes easily, the potatoes are golden and soft, and the sprouts are tender.',
-			'Check the salmon is cooked all the way through. Season with black pepper and serve.',
+			'Move the potatoes to one side. Add the salmon and sprouts to the tray. Drizzle with the rest of the oil and the orange juice, then lay the orange slices on the salmon to flavour it, and scatter with the thyme.',
+			'Roast for 12 to 15 minutes. Check the thickest part of the salmon: the flesh should be opaque and flake easily. If the potatoes or sprouts need longer, take the salmon out and keep it warm while they finish.',
+			'Check the salmon is cooked all the way through and feel for any pin bones. Season with black pepper and serve. Move the orange slices to the side of the plate and do not eat the peel.',
 		),
 	),
 );
@@ -140,7 +142,7 @@ foreach ( $vance_recipes as $r ) {
 		}
 	}
 	// Energy check: 4/4/9 kcal per gram must land within 8 percent of the stated kcal.
-	$calc = 4 * $r['protein'] + 4 * $r['carbs'] + 9 * $r['fat'];
+	$calc = 4 * $r['protein'] + 4 * $r['carbs'] + 9 * $r['fat'] + 2 * $r['fibre']; // Carbs are available carbohydrate; fibre adds about 2 kcal per gram.
 	if ( abs( $calc - $r['kcal'] ) > 0.08 * $r['kcal'] ) {
 		$vance_problems[] = $r['slug'] . ": kcal $r[kcal] does not match macros ($calc)";
 	}
@@ -165,19 +167,20 @@ foreach ( $vance_recipes as $r ) {
 	);
 	$id = 0;
 	if ( $found ) {
-		if ( 'draft' !== $found->post_status ) {
-			WP_CLI::log( $r['slug'] . ': exists and is ' . $found->post_status . ', left alone' );
+		if ( 'draft' !== $found->post_status && ! $vance_live ) {
+			WP_CLI::log( $r['slug'] . ': exists and is ' . $found->post_status . ', left alone (add update-live to rewrite it)' );
 			continue;
 		}
 		$id = (int) $found->ID;
 	}
+	$status = $found ? $found->post_status : 'draft';
 	if ( ! $vance_apply ) {
 		WP_CLI::log( $r['slug'] . ': would ' . ( $id ? "update draft $id" : 'create as draft' ) );
 		continue;
 	}
 	$post = array(
 		'post_type'    => 'vance_recipe',
-		'post_status'  => 'draft',
+		'post_status'  => $status,
 		'post_title'   => $r['title'],
 		'post_name'    => $r['slug'],
 		'post_excerpt' => $r['intro'],
