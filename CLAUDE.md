@@ -490,9 +490,13 @@ First deploy only — activate over SSH: `cd ~/domains/vancehealthhub.co.uk/publ
 - **Menu arrows render as chevrons**, not tofu boxes — Dashicons is dequeued for
   visitors and the arrows are drawn in CSS. Three visible indicators on desktop.
 - **Article DOIs are links.** `wp vance citations` should report 595 ok and exit 0.
-- **Recipe hub's Recipe Tags dropdown lists exactly the 8 core labels** (no
-  descriptors, no condition terms). Cards show descriptor chips underneath.
-  `?tags=low-fodmap` shows 14 of the 90 recipes.
+- **Recipe hub's Recipe Tags dropdown lists the 8 core labels** (no
+  descriptors, no condition terms), plus **New** as the first option while any
+  recipe is inside its 30-day New window. Cards show descriptor chips underneath.
+  `?tags=low-fodmap` shows 14 recipes. A recipe in the window also has a coral
+  "New" chip on its photo; `?tags=new` shows only those. "New" is a virtual tag
+  (`vance_recipe_is_new()` in `inc/recipe-frontend.php`), not a term. Filter
+  `vance_recipe_new_days` sets the window; 0 turns both the chip and the option off.
 - **Articles show their condition chips** under the copy (`va-article-conditions`)
   and carry `about` → `MedicalCondition` in the schema. 143 of 149 do; six general
   pieces deliberately show nothing.

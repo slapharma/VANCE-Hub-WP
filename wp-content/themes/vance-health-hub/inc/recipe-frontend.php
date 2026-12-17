@@ -126,13 +126,16 @@ function vance_recipe_planner_data() {
 	foreach ( vance_recipe_catalogue() as $slug => $meta ) {
 		$facts  = isset( $data[ $slug ] ) ? $data[ $slug ] : array();
 		$labels = vance_recipe_labels_for( $meta['id'] );
+		$is_new = vance_recipe_is_new( (int) get_post_time( 'U', true, $meta['id'] ) );
 		$row    = array(
 			'slug'     => $slug,
 			'name'     => $meta['name'],
 			'category' => $meta['category'],
 			// Both layers: the hub filters on the core slugs, and its search
 			// box matches either, so "no onion" finds what the chip promises.
-			'tags'     => array_merge( array_keys( $labels['core'] ), array_keys( $labels['descriptors'] ) ),
+			// A recipe inside its "New" window also carries the virtual tag `new`, which
+			// is not a taxonomy term: it makes the hub's New filter an ordinary tag filter.
+			'tags'     => array_merge( array_keys( $labels['core'] ), array_keys( $labels['descriptors'] ), $is_new ? array( 'new' ) : array() ),
 			// Display labels for the card's chips, not slugs.
 			'chips'    => array_values( $labels['descriptors'] ),
 			'image'    => vance_recipe_image_url( $slug ),
@@ -140,7 +143,7 @@ function vance_recipe_planner_data() {
 			'calories' => isset( $facts['nutrition']['calories'] ) ? (int) $facts['nutrition']['calories'] : 0,
 			'minutes'  => isset( $facts['prep'] ) ? ( (int) $facts['prep'] + (int) $facts['cook'] ) : 0,
 			'servings' => isset( $facts['servings'] ) ? (int) $facts['servings'] : 0,
-			'isNew'    => vance_recipe_is_new( (int) get_post_time( 'U', true, $meta['id'] ) ),
+			'isNew'    => $is_new,
 		);
 		if ( $show_date ) {
 			$row['dateUploaded']  = get_the_date( 'j M Y', $meta['id'] );

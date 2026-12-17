@@ -62,6 +62,14 @@ $vance_categories = array(
  */
 $vance_label_model = vance_recipe_label_model();
 $vance_tags        = $vance_label_model['core'];
+// One extra option, "New", first in the list, and only while at least one recipe
+// is inside its New window (see vance_recipe_is_new()). It is a virtual tag, not a
+// term: each new recipe carries the slug `new` in its row tags, so it filters, ANDs
+// with the other options, and survives ?tags=new exactly like the 8 core labels.
+// With no new recipe it is not offered, and a ?tags=new link is dropped below.
+if ( array_filter( wp_list_pluck( $vance_recipes, 'isNew' ) ) ) {
+	$vance_tags = array( 'new' => __( 'New', 'vance-health-hub' ) ) + $vance_tags;
+}
 // A ?tags= value outside the core list (an old bookmark to ?tags=ibd, a
 // descriptor slug) is dropped rather than applied: it has no checkbox, so
 // left in it would filter the grid with nothing on the page to untick.

@@ -268,6 +268,13 @@ check( '3n  planner rows carry isNew for a non-admin: the fresh recipe true, the
 	$rows3[0]['isNew'] === true && $rows3[1]['isNew'] === false );
 check( '3o  isNew is a bool and reveals no date to a non-admin',
 	is_bool( $rows3[0]['isNew'] ) && ! array_key_exists( 'dateUploaded', $rows3[0] ) && ! array_key_exists( 'dateTimestamp', $rows3[0] ) );
+check( '3p  a new recipe also carries the virtual tag "new" (after its labels); an old one does not',
+	$rows3[0]['tags'] === array( 'gluten-free', 'high-fibre', 'no-garlic', 'nutrient-dense', 'new' )
+	&& ! in_array( 'new', $rows3[1]['tags'], true ) );
+check( '3q  the tag "new" appears exactly when isNew is true, for every row',
+	array_reduce( $rows3, function ( $ok, $r ) { return $ok && ( in_array( 'new', $r['tags'], true ) === $r['isNew'] ); }, true ) );
+check( '3r  "new" is a virtual tag: not one of the 8 core labels or 6 descriptors, so no label list changes',
+	! array_key_exists( 'new', vance_recipe_label_model()['core'] ) && ! array_key_exists( 'new', vance_recipe_label_model()['descriptors'] ) );
 
 
 /* ===================================================================== */
