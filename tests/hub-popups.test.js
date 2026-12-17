@@ -139,6 +139,8 @@ function makeEnv(o) {
 	const win = {
 		localStorage: localStorage,
 		vancePopupsCfg: o.cfg,
+		// The depth rule reads the window height. 800 px, unless a test says otherwise.
+		innerHeight: o.innerHeight === undefined ? 800 : o.innerHeight,
 		setTimeout: clock.setTimeout,
 		clearTimeout: clock.clearTimeout,
 		setInterval: clock.setInterval,
@@ -170,6 +172,8 @@ function spy(o) {
 	s.spec = {
 		id: o.id,
 		priority: o.priority,
+		when: o.when,
+		depthOf: o.depthOf,
 		ignoreRest: !!o.ignoreRest,
 		allowed: () => { s.asked++; return o.allowed === undefined ? true : o.allowed; },
 		show: () => { s.shows++; }
@@ -737,6 +741,370 @@ function runIntro(o) {
 {
 	const r = runIntro({ postId: 42, introEnabled: true, popups: true, inline: true });
 	check('the intro is not armed when the inline VANCE-Ai block is on the page', r.calls.length === 0);
+}
+
+/* ---- 9. the depth rule: half of an element on screen ----------------------- */
+
+/** An element that is read. Its top moves with the scroll, as on screen. */
+function articleAt(top, height) {
+	return { height: height === undefined ? 1000 : height, top: top, getBoundingClientRect() { return { top: this.top, height: this.height }; } };
+}
+
+{
+	const article = articleAt(301);
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'guide', priority: 30, when: 'depth', depthOf: article });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(5000);
+	check('depth: does not open while 499 of the 1000 px element is on screen', p.shows === 0);
+}
+
+{
+	const article = articleAt(300);
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'guide', priority: 30, when: 'depth', depthOf: article });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1399);
+	check('depth: a popup reached at half does not open 1399 ms after the scroll', p.shows === 0);
+	env.clock.advance(1);
+	check('depth: opens 1400 ms after the scroll that reaches exactly half of the element', p.shows === 1);
+}
+
+{
+	const article = articleAt(900);
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'guide', priority: 30, when: 'depth', depthOf: article });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('depth before ready: a scroll that has not reached half opens nothing, and the page is now ready', p.shows === 0);
+	article.top = 300;
+	env.scroll();
+	check('depth: once the page is ready, a scroll that reaches half opens the popup at once', p.shows === 1);
+}
+
+{
+	const article = articleAt(300);
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'guide', priority: 30, when: 'depth', depthOf: article });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	env.scroll();
+	env.clock.advance(60000);
+	check('depth: the popup opens once, however far the reader scrolls on', p.shows === 1);
+}
+
+{
+	const article = articleAt(300, 0);
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'guide', priority: 30, when: 'depth', depthOf: article });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(5000);
+	check('depth: an element with no height never counts as read', p.shows === 0);
+}
+
+{
+	const article = articleAt(300);
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [element('vance-quiz-modal', { classes: ['is-open'] })] });
+	const p = spy({ id: 'guide', priority: 30, when: 'depth', depthOf: article });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('depth: does not open over an open quiz modal', p.shows === 0);
+	check('depth: a popup blocked by a modal is not recorded, so it can show on a later page view', !env.store.has(KEY));
+}
+
+{
+	const article = articleAt(300);
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const first = spy({ id: 'askai', priority: 10 });
+	const p = spy({ id: 'guide', priority: 30, when: 'depth', depthOf: article });
+	env.arm(first.spec);
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('depth: a popup that reaches half after another has opened in this view waits (one per view)', first.shows === 1 && p.shows === 0);
+}
+
+{
+	const article = articleAt(300);
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'guide', priority: 30, when: 'depth', depthOf: article, allowed: false });
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('depth: a popup that may not show now is asked, and does not open', p.asked === 1 && p.shows === 0);
+	check('depth: nothing is recorded for a popup that did not open', !env.store.has(KEY));
+}
+
+/* ---- 10. the exit rule: the mouse leaves through the top of the window ------ */
+
+/** The mouse leaves the page. The defaults are a top exit onto nothing. */
+function leave(env, o) {
+	env.document.fire('mouseout', Object.assign({ relatedTarget: null, clientY: 0 }, o || {}));
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'save', priority: 40, when: 'exit' });
+	env.arm(p.spec);
+	env.clock.advance(5000);
+	leave(env);
+	check('exit: opens when the mouse leaves through the top five seconds after the page loaded', p.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'save', priority: 40, when: 'exit' });
+	env.arm(p.spec);
+	env.clock.advance(4999);
+	leave(env);
+	check('exit: a mouse that leaves before five seconds is not a reader leaving (4999 ms)', p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'save', priority: 40, when: 'exit' });
+	env.arm(p.spec);
+	env.clock.advance(5000);
+	leave(env, { relatedTarget: {} });
+	check('exit: a mouse that moves onto another element is not a reader leaving', p.shows === 0);
+	leave(env, { clientY: 1 });
+	check('exit: a mouse that leaves below the top edge (clientY 1) is not a reader leaving', p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'save', priority: 40, when: 'exit' });
+	env.arm(p.spec);
+	env.clock.advance(5000);
+	leave(env, { clientY: -20 });
+	check('exit: a mouse that leaves above the top edge (clientY below zero) counts as leaving', p.shows === 1);
+}
+
+{
+	const modal = element('vance-quiz-modal', { classes: ['is-open'] });
+	const env = makeEnv({ cfg: { restHours: 24 }, elements: [modal] });
+	const p = spy({ id: 'save', priority: 40, when: 'exit' });
+	env.arm(p.spec);
+	env.clock.advance(5000);
+	leave(env);
+	check('exit: does not open over an open quiz modal', p.shows === 0);
+	check('exit: the modal blocked it, so nothing is recorded', !env.store.has(KEY));
+	modal.classList.remove('is-open');
+	env.scroll();
+	env.clock.advance(60000);
+	check('exit: a blocked exit does not open later on a scroll', p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, banner: true });
+	const p = spy({ id: 'save', priority: 40, when: 'exit' });
+	env.arm(p.spec);
+	env.clock.advance(5000);
+	leave(env);
+	check('exit: does not open while the cookie banner is showing', p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const first = spy({ id: 'askai', priority: 10 });
+	const p = spy({ id: 'save', priority: 40, when: 'exit' });
+	env.arm(first.spec);
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	env.clock.advance(4000);
+	leave(env);
+	check('exit: a scroll popup that opened first in this view means the exit does not open', first.shows === 1 && p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'save', priority: 40, when: 'exit', allowed: false });
+	env.arm(p.spec);
+	env.clock.advance(5000);
+	leave(env);
+	check('exit: a popup that may not show now is asked, and does not open', p.asked === 1 && p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
+	const p = spy({ id: 'save', priority: 40, when: 'exit' });
+	env.arm(p.spec);
+	env.clock.advance(5000);
+	leave(env);
+	check('exit: waits inside the rest time after another popup', p.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 0 }, stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
+	const p = spy({ id: 'save', priority: 40, when: 'exit' });
+	env.arm(p.spec);
+	env.clock.advance(5000);
+	leave(env);
+	check('exit: with no rest time it opens inside another popup\'s showing (control)', p.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'save', priority: 40, when: 'exit' });
+	env.arm(p.spec);
+	env.clock.advance(5000);
+	leave(env);
+	leave(env);
+	env.clock.advance(60000);
+	check('exit: opens once in a page view, even if the mouse leaves again', p.shows === 1);
+	check('exit: records its own id when it opens', JSON.parse(env.store.get(KEY)).id === 'save');
+}
+
+/* ---- 11. the turn rule: the popup that showed last gives way ---------------- */
+
+{
+	const env = makeEnv({ cfg: { restHours: 0 }, stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
+	const a = spy({ id: 'askai', priority: 10 });
+	const b = spy({ id: 'member', priority: 20 });
+	env.arm(a.spec);
+	env.arm(b.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('turn: the popup that showed last gives way when another may open (the other one opens)', b.shows === 1 && a.shows === 0);
+	check('turn: the record names the popup that took the turn', JSON.parse(env.store.get(KEY)).id === 'member');
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 0 }, stored: JSON.stringify({ id: 'member', at: NOW - HOUR }) });
+	const a = spy({ id: 'askai', priority: 10 });
+	const b = spy({ id: 'guide', priority: 20 });
+	env.arm(a.spec);
+	env.arm(b.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('turn: a popup that did not show last is not asked to give way', a.shows === 1 && b.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
+	const a = spy({ id: 'askai', priority: 10 });
+	const b = spy({ id: 'member', priority: 20 });
+	env.arm(a.spec);
+	env.arm(b.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('turn: no turn when the other popup is resting (rest 24 h, shown an hour ago): the last popup opens', a.shows === 1 && b.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 0 }, stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
+	const a = spy({ id: 'askai', priority: 10 });
+	const b = spy({ id: 'member', priority: 20, allowed: false });
+	env.arm(a.spec);
+	env.arm(b.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('turn: no turn when the other popup is not allowed (its own frequency): the last popup opens', a.shows === 1 && b.shows === 0);
+	check('turn: the other popup was asked and did not open', b.asked === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 0 }, stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
+	const a = spy({ id: 'askai', priority: 10, ignoreRest: true });
+	const b = spy({ id: 'member', priority: 20 });
+	env.arm(a.spec);
+	env.arm(b.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('turn: a popup that ignores the rest time never gives way (it opens, the other does not)', a.shows === 1 && b.shows === 0);
+}
+
+{
+	const first = makeEnv({ cfg: { restHours: 0 } });
+	const a1 = spy({ id: 'askai', priority: 10 });
+	const b1 = spy({ id: 'member', priority: 20 });
+	first.arm(a1.spec);
+	first.arm(b1.spec);
+	first.scroll();
+	first.clock.advance(1400);
+	const second = makeEnv({ cfg: { restHours: 0 }, stored: first.store.get(KEY) });
+	const a2 = spy({ id: 'askai', priority: 10 });
+	const b2 = spy({ id: 'member', priority: 20 });
+	second.arm(a2.spec);
+	second.arm(b2.spec);
+	second.scroll();
+	second.clock.advance(1400);
+	const third = makeEnv({ cfg: { restHours: 0 }, stored: second.store.get(KEY) });
+	const a3 = spy({ id: 'askai', priority: 10 });
+	const b3 = spy({ id: 'member', priority: 20 });
+	third.arm(a3.spec);
+	third.arm(b3.spec);
+	third.scroll();
+	third.clock.advance(1400);
+	check('turn: over three page views the two popups take turns (first, second, third)', a1.shows === 1 && b2.shows === 1 && a3.shows === 1 && b1.shows === 0 && a2.shows === 0 && b3.shows === 0);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
+	const a = spy({ id: 'askai', priority: 10 });
+	env.arm(a.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('one popup: the popup that showed last still opens when it is the only one (nothing changed)', a.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 0 }, stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
+	const a = spy({ id: 'askai', priority: 10 });
+	env.arm(a.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('one popup: with no rest time it still opens after its own last showing (nothing changed)', a.shows === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 }, stored: JSON.stringify({ id: 'askai', at: NOW - HOUR }) });
+	const a = spy({ id: 'askai', priority: 10, allowed: false });
+	env.arm(a.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('one popup: when its own frequency says no, it does not open and is asked once (nothing changed)', a.shows === 0 && a.asked === 1);
+}
+
+/** The last popup against a rival that waits for the reader, shown this long ago. */
+function turnAgainstWaiting(ago, rival) {
+	const env = makeEnv({ cfg: { restHours: 0 }, stored: JSON.stringify({ id: 'askai', at: NOW - ago }) });
+	const a = spy({ id: 'askai', priority: 10 });
+	const b = spy(rival);
+	env.arm(a.spec);
+	env.arm(b.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	return { a: a.shows, b: b.shows };
+}
+
+{
+	// On purpose: the rival gets the page view even when it still waits for the
+	// reader. The limit of one week stops this from going on for ever.
+	const WEEK = 7 * 24 * HOUR;
+	const exit = { id: 'save', priority: 20, when: 'exit' };
+	const depth = { id: 'guide', priority: 20, when: 'depth', depthOf: articleAt(900) };
+	check('turn: the last popup gives way to an exit popup that still waits', turnAgainstWaiting(HOUR, exit).a === 0);
+	check('turn: the last popup gives way to a depth popup that still waits', turnAgainstWaiting(HOUR, depth).a === 0);
+	check('turn: it still gives way just before a week (the delay of 1400 ms counts)', turnAgainstWaiting(WEEK - 1401, exit).a === 0);
+	check('turn: after a week it gives way no longer, so it cannot stay away for ever', turnAgainstWaiting(WEEK - 1400, exit).a === 1);
+}
+
+{
+	const env = makeEnv({ cfg: { restHours: 24 } });
+	const p = spy({ id: 'guide', priority: 10 });
+	p.spec.preview = true;
+	env.arm(p.spec);
+	env.scroll();
+	env.clock.advance(1400);
+	check('preview: it opens and stores no showing', p.shows === 1 && !env.store.has(KEY));
 }
 
 /* ---- result ----------------------------------------------------------------- */

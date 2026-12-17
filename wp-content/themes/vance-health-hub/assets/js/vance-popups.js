@@ -8,6 +8,7 @@
  *   ignoreRest  true to skip the rest time (the welcome after sign-up)
  *   show        function that opens it
  *   who         optional: the member it is for, stored with the showing
+ *   preview     true in the Customizer preview: the showing is not stored
  *   when        what makes it ready to open:
  *                 'scroll' (default)  the first scroll
  *                 'depth'             half of depthOf is above the bottom of the screen
@@ -20,7 +21,8 @@
  *
  * Popups take turns. The popup that showed last gives way when another one on
  * this page may open. Without this, a popup with a low priority number and a
- * short frequency opens every time, and the others never do.
+ * short frequency opens every time, and the others never do. It gives way for
+ * a week at most: the other one may wait for something that never happens.
  */
 (function () {
 	'use strict';
@@ -33,6 +35,7 @@
 	var DELAY = 1400;
 	// A mouse that comes in from the address bar is not a reader who leaves.
 	var EXIT_AFTER = 5000;
+	var GIVES_WAY_HOURS = 7 * 24;
 	var cfg = window.vancePopupsCfg || {};
 	var restHours = parseInt(cfg.restHours, 10);
 	if (isNaN(restHours)) {
@@ -115,7 +118,7 @@
 	/** It showed last, and another popup on this page may open: let that one. */
 	function givesWay(popup) {
 		var rec = readLast();
-		return !popup.ignoreRest && !!rec && rec.id === popup.id && armed.some(function (other) {
+		return !popup.ignoreRest && !!rec && rec.id === popup.id && withinHours(rec, GIVES_WAY_HOURS) && armed.some(function (other) {
 			return other !== popup && mayOpen(other);
 		});
 	}
@@ -137,7 +140,9 @@
 				continue;
 			}
 			opened = true;
-			writeLast(popup.id, popup.who);
+			if (!popup.preview) {
+				writeLast(popup.id, popup.who);
+			}
 			popup.show();
 			return;
 		}
@@ -268,6 +273,7 @@
 			who: who,
 			priority: 10,
 			ignoreRest: '1' === el.getAttribute('data-welcome'),
+			preview: !el.getAttribute('data-record'),
 			// The server already applied the frequency. This only covers a
 			// failed record request: the same member does not see it twice in one
 			// day in one browser. Another member on this browser still can.

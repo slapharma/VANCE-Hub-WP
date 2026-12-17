@@ -141,6 +141,7 @@
 			when: 'depth',
 			depthOf: article,
 			ignoreRest: isPreview(el),
+			preview: isPreview(el),
 			allowed: function () {
 				var rec = read(KEY);
 				// A reader who has this guide is not asked again.
@@ -205,6 +206,7 @@
 			priority: 40,
 			when: 'exit',
 			ignoreRest: isPreview(el),
+			preview: isPreview(el),
 			allowed: function () {
 				return !window.VancePopups.isTyping() && (isPreview(el) || isDue(el, read(KEY)));
 			},
