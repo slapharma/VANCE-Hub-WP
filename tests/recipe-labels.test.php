@@ -76,6 +76,11 @@ function current_user_can( $cap ) { return $GLOBALS['CAN_MANAGE']; }
 function get_the_date( $fmt, $post_id ) { return isset( $GLOBALS['POST_DATES'][ $post_id ] ) ? $GLOBALS['POST_DATES'][ $post_id ] : ''; }
 function get_post_time( $fmt, $gmt = false, $post_id = 0 ) { return isset( $GLOBALS['POST_TIMES'][ $post_id ] ) ? $GLOBALS['POST_TIMES'][ $post_id ] : 0; }
 
+// The only filter this file reads is vance_recipe_new_days; NEW_DAYS stands in for a site that sets it.
+function apply_filters( $tag, $value ) {
+	return ( 'vance_recipe_new_days' === $tag && isset( $GLOBALS['NEW_DAYS'] ) ) ? $GLOBALS['NEW_DAYS'] : $value;
+}
+
 require_once $THEME . '/inc/recipe-frontend.php';
 
 /* ---- the runner --------------------------------------------------------- */
@@ -236,6 +241,33 @@ $rows2 = vance_recipe_planner_data();
 check( '3g  dateUploaded/dateTimestamp ARE present for an administrator',
 	$rows2[0]['dateUploaded'] === '18 Sep 2026' && $rows2[0]['dateTimestamp'] === 1758153600 );
 set_can_manage( false );
+
+/* ---- the "New" chip: vance_recipe_is_new() and the isNew flag ----------- */
+$NOW = 1800000000;
+$DAY = 86400;
+check( '3h  published 1 day ago is new',
+	vance_recipe_is_new( $NOW - 1 * $DAY, $NOW ) === true );
+check( '3i  published 29 days ago is new, exactly 30 days ago is not (the window is 30 days)',
+	vance_recipe_is_new( $NOW - 29 * $DAY, $NOW ) === true && vance_recipe_is_new( $NOW - 30 * $DAY, $NOW ) === false );
+check( '3j  published 31 days ago is not new',
+	vance_recipe_is_new( $NOW - 31 * $DAY, $NOW ) === false );
+check( '3k  a time of 0 and a time in the future (scheduled) are never new',
+	vance_recipe_is_new( 0, $NOW ) === false && vance_recipe_is_new( $NOW + 100, $NOW ) === false );
+$GLOBALS['NEW_DAYS'] = 0;
+check( '3l  the filter set to 0 turns the chip off even for a recipe published a second ago',
+	vance_recipe_is_new( $NOW - 1, $NOW ) === false );
+$GLOBALS['NEW_DAYS'] = 7;
+check( '3m  the filter changes the window: 6 days new, 8 days not',
+	vance_recipe_is_new( $NOW - 6 * $DAY, $NOW ) === true && vance_recipe_is_new( $NOW - 8 * $DAY, $NOW ) === false );
+unset( $GLOBALS['NEW_DAYS'] );
+
+$GLOBALS['POST_TIMES'][201] = time() - 3600;     // published an hour ago
+$GLOBALS['POST_TIMES'][202] = 1758153600;        // published in 2025
+$rows3 = vance_recipe_planner_data();
+check( '3n  planner rows carry isNew for a non-admin: the fresh recipe true, the old one false',
+	$rows3[0]['isNew'] === true && $rows3[1]['isNew'] === false );
+check( '3o  isNew is a bool and reveals no date to a non-admin',
+	is_bool( $rows3[0]['isNew'] ) && ! array_key_exists( 'dateUploaded', $rows3[0] ) && ! array_key_exists( 'dateTimestamp', $rows3[0] ) );
 
 
 /* ===================================================================== */
