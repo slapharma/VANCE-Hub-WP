@@ -338,14 +338,15 @@ add_action( 'wp_ajax_vance_member_popup_seen', 'vance_member_popup_seen' );
  * The "Popups" section. Its panel and order are set in
  * inc/customizer-structure.php. In the section: the shared rest time (5), the
  * member popup (10), then the visitor popup (30), whose controls are
- * registered with the rest of VANCE-Ai in functions.php.
+ * registered with the rest of VANCE-Ai in functions.php, then the guide popup
+ * (40) and the save popup (50) from inc/visitor-popups.php.
  *
  * @param WP_Customize_Manager $wp_customize Manager.
  */
 function vance_popups_customize_register( $wp_customize ) {
 	$wp_customize->add_section( 'vance_popups_settings', array(
 		'title'       => __( 'Popups', 'vance-health-hub' ),
-		'description' => __( 'Signed-in members see the member popup. Visitors who are not signed in see the visitor popup, which introduces VANCE-Ai. Only one popup opens in a page view.', 'vance-health-hub' ),
+		'description' => __( 'Signed-in members see the member popup. Visitors who are not signed in see the visitor popup, which introduces VANCE-Ai. Visitors can also see the free guide popup and the save for later popup, on articles. Only one popup opens in a page view. When more than one can open, they take turns.', 'vance-health-hub' ),
 		'panel'       => 'vance_advanced_panel',
 	) );
 

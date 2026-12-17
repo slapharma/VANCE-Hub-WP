@@ -8,10 +8,19 @@
  *   ignoreRest  true to skip the rest time (the welcome after sign-up)
  *   show        function that opens it
  *   who         optional: the member it is for, stored with the showing
+ *   when        what makes it ready to open:
+ *                 'scroll' (default)  the first scroll
+ *                 'depth'             half of depthOf is above the bottom of the screen
+ *                 'exit'              the mouse leaves through the top of the window
+ *   depthOf     for 'depth': the element that is read
  *
- * After the first scroll, the cookie choice and a short delay, ONE of them
- * opens. After that, no other popup opens in this page view, and a different
- * popup waits for the rest time (Customizer, "Popups").
+ * After the first scroll, the cookie choice and a short delay, ONE popup that
+ * is ready opens. After that, no other popup opens in this page view, and a
+ * different popup waits for the rest time (Customizer, "Popups").
+ *
+ * Popups take turns. The popup that showed last gives way when another one on
+ * this page may open. Without this, a popup with a low priority number and a
+ * short frequency opens every time, and the others never do.
  */
 (function () {
 	'use strict';
@@ -22,6 +31,8 @@
 
 	var LAST_KEY = 'vancePopupLast';
 	var DELAY = 1400;
+	// A mouse that comes in from the address bar is not a reader who leaves.
+	var EXIT_AFTER = 5000;
 	var cfg = window.vancePopupsCfg || {};
 	var restHours = parseInt(cfg.restHours, 10);
 	if (isNaN(restHours)) {
@@ -31,6 +42,9 @@
 	var armed = [];
 	var watching = false;
 	var opened = false;
+	// True after the first scroll, the cookie choice and the delay.
+	var ready = false;
+	var loadedAt = Date.now();
 
 	function readLast() {
 		try {
@@ -93,6 +107,19 @@
 		return !cookieBanner || !cookieBanner.classList.contains('cmplz-show');
 	}
 
+	/** May this popup show now: its own frequency, then the rest time. */
+	function mayOpen(popup) {
+		return popup.allowed() && (popup.ignoreRest || !isResting(popup.id));
+	}
+
+	/** It showed last, and another popup on this page may open: let that one. */
+	function givesWay(popup) {
+		var rec = readLast();
+		return !popup.ignoreRest && !!rec && rec.id === popup.id && armed.some(function (other) {
+			return other !== popup && mayOpen(other);
+		});
+	}
+
 	function openOne() {
 		if (opened) {
 			return;
@@ -106,7 +133,7 @@
 		armed.sort(function (a, b) { return a.priority - b.priority; });
 		for (var i = 0; i < armed.length; i++) {
 			var popup = armed[i];
-			if (!popup.allowed() || (!popup.ignoreRest && isResting(popup.id))) {
+			if (!popup.fired || !mayOpen(popup) || givesWay(popup)) {
 				continue;
 			}
 			opened = true;
@@ -116,31 +143,80 @@
 		}
 	}
 
+	function settled() {
+		ready = true;
+		openOne();
+	}
+
+	/** Open a 'depth' popup when half of its element has been on screen. */
+	function watchDepth(popup) {
+		function onDepth() {
+			var box = popup.depthOf.getBoundingClientRect();
+			if (!box.height || window.innerHeight - box.top < box.height / 2) {
+				return;
+			}
+			window.removeEventListener('scroll', onDepth);
+			popup.fired = true;
+			if (ready) {
+				openOne();
+			}
+		}
+		window.addEventListener('scroll', onDepth, { passive: true });
+	}
+
+	/** Open an 'exit' popup when the mouse leaves through the top. */
+	function watchExit(popup) {
+		document.addEventListener('mouseout', function (event) {
+			if (event.relatedTarget || event.clientY > 0 || Date.now() - loadedAt < EXIT_AFTER) {
+				return;
+			}
+			popup.fired = true;
+			openOne();
+			// The moment has passed. It must not open later, on a scroll.
+			popup.fired = false;
+		});
+	}
+
 	function onScroll() {
 		window.removeEventListener('scroll', onScroll);
 		// A popup that registers after this scroll waits for the next one.
 		watching = false;
 		if (consentIsResolved()) {
-			window.setTimeout(openOne, DELAY);
+			window.setTimeout(settled, DELAY);
 			return;
 		}
 		var consentPoll = window.setInterval(function () {
 			if (consentIsResolved()) {
 				window.clearInterval(consentPoll);
-				window.setTimeout(openOne, DELAY);
+				window.setTimeout(settled, DELAY);
 			}
 		}, 300);
 	}
 
 	function arm(popup) {
 		armed.push(popup);
+		if ('exit' === popup.when) {
+			watchExit(popup);
+			return;
+		}
+		if ('depth' === popup.when) {
+			watchDepth(popup);
+		} else {
+			popup.fired = true;
+		}
 		if (!watching) {
 			watching = true;
 			window.addEventListener('scroll', onScroll, { passive: true });
 		}
 	}
 
-	window.VancePopups = { arm: arm };
+	/** True while the reader types: a popup that takes the focus must wait. */
+	function isTyping() {
+		var at = document.activeElement;
+		return !!at && (/^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(at.tagName) || at.isContentEditable);
+	}
+
+	window.VancePopups = { arm: arm, isTyping: isTyping };
 
 	// =====================================================================
 	// Member popup (markup: inc/hub-popups.php)
@@ -154,12 +230,6 @@
 
 		function close() {
 			el.close();
-		}
-
-		/** The popup takes the focus, so it must not open while someone types. */
-		function isTyping() {
-			var at = document.activeElement;
-			return !!at && (/^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(at.tagName) || at.isContentEditable);
 		}
 
 		function record() {

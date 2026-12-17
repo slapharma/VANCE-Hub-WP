@@ -250,6 +250,17 @@ while ( have_posts() ) :
             });
         });
 
+        // A visitor chose "save this for later" in the popup (inc/visitor-popups.php)
+        // and came back signed in. Save the article they asked for, once.
+        (function(){
+            var want = null;
+            try { want = JSON.parse(window.sessionStorage.getItem('vanceSaveAfterJoin')); } catch (e) {}
+            var btn = $('.vance-save-btn').first();
+            if (!want || !btn.length || btn.attr('data-logged-in') !== '1' || String(want.id) !== btn.attr('data-post-id')) { return; }
+            try { window.sessionStorage.removeItem('vanceSaveAfterJoin'); } catch (e) {}
+            if (!btn.hasClass('is-saved') && Date.now() - Number(want.at) < 60 * 60 * 1000) { btn.trigger('click'); }
+        })();
+
         // Reveal the slim sticky Save bar once the header bar scrolls out of view.
         var header = document.querySelector('.va-article-header');
         var sticky = document.querySelector('.va-sticky-save');
