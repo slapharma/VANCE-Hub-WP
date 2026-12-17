@@ -252,6 +252,9 @@ $vance_sort_date = $vance_is_admin && isset( $_GET['sort'] ) && 'date' === $_GET
 				?>
 				<div class="vance-rh-card" data-recipe-category="<?php echo esc_attr( $r['category'] ); ?>" data-recipe-tags="<?php echo esc_attr( implode( ',', $r['tags'] ) ); ?>" data-recipe-name="<?php echo esc_attr( strtolower( $r['name'] ) ); ?>"<?php echo isset( $r['dateTimestamp'] ) ? ' data-recipe-date="' . esc_attr( $r['dateTimestamp'] ) . '"' : ''; ?><?php echo $vance_card_hidden ? ' style="display:none;"' : ''; ?>>
 					<button type="button" class="vance-rh-card-add" data-quick-add="<?php echo esc_attr( $r['slug'] ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Add %s to plan', 'vance-health-hub' ), $r['name'] ) ); ?>">+</button>
+					<?php if ( ! empty( $r['isNew'] ) ) : ?>
+						<span class="vance-rh-card-new"><?php esc_html_e( 'New', 'vance-health-hub' ); ?></span>
+					<?php endif; ?>
 					<a href="<?php echo esc_url( $r['url'] ); ?>">
 						<div class="vance-rh-card-img" style="background-image:url('<?php echo esc_url( $r['image'] ); ?>');"></div>
 						<div class="vance-rh-card-body">

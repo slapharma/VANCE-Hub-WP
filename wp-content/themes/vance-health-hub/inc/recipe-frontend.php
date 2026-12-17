@@ -71,6 +71,36 @@ function vance_recipe_labels_for( $post_id ) {
 }
 
 /**
+ * How many days a recipe keeps its "New" chip after it is published.
+ * Filter `vance_recipe_new_days`; 0 turns the chip off for every recipe.
+ *
+ * @return int
+ */
+function vance_recipe_new_days() {
+	$days = (int) apply_filters( 'vance_recipe_new_days', 30 );
+	return $days > 0 ? $days : 0;
+}
+
+/**
+ * Whether a recipe published at $published_ts (Unix time, UTC) is still new.
+ * A time of 0 or a time in the future (a scheduled recipe) is never new.
+ * Nothing is stored: the chip goes away by itself when the window ends.
+ *
+ * @param int      $published_ts Publish time, Unix seconds.
+ * @param int|null $now          Current time. Only tests pass this.
+ * @return bool
+ */
+function vance_recipe_is_new( $published_ts, $now = null ) {
+	$days         = vance_recipe_new_days();
+	$published_ts = (int) $published_ts;
+	$now          = null === $now ? time() : (int) $now;
+	if ( $days < 1 || $published_ts < 1 || $published_ts > $now ) {
+		return false;
+	}
+	return ( $now - $published_ts ) < $days * 86400;
+}
+
+/**
  * Flat recipe list for the hub's card grid and the planner's picker —
  * everything both need, in one shape, so the server-rendered grid and the
  * client-side picker/search are describing the same data.
@@ -82,7 +112,11 @@ function vance_recipe_labels_for( $post_id ) {
  * never has the upload date in its markup or its localized JS config to
  * find, rather than having it present and merely hidden by CSS.
  *
- * @return array<int, array{slug:string, name:string, category:string, tags:string[], chips:string[], image:string, url:string, calories:int, minutes:int, servings:int, dateUploaded?:string, dateTimestamp?:int}>
+ * `isNew` is for everyone: true while the recipe is younger than
+ * vance_recipe_new_days(). It carries no date, only the yes or no the card's
+ * "New" chip needs.
+ *
+ * @return array<int, array{slug:string, name:string, category:string, tags:string[], chips:string[], image:string, url:string, calories:int, minutes:int, servings:int, isNew:bool, dateUploaded?:string, dateTimestamp?:int}>
  */
 function vance_recipe_planner_data() {
 	$data      = vance_recipe_data();
@@ -106,6 +140,7 @@ function vance_recipe_planner_data() {
 			'calories' => isset( $facts['nutrition']['calories'] ) ? (int) $facts['nutrition']['calories'] : 0,
 			'minutes'  => isset( $facts['prep'] ) ? ( (int) $facts['prep'] + (int) $facts['cook'] ) : 0,
 			'servings' => isset( $facts['servings'] ) ? (int) $facts['servings'] : 0,
+			'isNew'    => vance_recipe_is_new( (int) get_post_time( 'U', true, $meta['id'] ) ),
 		);
 		if ( $show_date ) {
 			$row['dateUploaded']  = get_the_date( 'j M Y', $meta['id'] );
