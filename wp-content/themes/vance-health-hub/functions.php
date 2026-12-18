@@ -1005,36 +1005,6 @@ function vance_discovery_facets() {
 }
 
 /**
- * Turn a customizer colour into an rgba() string at the given alpha.
- *
- * Customizer colour controls only store opaque hex, so translucent surfaces
- * (the frosted modal, for instance) cannot be expressed as a setting. Deriving
- * the alpha here keeps the admin's chosen colour in charge of the tint instead
- * of hardcoding a second palette that would silently ignore it. Values that are
- * already rgba()/named are passed through untouched.
- */
-function vance_rgba( $color, $alpha ) {
-    $color = trim( (string) $color );
-    if ( '' === $color || '#' !== $color[0] ) {
-        return $color;
-    }
-    $hex = ltrim( $color, '#' );
-    if ( 3 === strlen( $hex ) ) {
-        $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
-    }
-    if ( 6 !== strlen( $hex ) || ! ctype_xdigit( $hex ) ) {
-        return $color;
-    }
-    return sprintf(
-        'rgba(%d, %d, %d, %s)',
-        hexdec( substr( $hex, 0, 2 ) ),
-        hexdec( substr( $hex, 2, 2 ) ),
-        hexdec( substr( $hex, 4, 2 ) ),
-        rtrim( rtrim( number_format( (float) $alpha, 2, '.', '' ), '0' ), '.' )
-    );
-}
-
-/**
  * Styles for the facet chips, emitted once alongside the markup.
  *
  * These live with the renderer on purpose. They used to sit in the modal's
@@ -2349,52 +2319,6 @@ function vance_render_content_hub_dashboard() {
                 <div>
                     <h1 style="font-size: 32px; font-weight: 800; color: #0A1929; margin: 0 0 10px 0; font-family: 'Outfit', sans-serif;">CONTENT HUB STATION</h1>
                     <p style="font-size: 16px; color: #64748b; margin: 0;">Manage your healthcare content and clinical resources.</p>
-                </div>
-            </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px;">
-            <?php foreach ($cpts as $slug => $data) : ?>
-            <div style="background: white; border-radius: var(--radius-surface, 14px); border: 1px solid #e2e8f0; padding: 30px; display: flex; flex-direction: column; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform='translateY(0)'">
-                <div style="display: flex; align-items: flex-start; gap: 15px; margin-bottom: 20px;">
-                    <div style="width: 48px; height: 48px; background: #f1f5f9; border-radius: var(--radius-control, 6px); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                        <img src="<?php echo vance_get_category_icon_url($data['name']); ?>" style="width: 28px; height: 28px; object-fit: contain; filter: none !important;">
-                    </div>
-                    <div>
-                        <h2 style="font-size: 16px; font-weight: 700; color: #0A1929; margin: 0; text-transform: uppercase;"><?php echo esc_html($data['name']); ?></h2>
-                        <p style="color: #64748b; font-size: 13px; margin: 5px 0 0 0; line-height: 1.5;"><?php echo esc_html($data['desc']); ?></p>
-                    </div>
-                </div>
-                
-                <div style="margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                    <a href="<?php echo admin_url('edit.php?post_type=' . $slug); ?>" class="button" style="text-align: center; border-radius: var(--radius-control, 6px);">View All</a>
-                    <a href="<?php echo admin_url('post-new.php?post_type=' . $slug); ?>" class="button button-primary" style="text-align: center; background: #0A1929; border-color: #0A1929; border-radius: var(--radius-control, 6px);">+ Add New</a>
-                </div>
-            </div>
-            <?php endforeach; ?>
-        </div>
-    </div>
-    <?php
-}
-
-/**
- * Render Media Hub Management Dashboard
- */
-function vance_render_media_hub_dashboard() {
-    $cpts = array(
-        'podcast' => array('name' => 'Podcasts', 'icon' => 'dashicons-microphone', 'desc' => 'Audio content and professional discussions.'),
-        'webinar' => array('name' => 'Webinars & Videos', 'icon' => 'dashicons-video-alt3', 'desc' => 'Educational webinars and video presentations.'),
-        'course' => array('name' => 'Courses', 'icon' => 'dashicons-welcome-learn-more', 'desc' => 'Structured learning and professional development.'),
-        'infographic' => array('name' => 'Infographics', 'icon' => 'dashicons-format-image', 'desc' => 'Visual clinical data and educational graphics.'),
-        'event' => array('name' => 'Events', 'icon' => 'dashicons-calendar-alt', 'desc' => 'Manage upcoming and past events, conferences, and workshops.'),
-    );
-    ?>
-    <div class="wrap" style="max-width: 1200px; margin: 30px auto;">
-        <div style="background: white; border-radius: var(--radius-surface, 14px); padding: 40px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; margin-bottom: 30px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                    <h1 style="font-size: 32px; font-weight: 800; color: #0A1929; margin: 0 0 10px 0; font-family: 'Outfit', sans-serif;">MEDIA HUB STATION</h1>
-                    <p style="font-size: 16px; color: #64748b; margin: 0;">Manage your multimedia content and educational resources.</p>
                 </div>
             </div>
         </div>
@@ -8156,48 +8080,6 @@ function vance_grouped_archive_no_pagination( $query ) {
 add_action( 'pre_get_posts', 'vance_grouped_archive_no_pagination' );
 
 /**
- * Get category choices for Customizer (all categories)
- */
-function vance_get_category_choices() {
-    $categories = get_categories( array( 'hide_empty' => false ) );
-    $choices = array( '0' => 'All Categories' );
-    foreach ( $categories as $cat ) {
-        $choices[$cat->term_id] = $cat->name;
-    }
-    return $choices;
-}
-
-/**
- * Get category choices scoped to Content Hub Station CPT categories.
- * These categories are auto-assigned when content is created via the CPTs
- * registered in vance_register_cpts() (news, research, oped, etc.).
- */
-function vance_get_cpt_category_choices() {
-    // Map of CPT slugs => auto-assigned category names (mirrors vance_auto_assign_category)
-    $cpt_category_names = array(
-        'Healthcare News',
-        'Clinical Reviews',
-        'Editorials',
-        'Tools & Resources',
-        'Media Library',
-        'Webinars',
-        'Education Courses',
-        'Infographic Gallery',
-    );
-
-    $choices = array( '0' => 'All Content Types' );
-
-    foreach ( $cpt_category_names as $name ) {
-        $term = get_term_by( 'name', $name, 'category' );
-        if ( $term && ! is_wp_error( $term ) ) {
-            $choices[ $term->term_id ] = $term->name;
-        }
-    }
-
-    return $choices;
-}
-
-/**
  * Social Media Meta Box
  */
 function vance_add_social_share_meta_box() {
@@ -8425,18 +8307,6 @@ function vance_default_user_role_on_register( $user_id ) {
     update_user_meta( $user_id, '_sla_dashboard_role', 'member' );
 }
 add_action( 'user_register', 'vance_default_user_role_on_register' );
-
-/**
- * Rename 'Subscriber' role to 'Patient'
- */
-function vance_rename_subscriber_role() {
-    $role = get_role( 'subscriber' );
-    if ( $role ) {
-        // Just checking if we can safely rename it without global object mutation
-        // but actually, maybe it's better to NOT do this if it's causing plugin issues.
-    }
-}
-// add_action( 'init', 'vance_rename_subscriber_role' );
 
 /**
  * Redirect default WP registration to custom registration page

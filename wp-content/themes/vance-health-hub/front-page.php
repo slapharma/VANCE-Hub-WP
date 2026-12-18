@@ -978,17 +978,6 @@ body {
         </style>
 
         <script>
-        function switchDiscoveryTab(tab) {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            if (tab === 'explore') {
-                document.querySelectorAll('.tab-btn')[0].classList.add('active');
-                document.getElementById('tab-explore').classList.add('active');
-            } else {
-                document.querySelectorAll('.tab-btn')[1].classList.add('active');
-                document.getElementById('tab-ask').classList.add('active');
-            }
-        }
         document.addEventListener('DOMContentLoaded', function() {
             // Global Quiz Interceptor
             document.addEventListener('click', function(e) {
