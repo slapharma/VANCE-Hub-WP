@@ -124,7 +124,6 @@ function vance_customizer_structure_sections() {
 			'vance_pathway_content_settings'   => 'Prime block 1',
 			'vance_prime_block_home2_settings' => 'Prime block 2',
 			'vance_promo_block'                => 'Promo block',
-			'vance_join_community'             => 'Join block',
 			'vance_kb_mini_hero'               => 'Knowledgebase band',
 			'vance_kb_content'                 => 'Knowledgebase content blocks',
 			'vance_tool_widgets_row'           => 'Tool widgets row',

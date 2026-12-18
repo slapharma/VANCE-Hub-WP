@@ -7487,16 +7487,9 @@ function vance_customize_register( $wp_customize ) {
         )
     );
 
-    // 8. Join Block Settings
-    $wp_customize->add_section( 'vance_join_community', array(
-        'title'    => __( 'Join Block', 'vance-health-hub' ),
-        'priority' => 31.6,
-        'panel'    => 'vance_homepage_panel',
-    ) );
-
-    // vance_premium_section_bg is registered once, in customizer-pages.php
-    // ("Premium band: colours"). A copy here was replaced by that later
-    // registration (priority 20), so it never showed in this section.
+    // There is no classic "Join block" section any more: its settings were
+    // unused and are gone. vance_premium_section_bg is registered once, in
+    // customizer-pages.php ("Premium band: colours").
 
     // 6. Dynamic Knowledgebase Sections
     //
