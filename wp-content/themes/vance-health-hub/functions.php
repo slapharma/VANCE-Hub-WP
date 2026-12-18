@@ -7494,14 +7494,9 @@ function vance_customize_register( $wp_customize ) {
         'panel'    => 'vance_homepage_panel',
     ) );
 
-    $wp_customize->add_setting( 'vance_premium_section_bg', array(
-        'default'           => '#0f172a',
-        'sanitize_callback' => 'sanitize_hex_color',
-    ) );
-    $wp_customize->add_control( new WP_Customize_Color_Control( $wp_customize, 'vance_premium_section_bg', array(
-        'label'   => __( 'Premium Subscribe Section Background Color', 'vance-health-hub' ),
-        'section' => 'vance_join_community',
-    ) ) );
+    // vance_premium_section_bg is registered once, in customizer-pages.php
+    // ("Premium band: colours"). A copy here was replaced by that later
+    // registration (priority 20), so it never showed in this section.
 
     // 6. Dynamic Knowledgebase Sections
     //
@@ -7636,7 +7631,7 @@ function vance_customize_register( $wp_customize ) {
         // Posts fetched for the poster grid = columns x rows.
         $wp_customize->add_setting( "vance_kb_posters_cols_{$cat->term_id}", array(
             'default'           => '3',
-            'sanitize_callback' => 'vance_sanitize_kb_posters_cols',
+            'sanitize_callback' => 'vance_sanitize_grid_cols',
         ) );
         $wp_customize->add_control( "vance_kb_posters_cols_{$cat->term_id}", array(
             'label'       => __( 'Posters per row', 'vance-health-hub' ),
@@ -7913,12 +7908,10 @@ function vance_get_subcat_posters_cols( $term_id ) {
  * Homepage Knowledge Base "Posters" layout sub-options. Unlike the sub-category
  * posters (3 or 4 cols, with a separate rows cap), the homepage KB grid fetches
  * exactly columns x rows posts, so columns allow 3/4/5 and rows allow 1/2/3.
+ * Columns use vance_sanitize_grid_cols(), which accepts the same 3/4/5 set.
  */
-function vance_sanitize_kb_posters_cols( $v ) {
-    return in_array( $v, array( '3', '4', '5' ), true ) ? $v : '3';
-}
 function vance_get_kb_posters_cols( $term_id ) {
-    return (int) vance_sanitize_kb_posters_cols( (string) vance_get_theme_mod( "vance_kb_posters_cols_{$term_id}", '3' ) );
+    return (int) vance_sanitize_grid_cols( (string) vance_get_theme_mod( "vance_kb_posters_cols_{$term_id}", '3' ) );
 }
 function vance_sanitize_kb_posters_rows( $v ) {
     return in_array( $v, array( '1', '2', '3' ), true ) ? $v : '2';
