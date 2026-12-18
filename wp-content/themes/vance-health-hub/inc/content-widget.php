@@ -62,20 +62,6 @@ function vance_cw_icon_choices() {
 }
 
 /**
- * Resolve the instance number from a section ID like "content-widget-3".
- * Returns false if the ID isn't a content-widget instance.
- */
-function vance_content_widget_instance_from_id( $section_id ) {
-	if ( preg_match( '/^content-widget-(\d+)$/', $section_id, $m ) ) {
-		$n = (int) $m[1];
-		if ( $n >= 1 && $n <= VANCE_CONTENT_WIDGET_INSTANCES ) {
-			return $n;
-		}
-	}
-	return false;
-}
-
-/**
  * Render one content-widget instance. Wired up by vance_homepage_sections so
  * each registered instance's render callback boils down to a one-liner that
  * calls this with its own number.
@@ -272,11 +258,6 @@ function vance_cw_truncate_chars( $text, $max ) {
 	}
 	if ( strlen( $text ) <= $max ) { return $text; }
 	return rtrim( substr( $text, 0, $max ) ) . '…';
-}
-
-/** Back-compat alias for the older helper name used by other code paths. */
-function vance_cw_truncate_title( $title, $max ) {
-	return vance_cw_truncate_chars( $title, $max );
 }
 
 /**

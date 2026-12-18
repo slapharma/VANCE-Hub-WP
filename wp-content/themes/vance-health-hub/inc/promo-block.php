@@ -53,11 +53,6 @@ function vance_promo_layout_choices() {
 	);
 }
 
-/** Back-compat alias — functions.php and older call sites use this name. */
-function vance_cat_promo_layout_choices() {
-	return vance_promo_layout_choices();
-}
-
 /** CTA targets that open in the unified glass tool modal (inc/tool-modal.php). */
 function vance_promo_tool_choices() {
 	return array(

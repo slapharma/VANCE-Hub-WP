@@ -102,17 +102,6 @@ function vance_community_feed_url( $space, $page = 1 ) {
 }
 
 /**
- * Join-first link that looks like an action button (for visitors).
- *
- * @param string $label Visible text.
- * @param string $class Extra class.
- * @return string
- */
-function vance_community_join_link( $label, $class = '' ) {
-	return '<a class="vcom-btn ' . esc_attr( $class ) . '" href="' . esc_url( vance_community_join_url() ) . '">' . esc_html( $label ) . '</a>';
-}
-
-/**
  * The report control. Members get a small form; visitors a join link.
  *
  * @param string $kind   'question' or 'reply'.
