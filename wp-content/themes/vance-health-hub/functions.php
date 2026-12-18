@@ -80,6 +80,9 @@ require_once get_template_directory() . '/inc/seo-meta-length.php';
 // A hand-written search title per post, from the meta key _vance_seo_title. Runs
 // last on pre_get_document_title, so it overrides both files above.
 require_once get_template_directory() . '/inc/seo-title-override.php';
+// Leaves unattached images out of the Jetpack image sitemap: their address is an
+// attachment page, which redirects to the file (2,131 sitemap URLs that return 301).
+require_once get_template_directory() . '/inc/seo-sitemap-unattached-images.php';
 // Links a signed-out visitor to /login/ instead of to /dashboard/, which 302s there.
 require_once get_template_directory() . '/inc/dashboard-url.php';
 // Alt text for card templates that build their own <img> from a thumbnail
