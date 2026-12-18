@@ -229,7 +229,6 @@ function vance_customizer_structure_sections() {
 			'vance_about_hero'           => $classic,
 			'vance_about_hero_spotlight' => $spotlight,
 			'vance_about_trust'          => 'Trust badges & stats',
-			'vance_about_origin'         => 'The Vance Evolution',
 			'vance_about_mission'        => 'Mission & values',
 			'vance_about_product'        => 'Why patients trust us',
 			'vance_about_testimonials'   => 'Patient stories',
