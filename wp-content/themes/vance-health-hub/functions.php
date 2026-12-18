@@ -5966,62 +5966,6 @@ function vance_customize_register( $wp_customize ) {
         $wp_customize->add_control( new WP_Customize_Image_Control( $wp_customize, $prefix . 'image', array( 'label' => $meta['label'] . ' - Background Image (image style only)', 'section' => 'vance_tool_widgets_row' ) ) );
     }
 
-    // 2.8 Join the Hub Section
-    // The section itself is registered once, under "8. Join Block Settings"
-    // below. It used to be registered here as well; the later call replaced
-    // this one, so these controls have always shown in that section.
-
-    $wp_customize->add_setting( 'vance_join_title', array(
-        'default'           => 'Join the Hub',
-        'sanitize_callback' => 'sanitize_text_field',
-    ) );
-    $wp_customize->add_control( 'vance_join_title', array(
-        'label'   => __( 'Main Title', 'vance-health-hub' ),
-        'section' => 'vance_join_community',
-        'type'    => 'text',
-    ) );
-
-    $wp_customize->add_setting( 'vance_join_subtitle', array(
-        'default'           => 'Select your role to get started with a personalized experience.',
-        'sanitize_callback' => 'sanitize_textarea_field',
-    ) );
-    $wp_customize->add_control( 'vance_join_subtitle', array(
-        'label'   => __( 'Subtitle', 'vance-health-hub' ),
-        'section' => 'vance_join_community',
-        'type'    => 'textarea',
-    ) );
-
-    $wp_customize->add_setting( 'vance_join_practitioner_label', array(
-        'default'           => "I'm a Healthcare Practitioner",
-        'sanitize_callback' => 'sanitize_text_field',
-    ) );
-    $wp_customize->add_control( 'vance_join_practitioner_label', array(
-        'label'   => __( 'Practitioner Checkbox Label', 'vance-health-hub' ),
-        'section' => 'vance_join_community',
-        'type'    => 'text',
-    ) );
-
-    $wp_customize->add_setting( 'vance_join_patient_label', array(
-        'default'           => "I'm a Patient / Caregiver",
-        'sanitize_callback' => 'sanitize_text_field',
-    ) );
-    $wp_customize->add_control( 'vance_join_patient_label', array(
-        'label'   => __( 'Patient Checkbox Label', 'vance-health-hub' ),
-        'section' => 'vance_join_community',
-        'type'    => 'text',
-    ) );
-
-    $wp_customize->add_setting( 'vance_join_button_text', array(
-        'default'           => 'REGISTER NOW',
-        'sanitize_callback' => 'sanitize_text_field',
-    ) );
-    $wp_customize->add_control( 'vance_join_button_text', array(
-        'label'   => __( 'Button Text', 'vance-health-hub' ),
-        'section' => 'vance_join_community',
-        'type'    => 'text',
-    ) );
-
-
     // 2.9 Ask AI Settings
     $wp_customize->add_section( 'vance_askai_settings', array(
         'title'    => __( 'VANCE-Ai Configuration', 'vance-health-hub' ),
@@ -6112,21 +6056,6 @@ function vance_customize_register( $wp_customize ) {
         'description' => __( 'Enter your OpenAI or Anthropic API key', 'vance-health-hub' ),
         'section'     => 'vance_askai_settings',
         'type'        => 'text',
-    ) );
-
-    $wp_customize->add_setting( 'vance_askai_api_provider', array(
-        'default'           => 'openai',
-        'sanitize_callback' => 'sanitize_text_field',
-    ) );
-    $wp_customize->add_control( 'vance_askai_api_provider', array(
-        'label'   => __( 'AI Provider', 'vance-health-hub' ),
-        'section' => 'vance_askai_settings',
-        'type'    => 'select',
-        'choices' => array(
-            'openai'     => 'OpenAI (GPT-4)',
-            'anthropic'  => 'Anthropic (Claude)',
-            'google'     => 'Google (Gemini)',
-        ),
     ) );
 
     $wp_customize->add_setting( 'vance_askai_model', array(
@@ -6612,24 +6541,6 @@ function vance_customize_register( $wp_customize ) {
 
     $wp_customize->add_setting( 'vance_discovery_border_color', array( 'default' => '#008080', 'sanitize_callback' => 'sanitize_hex_color' ) );
     $wp_customize->add_control( new WP_Customize_Color_Control( $wp_customize, 'vance_discovery_border_color', array( 'label' => 'Panel Border Color', 'section' => 'vance_discovery_styling' ) ) );
-
-    $wp_customize->add_setting( 'vance_discovery_button_radius', array( 'default' => 8, 'sanitize_callback' => 'absint' ) );
-    $wp_customize->add_control( 'vance_discovery_button_radius', array(
-        'label'       => 'Chip / Button Corner Radius (px)',
-        'description' => 'Controls rounding on filter chips, search input and action buttons.',
-        'section'     => 'vance_discovery_styling',
-        'type'        => 'range',
-        'input_attrs' => array('min' => 0, 'max' => 40, 'step' => 1),
-    ));
-
-    $wp_customize->add_setting( 'vance_discovery_panel_radius', array( 'default' => 20, 'sanitize_callback' => 'absint' ) );
-    $wp_customize->add_control( 'vance_discovery_panel_radius', array(
-        'label'       => 'Panel Corner Radius (px)',
-        'description' => 'Controls the overall rounding of the Discovery Suite container card.',
-        'section'     => 'vance_discovery_styling',
-        'type'        => 'range',
-        'input_attrs' => array('min' => 0, 'max' => 48, 'step' => 2),
-    ));
 
     // Section Background (Gradient or Solid)
     $wp_customize->add_setting( 'vance_discovery_section_bg', array( 'default' => 'linear-gradient(160deg, #0A1929 0%, #0F2440 55%, #0A1929 100%)', 'sanitize_callback' => 'sanitize_text_field' ) );
@@ -7579,10 +7490,6 @@ function vance_customize_register( $wp_customize ) {
         'priority' => 31.6,
         'panel'    => 'vance_homepage_panel',
     ) );
-
-    // 8. Join Toggle
-    $wp_customize->add_setting( 'vance_join_show', array( 'default' => true, 'sanitize_callback' => 'vance_sanitize_checkbox' ) );
-    $wp_customize->add_control( 'vance_join_show', array( 'label' => 'Show "Join the Hub" Block', 'section' => 'vance_join_community', 'type' => 'checkbox' ) );
 
     $wp_customize->add_setting( 'vance_premium_section_bg', array(
         'default'           => '#0f172a',

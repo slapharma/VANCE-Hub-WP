@@ -170,8 +170,6 @@ function vance_pages_customize_register( $wp_customize ) {
     $wp_customize->add_control( "vance_about_hero_tag",   array( "label" => "Tag Label", "section" => "vance_about_hero", "type" => "text" ) );
     $wp_customize->add_setting( "vance_about_hero_title", array( "default" => "Trusted by Patients. <span class=\"highlight\">Driven by Science.</span>", "sanitize_callback" => "wp_kses_post" ) );
     $wp_customize->add_control( "vance_about_hero_title", array( "label" => "Title (HTML allowed)", "section" => "vance_about_hero", "type" => "textarea" ) );
-    $wp_customize->add_setting( "vance_about_hero_sub",   array( "default" => "A Natural Evolution in Gastrointestinal Care", "sanitize_callback" => "sanitize_text_field" ) );
-    $wp_customize->add_control( "vance_about_hero_sub",   array( "label" => "Sub-title (unused by the current layout)", "section" => "vance_about_hero", "type" => "text" ) );
     $wp_customize->add_setting( "vance_about_hero_desc",  array( "default" => "We bridge pharmaceutical expertise with nutritional science to empower patients living with gastrointestinal conditions, delivering evidence-based care you can trust.", "sanitize_callback" => "sanitize_textarea_field" ) );
     $wp_customize->add_control( "vance_about_hero_desc",  array( "label" => "Description", "section" => "vance_about_hero", "type" => "textarea" ) );
     // NB: `vance_about_hero_overlay` is registered further down by the shared
@@ -221,45 +219,6 @@ function vance_pages_customize_register( $wp_customize ) {
         $wp_customize->add_control( "vance_about_stat{$i}_num",   array( "label" => "Stat $i Number", "section" => "vance_about_trust", "type" => "text" ) );
         $wp_customize->add_setting( "vance_about_stat{$i}_label", array( "default" => $trust_stat_defaults[$i][1], "sanitize_callback" => "sanitize_text_field" ) );
         $wp_customize->add_control( "vance_about_stat{$i}_label", array( "label" => "Stat $i Label", "section" => "vance_about_trust", "type" => "text" ) );
-    }
-
-    // ── Origin / Pillars (The Vance Evolution) ────────────────
-    $wp_customize->add_section( "vance_about_origin", array( "title" => "The Vance Evolution", "panel" => "vance_about_panel" ) );
-    $wp_customize->add_setting( "vance_about_origin_tag",   array( "default" => "The Vance Evolution", "sanitize_callback" => "sanitize_text_field" ) );
-    $wp_customize->add_control( "vance_about_origin_tag",   array( "label" => "Section Tag", "section" => "vance_about_origin", "type" => "text" ) );
-    $wp_customize->add_setting( "vance_about_origin_title", array( "default" => "A Natural Progression in Gastrointestinal Care", "sanitize_callback" => "sanitize_text_field" ) );
-    $wp_customize->add_control( "vance_about_origin_title", array( "label" => "Heading", "section" => "vance_about_origin", "type" => "text" ) );
-    $wp_customize->add_setting( "vance_about_origin_sub",   array( "default" => "", "sanitize_callback" => "sanitize_text_field" ) );
-    $wp_customize->add_control( "vance_about_origin_sub",   array( "label" => "Sub-heading", "section" => "vance_about_origin", "type" => "text" ) );
-
-    $pillar_defaults = array(
-        1 => array( "Pharma Heritage",             "Decades spent developing specialised gastrointestinal medicines to rigorous regulatory standards, building deep expertise in the conditions that affect patients most." ),
-        2 => array( "Innovation Focus",             "That experience revealed a consistent gap: medicines alone often fall short. There is a clear need for evidence-based nutritional support alongside standard medical intervention." ),
-        3 => array( "Patient-Centred Solutions",    "Vance Medical was founded to bridge that gap, combining pharmaceutical rigour with nutritional science to deliver medical food products and education to both patients and practitioners." ),
-    );
-    for ( $i = 1; $i <= 3; $i++ ) {
-        $wp_customize->add_setting( "vance_about_p{$i}_title", array( "default" => $pillar_defaults[$i][0], "sanitize_callback" => "sanitize_text_field" ) );
-        $wp_customize->add_control( "vance_about_p{$i}_title", array( "label" => "Pillar $i Title", "section" => "vance_about_origin", "type" => "text" ) );
-        $wp_customize->add_setting( "vance_about_p{$i}_desc",  array( "default" => $pillar_defaults[$i][1], "sanitize_callback" => "sanitize_textarea_field" ) );
-        $wp_customize->add_control( "vance_about_p{$i}_desc",  array( "label" => "Pillar $i Description", "section" => "vance_about_origin", "type" => "textarea" ) );
-    // Styles for Origin Section
-    $wp_customize->add_setting( "vance_about_origin_show", array( "default" => true, "sanitize_callback" => "absint" ) );
-    $wp_customize->add_control( "vance_about_origin_show", array( "label" => "Show Section", "section" => "vance_about_origin", "type" => "checkbox" ) );
-    $wp_customize->add_setting( "vance_about_origin_bg", array( "default" => "", "sanitize_callback" => "sanitize_hex_color" ) );
-    $wp_customize->add_control( new WP_Customize_Color_Control( $wp_customize, "vance_about_origin_bg", array( "label" => "Background Colour", "section" => "vance_about_origin" ) ) );
-    $wp_customize->add_setting( "vance_about_origin_tag_bg", array( "default" => "", "sanitize_callback" => "sanitize_hex_color" ) );
-    $wp_customize->add_control( new WP_Customize_Color_Control( $wp_customize, "vance_about_origin_tag_bg", array( "label" => "Tag Label Background Colour", "section" => "vance_about_origin" ) ) );
-    $wp_customize->add_setting( "vance_about_origin_tag_color", array( "default" => "", "sanitize_callback" => "sanitize_hex_color" ) );
-    $wp_customize->add_control( new WP_Customize_Color_Control( $wp_customize, "vance_about_origin_tag_color", array( "label" => "Tag Label Font Colour", "section" => "vance_about_origin" ) ) );
-    $wp_customize->add_setting( "vance_about_origin_title_color", array( "default" => "", "sanitize_callback" => "sanitize_hex_color" ) );
-    $wp_customize->add_control( new WP_Customize_Color_Control( $wp_customize, "vance_about_origin_title_color", array( "label" => "Title Colour", "section" => "vance_about_origin" ) ) );
-    $wp_customize->add_setting( "vance_about_origin_title_size", array( "default" => "", "sanitize_callback" => "sanitize_text_field" ) );
-    $wp_customize->add_control( "vance_about_origin_title_size", array( "label" => "Title Font Size (e.g. 40px)", "section" => "vance_about_origin", "type" => "text" ) );
-    $wp_customize->add_setting( "vance_about_origin_text_color", array( "default" => "", "sanitize_callback" => "sanitize_hex_color" ) );
-    $wp_customize->add_control( new WP_Customize_Color_Control( $wp_customize, "vance_about_origin_text_color", array( "label" => "Text Colour", "section" => "vance_about_origin" ) ) );
-    $wp_customize->add_setting( "vance_about_origin_text_size", array( "default" => "", "sanitize_callback" => "sanitize_text_field" ) );
-    $wp_customize->add_control( "vance_about_origin_text_size", array( "label" => "Text Font Size (e.g. 18px)", "section" => "vance_about_origin", "type" => "text" ) );
-
     }
 
     // ── Mission & Values ──────────────────────────────────────
@@ -471,8 +430,6 @@ function vance_pages_customize_register( $wp_customize ) {
     $wp_customize->add_control( "vance_contact_email",       array( "label" => "Email Address",              "section" => "vance_contact_info", "type" => "text" ) );
     $wp_customize->add_setting( "vance_contact_phone",       array( "default" => "+44 (0)1628 526 005",      "sanitize_callback" => "sanitize_text_field" ) );
     $wp_customize->add_control( "vance_contact_phone",       array( "label" => "Phone Number",               "section" => "vance_contact_info", "type" => "text" ) );
-    $wp_customize->add_setting( "vance_contact_address",     array( "default" => "Vance Medical Ltd, 4 Renaissance Way, Wooburn Green, HP10 0DF, United Kingdom", "sanitize_callback" => "sanitize_textarea_field" ) );
-    $wp_customize->add_control( "vance_contact_address",     array( "label" => "Office Address",             "section" => "vance_contact_info", "type" => "textarea" ) );
     $wp_customize->add_setting( "vance_contact_hours",       array( "default" => "Monday – Friday, 9:00 am – 5:00 pm GMT", "sanitize_callback" => "sanitize_text_field" ) );
     $wp_customize->add_control( "vance_contact_hours",       array( "label" => "Office Hours",               "section" => "vance_contact_info", "type" => "text" ) );
 
@@ -775,19 +732,8 @@ function vance_pages_customize_register( $wp_customize ) {
     // Buttons
     $wp_customize->add_setting( "vance_evidence_hero_btn1_text", array( "default" => "Explore the Evidence Library", "sanitize_callback" => "sanitize_text_field" ) );
     $wp_customize->add_control( "vance_evidence_hero_btn1_text", array( "label" => "Primary Button Label", "section" => "vance_evidence_hero", "type" => "text" ) );
-    $wp_customize->add_setting( "vance_evidence_hero_btn1_link", array( "default" => "#pillars", "sanitize_callback" => "esc_url_raw" ) );
-    $wp_customize->add_control( "vance_evidence_hero_btn1_link", array( "label" => "Primary Button Link", "section" => "vance_evidence_hero", "type" => "url" ) );
     // Secondary hero button ("Dive into our Knowledgebase" / "Request a
     // Clinical Consultation") removed 2026-08-07 — see page-turn-evidence-into-action.php.
-    // Hero overlay slider lives in this section so admins find it next to the bg image (was in "Hero Overlays (extra)" only)
-    $wp_customize->add_setting( "vance_evidence_hero_overlay_inline", array( "default" => 78, "sanitize_callback" => "absint" ) );
-    $wp_customize->add_control( "vance_evidence_hero_overlay_inline", array(
-        "label"       => "Hero Overlay Opacity (%) - duplicates the slider in “Hero Overlays (extra)”",
-        "section"     => "vance_evidence_hero",
-        "type"        => "number",
-        "input_attrs" => array( "min" => 0, "max" => 100, "step" => 5 ),
-        "description" => "Note: the canonical slider is `vance_evidence_hero_overlay`; this is a convenience duplicate.",
-    ) );
 
     // ─── Pillars ───────────────────────────────────────────────────
     $wp_customize->add_section( "vance_evidence_pillars", array( "title" => "Evidence Pillars", "panel" => "vance_evidence_panel" ) );
@@ -993,11 +939,6 @@ function vance_pages_customize_register( $wp_customize ) {
     $wp_customize->add_control( new WP_Customize_Color_Control( $wp_customize, "vance_discovery_btn_clear_bg",    array( "label" => "Clear Button - Background (blank = theme default)", "section" => "vance_discovery_styling" ) ) );
     $wp_customize->add_setting( "vance_discovery_btn_clear_color", array( "default" => "#ffffff", "sanitize_callback" => "sanitize_hex_color" ) );
     $wp_customize->add_control( new WP_Customize_Color_Control( $wp_customize, "vance_discovery_btn_clear_color", array( "label" => "Clear Button - Text Colour", "section" => "vance_discovery_styling" ) ) );
-
-    $wp_customize->add_setting( "vance_discovery_btn_save_bg",     array( "default" => "", "sanitize_callback" => "sanitize_hex_color" ) );
-    $wp_customize->add_control( new WP_Customize_Color_Control( $wp_customize, "vance_discovery_btn_save_bg",     array( "label" => "Save Search Button - Background (blank = theme default)", "section" => "vance_discovery_styling" ) ) );
-    $wp_customize->add_setting( "vance_discovery_btn_save_color",  array( "default" => "#ffffff", "sanitize_callback" => "sanitize_hex_color" ) );
-    $wp_customize->add_control( new WP_Customize_Color_Control( $wp_customize, "vance_discovery_btn_save_color",  array( "label" => "Save Search Button - Text Colour", "section" => "vance_discovery_styling" ) ) );
 
     $wp_customize->add_setting( "vance_discovery_btn_send_bg",     array( "default" => "", "sanitize_callback" => "sanitize_hex_color" ) );
     $wp_customize->add_control( new WP_Customize_Color_Control( $wp_customize, "vance_discovery_btn_send_bg",     array( "label" => "Send Button - Background (blank = theme default)", "section" => "vance_discovery_styling" ) ) );
