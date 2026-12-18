@@ -3145,7 +3145,7 @@ function vance_auth_modal_shortcode( $atts ) {
             </form>
 
             <div class="vance-auth-footer">
-                By continuing you agree to our <a href="<?php echo esc_url( home_url( '/terms/' ) ); ?>" style="color:#008080">Terms</a> &amp; <a href="<?php echo esc_url( home_url( '/privacy/' ) ); ?>" style="color:#008080">Privacy</a>.
+                By continuing you agree to our <a href="<?php echo esc_url( home_url( '/terms-of-use/' ) ); ?>" style="color:#008080">Terms</a> &amp; <a href="<?php echo esc_url( home_url( '/privacy-policy/' ) ); ?>" style="color:#008080">Privacy</a>.
             </div>
             <?php endif; // $is_lostpassword ?>
         </div>
