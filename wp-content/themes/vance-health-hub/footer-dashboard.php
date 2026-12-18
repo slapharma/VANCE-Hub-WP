@@ -16,9 +16,9 @@
                 </div>
 
                 <div class="footer-links" style="font-size: 13px;">
-                    <a href="https://gastrohealthhub.com/privacy-policy/" style="color: #64748b; text-decoration: none; margin-left: 16px;" onmouseover="this.style.color='#008080'" onmouseout="this.style.color='#64748b'">Privacy Policy</a>
-                    <a href="https://gastrohealthhub.com/terms-of-use/" style="color: #64748b; text-decoration: none; margin-left: 16px;" onmouseover="this.style.color='#008080'" onmouseout="this.style.color='#64748b'">Terms of Use</a>
-                    <a href="https://gastrohealthhub.com/cookie-policy-uk/" style="color: #64748b; text-decoration: none; margin-left: 16px;" onmouseover="this.style.color='#008080'" onmouseout="this.style.color='#64748b'">Cookie Policy</a>
+                    <a href="<?php echo esc_url( home_url( '/privacy-policy/' ) ); ?>" style="color: #64748b; text-decoration: none; margin-left: 16px;" onmouseover="this.style.color='#008080'" onmouseout="this.style.color='#64748b'">Privacy Policy</a>
+                    <a href="<?php echo esc_url( home_url( '/terms-of-use/' ) ); ?>" style="color: #64748b; text-decoration: none; margin-left: 16px;" onmouseover="this.style.color='#008080'" onmouseout="this.style.color='#64748b'">Terms of Use</a>
+                    <a href="<?php echo esc_url( home_url( '/cookie-policy-uk/' ) ); ?>" style="color: #64748b; text-decoration: none; margin-left: 16px;" onmouseover="this.style.color='#008080'" onmouseout="this.style.color='#64748b'">Cookie Policy</a>
                 </div>
             </div>
         </div>
