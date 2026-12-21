@@ -778,9 +778,11 @@ of the VanceHubClub panel. The member tiles (section 5) are in `inc/hub-layout.p
   to `/gastro-discounts/`). Each column shows the newest items, with a small thumbnail to the right of the
   title. `vance_hub_more_columns()` reads them. A column with nothing in it is left out, and with no column
   the block prints nothing. Each column is its own newest N and skips nothing, so a recent handout can show
-  in the library and here, and recipes can show in the recipe block too. This is on purpose. The discount post
-  type supports a featured image (`inc/discount-cpt.php`). A scheme with no image shows a row with no
-  thumbnail. Only the home page column reads it; the discounts page and the scheme page do not.
+  in the library and here, and recipes can show in the recipe block too. This is on purpose. Picture rules: a
+  discount shows its featured image when it has one (`inc/discount-cpt.php` supports it), else the scheme
+  logo from the static lookup in `inc/discount-data.php`, else no picture. A Patient Downloads item shows its
+  featured image, else a download icon tile. Only the home page column reads the discount featured image;
+  the discounts page and the scheme page do not.
 - **Counts.** Five numbers. Each has a default, a smallest and a largest value, in `vance_hub_home_counts()`:
   - `vance_hub_count_sections`: 3, from 1 to 6. Articles in each Latest by section column.
   - `vance_hub_count_more`: 3, from 1 to 6. Items in each More to read column.

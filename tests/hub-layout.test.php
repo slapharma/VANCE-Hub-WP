@@ -1091,6 +1091,24 @@ check( 'queries: each content query primes its featured images in one go (librar
 check( 'queries: the second section query excludes what the first one used', isset( $POST_QUERIES[2]['post__not_in'] ) && in_array( 721, $POST_QUERIES[2]['post__not_in'], true ) );
 check( 'blocks: every non-article image still has a non-empty alt', imgs_without_alt( $HTML, false ) === array() );
 
+// A discount's featured image wins over its logo. Fixture: 901 has no logo file, 902 has one.
+arrange();
+seed_article_blocks();
+$GLOBALS['THUMB_URL'][901] = 'https://example.test/wp-content/uploads/scheme-901.jpg';
+$GLOBALS['THUMB_ID'][901]  = 9901;
+$GLOBALS['META'][9901]['_wp_attachment_image_alt'] = 'A scheme photo';
+$GLOBALS['THUMB_URL'][902] = 'https://example.test/wp-content/uploads/scheme-902.jpg';
+$GLOBALS['THUMB_ID'][902]  = 9902;
+$GLOBALS['POSTS_BY_ID'][902]->post_name = 'blue-light-card';
+$MORE_IMG = section_html( render_home( false ), 'vhub-more' );
+preg_match( '#<a class="vhub-more-item" href="https://example\.test/p/901/">.*?</a>#s', $MORE_IMG, $IMG_901 );
+preg_match( '#<a class="vhub-more-item" href="https://example\.test/p/902/">.*?</a>#s', $MORE_IMG, $IMG_902 );
+check( 'discount image: a scheme with a featured image and no logo shows the featured image with its own alt (901)', isset( $IMG_901[0] ) && strpos( $IMG_901[0], '<img class="vhub-more-item__img" src="https://example.test/wp-content/uploads/scheme-901.jpg" alt="A scheme photo"' ) !== false );
+check( 'discount image: a featured image wins over the scheme logo, and the logo tile is not used (902)', isset( $IMG_902[0] ) && strpos( $IMG_902[0], 'scheme-902.jpg' ) !== false && strpos( $IMG_902[0], 'blue-light-card.png' ) === false && strpos( $IMG_902[0], '--logo' ) === false && strpos( $IMG_902[0], 'style=' ) === false );
+unset( $GLOBALS['THUMB_URL'][902] );
+$MORE_LOGO = section_html( render_home( false ), 'vhub-more' );
+check( 'discount image: control, without a featured image the same scheme (902) shows its logo', strpos( $MORE_LOGO, 'blue-light-card.png' ) !== false );
+
 // A discount whose scheme has a logo file: the logo is the picture, on the scheme's own colour.
 arrange();
 seed_article_blocks();

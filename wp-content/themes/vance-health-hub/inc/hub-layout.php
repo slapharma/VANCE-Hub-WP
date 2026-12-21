@@ -1449,10 +1449,10 @@ function vance_hub_more_columns( $per = 3 ) {
 			$img = get_the_post_thumbnail_url( $post, 'thumbnail' );
 			$alt = function_exists( 'vance_thumbnail_alt' ) ? vance_thumbnail_alt( $post->ID ) : '';
 			$bg  = '';
-			// Discounts have no featured image. Their picture is the scheme's own logo,
-			// in the theme's static lookup (inc/discount-data.php). A scheme with no
-			// logo file shows no picture, as before.
-			if ( 'discounts' === $spec['key'] && function_exists( 'vance_discount_hero_image' ) ) {
+			// A discount's own featured image wins. Without one, its picture is the
+			// scheme's logo, in the theme's static lookup (inc/discount-data.php). A
+			// scheme with neither shows no picture.
+			if ( ! $img && 'discounts' === $spec['key'] && function_exists( 'vance_discount_hero_image' ) ) {
 				$logo = vance_discount_hero_image( $post->post_name );
 				$img  = $logo ? $logo['url'] : '';
 				$alt  = '';
