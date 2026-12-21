@@ -120,7 +120,7 @@ vance_render_legal_hero( 'terms' );
     <!-- SECTIONS -->
     <h2 id="acceptance">1. Acceptance of Terms</h2>
     <p>
-        These Terms of Use ("Terms") govern your access to and use of the Gastro Health Hub website and platform located at <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html( wp_parse_url( home_url(), PHP_URL_HOST ) ); ?></a> ("Platform"), operated by Vance Medical Ltd ("Vance Medical", "we", "us", or "our").
+        These Terms of Use ("Terms") govern your access to and use of the Vance Medical Hub website and platform located at <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html( wp_parse_url( home_url(), PHP_URL_HOST ) ); ?></a> ("Platform"), operated by Vance Medical Ltd ("Vance Medical", "we", "us", or "our").
     </p>
     <p>
         By accessing or using the Platform in any way, you confirm that you have read, understood, and agree to be bound by these Terms, together with our <a href="/privacy-policy/">Privacy Policy</a>. If you do not agree, please discontinue use of the Platform immediately.
@@ -128,7 +128,7 @@ vance_render_legal_hero( 'terms' );
 
     <h2 id="about">2. About This Platform</h2>
     <p>
-        Gastro Health Hub is an educational health information platform operated by Vance Medical Ltd. It is designed to provide evidence-based content relating to gastrointestinal health, inflammatory bowel disease (IBD), clinical nutrition, and related topics, for both patients and registered healthcare professionals.
+        Vance Medical Hub is an educational health information platform operated by Vance Medical Ltd. It is designed to provide evidence-based content relating to gastrointestinal health, inflammatory bowel disease (IBD), clinical nutrition, and related topics, for both patients and registered healthcare professionals.
     </p>
     <p>
         The Platform includes interactive tools such as health calculators, an AI-assisted chat feature, personalised dashboards, and curated clinical content. These features are provided for educational and informational purposes only.
