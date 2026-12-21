@@ -41,7 +41,7 @@ while ( have_posts() ) :
     // the classic image-background one below — see inc/patient-download-hero.php.
     // Presence of this meta key IS the signal; there is no separate toggle.
     $vpd_pdf_file = get_post_meta( get_the_ID(), '_vpd_pdf_file', true );
-    $vpd_is_download_post = $vpd_pdf_file && file_exists( get_template_directory() . '/assets/downloads/' . $vpd_pdf_file );
+    $vpd_is_download_post = vance_patient_download_is_handout( get_the_ID() );
 ?>
 
 <article id="post-<?php the_ID(); ?>" <?php post_class('oped-article'); ?> style="margin-top: 0;">

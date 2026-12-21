@@ -173,6 +173,7 @@ class HubAdminCustomizeFake {
 require_once $THEME . '/inc/hub-layout.php';
 require_once $THEME . '/inc/hub-home-settings.php';
 require_once $THEME . '/inc/hub-golive.php';
+require_once $THEME . '/inc/patient-download-hero.php';
 require_once $THEME . '/inc/hub-article.php';
 require_once $THEME . '/inc/hub-dashboard-features.php';
 require_once $THEME . '/inc/hub-tool-result.php';

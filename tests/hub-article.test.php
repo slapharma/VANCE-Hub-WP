@@ -92,6 +92,7 @@ function a_cat( $id, $slug, $parent = 0 ) {
 	return (object) array( 'term_id' => $id, 'slug' => $slug, 'name' => ucfirst( $slug ), 'parent' => $parent );
 }
 
+require_once $THEME . '/inc/patient-download-hero.php';
 require_once $THEME . '/inc/hub-article.php';
 
 /* ---- runner ----------------------------------------------------------------- */
