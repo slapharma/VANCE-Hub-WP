@@ -981,6 +981,21 @@ a.vhub-member-tile:hover .vhub-member-tile__cta { text-decoration: underline; }
 	object-fit: cover;
 	border-radius: var(--radius-article, 0);
 }
+/* Scheme logos: show the whole mark on the provider's own colour, never cropped. */
+.vhub-more-item__img--logo { object-fit: contain; padding: 8px; box-sizing: border-box; border: 1px solid #E5E7EB; }
+/* Download icon tile: same box as the pictures in the other columns. */
+.vhub-more-item__icon {
+	flex: 0 0 96px;
+	width: 96px;
+	height: 72px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--vhub-teal-tint, #E6F2F2);
+	color: var(--vhub-teal);
+	border-radius: var(--radius-article, 0);
+}
+.vhub-more-item__icon .vhub-icon { width: 36px; height: 36px; }
 /* The annotations plugin wraps images in a span; keep that wrapper at the image size. */
 .vhub-more-item > .vhh-img-wrap { flex: none; }
 
@@ -1150,6 +1165,8 @@ a.vhub-member-tile:hover .vhub-member-tile__cta { text-decoration: underline; }
 	.vhub-more-item { gap: 12px; padding: 12px 14px; }
 	.vhub-more-item__title { font-size: 15px; }
 	.vhub-more-item__img { flex-basis: 72px; width: 72px; height: 54px; }
+	.vhub-more-item__icon { flex-basis: 72px; width: 72px; height: 54px; }
+	.vhub-more-item__icon .vhub-icon { width: 28px; height: 28px; }
 
 	.vhub-feat { min-height: 260px; }
 	.vhub-feat__body { padding: 70px 20px 20px; }
