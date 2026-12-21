@@ -460,6 +460,24 @@ vance_community_sample_load( $NOW );
 $GLOBALS['WP']['fail_insert_post'] = false;
 check( 'lock: the lock is gone after a load that made nothing', ! array_key_exists( 'vance_community_sample_lock', $GLOBALS['WP']['options'] ) );
 
+// Two TTLs: a lock aged five minutes is dead for the seed (a one-minute TTL)
+// but alive for the sample load (a ten-minute TTL). Both locks are set to the
+// same age, and each function must read it with its own TTL.
+// The seed only runs on an unseeded site, so this block resets without seeding.
+cs_reset();
+$GLOBALS['WP']['caps'] = staff_caps();
+$GLOBALS['WP']['user'] = 1;
+vance_community_register_types();
+$FIVE_MIN_OLD = (string) ( time() - 5 * MINUTE_IN_SECONDS );
+add_option( 'vance_community_sample_lock', $FIVE_MIN_OLD );
+add_option( 'vance_community_spaces_seed_lock', $FIVE_MIN_OLD );
+check( 'two ttls: a five-minute lock refuses the sample load (ten-minute TTL), which returns 0', 0 === vance_community_sample_load( $NOW ) );
+check( 'two ttls: the refused sample load adds no sample question', 0 === vance_community_sample_count() );
+check( 'two ttls: the refused sample load leaves the five-minute lock in place', $FIVE_MIN_OLD === get_option( 'vance_community_sample_lock' ) );
+vance_community_seed_spaces();
+check( 'two ttls: the same five-minute lock is taken over by the seed (one-minute TTL), and all eight spaces are made', 8 === count( get_terms( array( 'taxonomy' => 'vance_space' ) ) ) );
+check( 'two ttls: the seed releases the lock it took over', ! array_key_exists( 'vance_community_spaces_seed_lock', $GLOBALS['WP']['options'] ) );
+
 /* ===================================================================== */
 section( '17. Member actions cannot reach a hidden sample question' );
 

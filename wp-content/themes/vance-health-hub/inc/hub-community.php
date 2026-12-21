@@ -525,6 +525,30 @@ function vance_community_first_spaces() {
 }
 
 /**
+ * Take an option-based lock. add_option() is atomic: only one request can
+ * create the row. A lock older than $ttl seconds is from a request that died:
+ * it is deleted, then taken again with the same atomic add, so two requests
+ * that both see the old lock cannot both win. A non-numeric stored value reads
+ * as time 0, so it counts as old.
+ *
+ * The caller releases the lock with delete_option().
+ *
+ * @param string $name Option name of the lock.
+ * @param int    $ttl  Seconds after which a held lock counts as dead.
+ * @return bool True when this request holds the lock.
+ */
+function vance_community_option_lock_take( string $name, int $ttl ): bool {
+	if ( add_option( $name, (string) time(), '', 'no' ) ) {
+		return true;
+	}
+	if ( time() - (int) get_option( $name, 0 ) < $ttl ) {
+		return false;
+	}
+	delete_option( $name );
+	return (bool) add_option( $name, (string) time(), '', 'no' );
+}
+
+/**
  * Create each space once.
  *
  * The flag option holds the slugs already seeded. A space added to
@@ -555,14 +579,8 @@ function vance_community_seed_spaces() {
 	// where term_exists() finds the term. A lock older than a minute is from a
 	// request that died: delete it, then take it with the same atomic add.
 	$lock = 'vance_community_spaces_seed_lock';
-	if ( ! add_option( $lock, (string) time(), '', 'no' ) ) {
-		if ( time() - (int) get_option( $lock, 0 ) < MINUTE_IN_SECONDS ) {
-			return;
-		}
-		delete_option( $lock );
-		if ( ! add_option( $lock, (string) time(), '', 'no' ) ) {
-			return;
-		}
+	if ( ! vance_community_option_lock_take( $lock, MINUTE_IN_SECONDS ) ) {
+		return;
 	}
 
 	$spaces = vance_community_spaces();
