@@ -432,6 +432,14 @@ check( 'page-terms-of-use.php: does not name the dormant gastrohealthhub.com dom
 check( 'page-terms-of-use.php: links the site home and prints its host, in both places',
     substr_count( $terms_out, '<a href="https://example.test/">example.test</a>' ) === 2 );
 
+// The Terms use the brand the rest of the site uses (Vance Medical Hub), not
+// the old product name.
+check( 'page-terms-of-use.php: does not use the old name Gastro Health Hub',
+    stripos( $terms_out, 'Gastro Health Hub' ) === false );
+check( 'page-terms-of-use.php: section 1 and section 2 name Vance Medical Hub',
+    strpos( $terms_out, 'use of the Vance Medical Hub website and platform' ) !== false
+    && strpos( $terms_out, 'Vance Medical Hub is an educational health information platform' ) !== false );
+
 // page.php: the Cookie Policy takes the spotlight hero, everything else on the
 // generic template keeps the dark one.
 $out = render_template( 'page.php', 'cookie-policy-uk', 'Cookie Policy (UK)' );
