@@ -29,6 +29,7 @@ function get_theme_mod( $key, $default = '' ) { return vance_get_theme_mod( $key
 function get_template_directory() { return $GLOBALS['THEME_DIR']; }
 function get_template_directory_uri() { return 'https://example.test/wp-content/themes/vance-health-hub'; }
 function home_url( $p = '/' ) { return 'https://example.test' . $p; }
+function wp_parse_url( $url, $component = -1 ) { return parse_url( $url, $component ); }
 function get_page_by_path( $slug ) { return isset( $GLOBALS['PAGES'][ $slug ] ) ? $slug : null; }
 function get_permalink( $p ) { return 'https://example.test/' . $p . '/'; }
 function esc_attr( $t ) { return htmlspecialchars( (string) $t, ENT_QUOTES ); }
@@ -423,6 +424,13 @@ foreach ( $templates as $file => $doc ) {
     check( "$file: and .legal-wrap keeps its styling",
         strpos( $out, '.legal-wrap' ) !== false );
 }
+
+// The Terms name the site by its own address, never the dormant old domain.
+$terms_out = render_template( 'page-terms-of-use.php' );
+check( 'page-terms-of-use.php: does not name the dormant gastrohealthhub.com domain',
+    stripos( $terms_out, 'gastrohealthhub' ) === false );
+check( 'page-terms-of-use.php: links the site home and prints its host, in both places',
+    substr_count( $terms_out, '<a href="https://example.test/">example.test</a>' ) === 2 );
 
 // page.php: the Cookie Policy takes the spotlight hero, everything else on the
 // generic template keeps the dark one.

@@ -120,7 +120,7 @@ vance_render_legal_hero( 'terms' );
     <!-- SECTIONS -->
     <h2 id="acceptance">1. Acceptance of Terms</h2>
     <p>
-        These Terms of Use ("Terms") govern your access to and use of the Gastro Health Hub website and platform located at <a href="https://gastrohealthhub.com">gastrohealthhub.com</a> ("Platform"), operated by Vance Medical Ltd ("Vance Medical", "we", "us", or "our").
+        These Terms of Use ("Terms") govern your access to and use of the Gastro Health Hub website and platform located at <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html( wp_parse_url( home_url(), PHP_URL_HOST ) ); ?></a> ("Platform"), operated by Vance Medical Ltd ("Vance Medical", "we", "us", or "our").
     </p>
     <p>
         By accessing or using the Platform in any way, you confirm that you have read, understood, and agree to be bound by these Terms, together with our <a href="/privacy-policy/">Privacy Policy</a>. If you do not agree, please discontinue use of the Platform immediately.
@@ -229,7 +229,7 @@ vance_render_legal_hero( 'terms' );
         <h3>Vance Medical Ltd</h3>
         <p><strong>Email:</strong> <a href="mailto:info@vancemedical.co.uk">info@vancemedical.co.uk</a></p>
         <p><strong>Phone:</strong> +44 (0)1628 526 005</p>
-        <p><strong>Website:</strong> <a href="https://gastrohealthhub.com">gastrohealthhub.com</a></p>
+        <p><strong>Website:</strong> <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html( wp_parse_url( home_url(), PHP_URL_HOST ) ); ?></a></p>
         <p style="margin-top:16px; font-size:14px; color:#718096;">
             Vance Medical Ltd is registered in England and Wales. Registered office details are available on request.
         </p>
