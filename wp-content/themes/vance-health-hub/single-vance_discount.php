@@ -66,14 +66,14 @@ while ( have_posts() ) :
 	?>
 	<section style="min-height:300px;display:flex;align-items:center;position:relative;overflow:hidden;background:linear-gradient(180deg, #ECF5F5 0%, #F6F9FA 100%);">
 		<?php if ( $hero_image ) : ?>
-			<?php // Decorative teal dot-field image (assets/img/heroes/discount-dots-teal.png)
+			<?php // Decorative teal dot-field image (assets/img/promo-tool-dots.png, shared with the promo block)
 			// along the hero's own right edge — 20% of the SECTION's full width, not
 			// the 1100px container, so it bleeds to the actual edge of the browser
 			// like the rest of this hero's background. Sits behind .container in
 			// paint order simply by coming first in the markup; no z-index needed
 			// since neither element sets one. ?>
 			<div style="position:absolute;top:0;right:0;width:20%;height:100%;overflow:hidden;" aria-hidden="true">
-				<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/heroes/discount-dots-teal.png' ); ?>" alt="" width="1080" height="1350" decoding="async" style="width:100%;height:100%;object-fit:cover;object-position:left center;display:block;">
+				<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/promo-tool-dots.png' ); ?>" alt="" width="1080" height="1350" decoding="async" style="width:100%;height:100%;object-fit:cover;object-position:left center;display:block;">
 			</div>
 		<?php endif; ?>
 		<?php // max-width matches the body section's container below (not the
