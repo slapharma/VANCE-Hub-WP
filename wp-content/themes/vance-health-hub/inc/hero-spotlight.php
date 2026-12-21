@@ -168,24 +168,22 @@ function vance_hero_spotlight_values() {
 }
 
 /**
- * Render the spotlight hero.
+ * Build the inline style attribute for a spotlight hero: the --vhh-hs-* custom
+ * properties, from one set of values.
  *
- * Markup order is media-then-container on purpose: on desktop the media is
- * absolutely positioned so source order is irrelevant, and below the stacking
- * breakpoint it drops back into flow — where being first puts the photograph
- * above the headline, which is the intended mobile order. No `order` property
- * and no duplicated markup.
+ * Shared by the home renderer and the page renderer. Each one reads its own
+ * settings and passes the resulting values in here, so only the string is
+ * shared.
+ *
+ * @param array $s Values from vance_hero_spotlight_values() or
+ *                 vance_page_hero_spotlight_values().
+ * @return string The style attribute value, already escaped.
  */
-function vance_render_hero_spotlight() {
-	$s = vance_hero_spotlight_values();
-
+function vance_hero_spotlight_style_attr( array $s ) {
 	$fade_from = vance_hex_to_rgb_triple( $s['bg_from'], '236, 245, 245' );
 	$fade_to   = vance_hex_to_rgb_triple( $s['bg_to'], '246, 249, 250' );
 
-	// The title accepts a highlight span, matching the carousel hero's contract.
-	$title = wp_kses_post( $s['title'] );
-
-	$style = sprintf(
+	return sprintf(
 		'--vhh-hs-from: %1$s; --vhh-hs-to: %2$s; --vhh-hs-from-rgb: %3$s; --vhh-hs-to-rgb: %4$s; --vhh-hs-title: %5$s; --vhh-hs-intro: %6$s; --vhh-hs-cta-bg: %7$s; --vhh-hs-cta-fg: %8$s; --vhh-hs-cta-hover: %9$s; --vhh-hs-card-bg: %10$s;',
 		esc_attr( $s['bg_from'] ),
 		esc_attr( $s['bg_to'] ),
@@ -198,6 +196,24 @@ function vance_render_hero_spotlight() {
 		esc_attr( $s['btn1_hover_bg'] ),
 		esc_attr( $s['card_bg_color'] )
 	);
+}
+
+/**
+ * Render the spotlight hero.
+ *
+ * Markup order is media-then-container on purpose: on desktop the media is
+ * absolutely positioned so source order is irrelevant, and below the stacking
+ * breakpoint it drops back into flow — where being first puts the photograph
+ * above the headline, which is the intended mobile order. No `order` property
+ * and no duplicated markup.
+ */
+function vance_render_hero_spotlight() {
+	$s = vance_hero_spotlight_values();
+
+	// The title accepts a highlight span, matching the carousel hero's contract.
+	$title = wp_kses_post( $s['title'] );
+
+	$style = vance_hero_spotlight_style_attr( $s );
 	?>
 	<section class="vhh-hero-spotlight<?php echo function_exists( 'vance_hero_mobile_classes' ) ? vance_hero_mobile_classes( ! empty( $s['show_search_mobile'] ), ! empty( $s['show_card_mobile'] ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed class names ?>" style="<?php echo $style; // phpcs:ignore WordPress.Security.EscapeOutput — each part escaped above ?>">
 

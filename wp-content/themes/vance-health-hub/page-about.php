@@ -26,46 +26,6 @@ get_header(); ?>
 
 <?php
 /**
- * Per-section Customizer style overrides (colour/size). Unchanged contract.
- */
-function vance_get_style_string($prefix, $default_bg = '') {
-    $bg       = get_theme_mod($prefix . '_bg', $default_bg);
-    $t_color  = get_theme_mod($prefix . '_title_color');
-    $t_size   = get_theme_mod($prefix . '_title_size');
-    $tx_color = get_theme_mod($prefix . '_text_color');
-    $tx_size  = get_theme_mod($prefix . '_text_size');
-    $tag_bg   = get_theme_mod($prefix . '_tag_bg');
-    $tag_color= get_theme_mod($prefix . '_tag_color');
-
-    $style = $bg ? "background:$bg;" : '';
-
-    $inner_title_style = '';
-    if ($t_color) $inner_title_style .= "color:$t_color !important;";
-    if ($t_size) {
-        $t_size = is_numeric($t_size) ? $t_size . 'px' : $t_size;
-        $inner_title_style .= "font-size:$t_size !important;";
-    }
-
-    $inner_text_style = '';
-    if ($tx_color) $inner_text_style .= "color:$tx_color !important;";
-    if ($tx_size) {
-        $tx_size = is_numeric($tx_size) ? $tx_size . 'px' : $tx_size;
-        $inner_text_style .= "font-size:$tx_size !important;";
-    }
-
-    $inner_tag_style = '';
-    if ($tag_bg)    $inner_tag_style .= "background:$tag_bg !important;";
-    if ($tag_color) $inner_tag_style .= "color:$tag_color !important;";
-
-    return [
-        'section' => $style,
-        'title'   => $inner_title_style,
-        'text'    => $inner_text_style,
-        'tag'     => $inner_tag_style,
-    ];
-}
-
-/**
  * Inline icon set (Lucide geometry, 24×24 stroke). SVG rather than an icon font
  * so the page keeps working without a webfont request — and per house style,
  * every other template here inlines its icons too.
@@ -186,7 +146,7 @@ $vabout_img = get_template_directory_uri() . '/assets/img/about/';
         $hero_tag      = vance_get_theme_mod('vance_about_hero_tag', 'About Vance Medical Hub');
         $hero_title    = vance_get_theme_mod('vance_about_hero_title', 'Trusted by Patients.<br><span class="highlight">Driven by Science.</span>');
         $hero_desc     = vance_get_theme_mod('vance_about_hero_desc', 'We bridge pharmaceutical expertise with nutritional science to empower patients living with gastrointestinal conditions, delivering evidence-based care you can trust.');
-        $styles        = vance_get_style_string('vance_about_hero');
+        $styles        = vance_page_style_overrides('vance_about_hero');
 
         // Existing per-page overlay slider (0–100, default 78); bottom stop darkens for the vignette.
         $ov     = max(0, min(100, absint(vance_get_theme_mod('vance_about_hero_overlay', 78)))) / 100;
@@ -297,7 +257,7 @@ $vabout_img = get_template_directory_uri() . '/assets/img/about/';
         $btn_url = get_theme_mod($prefix . '_btn_url', '#');
         $layout  = get_theme_mod($prefix . '_layout', 'img-left');
         $badge   = get_theme_mod($prefix . '_img_badge', $p === 1 ? 'Quality-Controlled Production' : '');
-        $styles  = vance_get_style_string($prefix);
+        $styles  = vance_page_style_overrides($prefix);
         $checks  = array_filter(array(
             get_theme_mod($prefix . '_check1', $pd['checks'][0]),
             get_theme_mod($prefix . '_check2', $pd['checks'][1]),
@@ -354,7 +314,7 @@ $vabout_img = get_template_directory_uri() . '/assets/img/about/';
         $mission_title = vance_get_theme_mod('vance_about_mission_title', 'Bridging Science &amp; <span class="highlight">Patient Wellbeing</span>');
         $mission_desc  = vance_get_theme_mod('vance_about_mission_desc',  'At Vance Medical, our mission is to empower patients living with chronic gastrointestinal conditions by making world-class clinical nutrition science accessible, actionable, and personal.');
         $mission_img   = vance_get_theme_mod('vance_about_mission_img', $vabout_img . 'diverse-patients-clinic.jpg');
-        $styles        = vance_get_style_string('vance_about_mission');
+        $styles        = vance_page_style_overrides('vance_about_mission');
 
         $val_defaults = array(
             1 => array('Evidence-Based', 'Every product and piece of content meets the highest scientific and regulatory standards, rooted in cited clinical research.', 'microscope'),
@@ -399,7 +359,7 @@ $vabout_img = get_template_directory_uri() . '/assets/img/about/';
         $prod_tag   = vance_get_theme_mod('vance_about_prod_tag',   'Why Patients Trust Us');
         $prod_title = vance_get_theme_mod('vance_about_prod_title', 'Built on Decades of Clinical Excellence');
         $prod_desc  = vance_get_theme_mod('vance_about_prod_desc',  '');
-        $styles     = vance_get_style_string('vance_about_product');
+        $styles     = vance_page_style_overrides('vance_about_product');
 
         $feat_defaults = array(
             1 => array('Nutrition-First Approach', 'Our team of gastroenterologists, dietitians, and pharmaceutical scientists develop solutions that fit naturally into your daily life.', 'heart',    'wellness-kitchen.jpg'),
@@ -493,7 +453,7 @@ $vabout_img = get_template_directory_uri() . '/assets/img/about/';
         $plat_img   = vance_get_theme_mod('vance_about_digital_img', $vabout_img . 'digital-health-companion.png');
         $float1     = vance_get_theme_mod('vance_about_float1_label', 'Secure & Private');
         $float2     = vance_get_theme_mod('vance_about_float2_label', '24/7 Access');
-        $styles     = vance_get_style_string('vance_about_platform');
+        $styles     = vance_page_style_overrides('vance_about_platform');
 
         $plat_defaults = array(
             1 => array('Clinical Content Hub', 'Clinical research and patient education curated by gastroenterologists and dietitians.', 'book',      home_url('/gastro-health-explained/')),
@@ -554,7 +514,7 @@ $vabout_img = get_template_directory_uri() . '/assets/img/about/';
         $cta_btn2_lbl = vance_get_theme_mod('vance_about_cta_btn2_label', 'Speak to Our Team');
         $cta_btn2_url = vance_get_theme_mod('vance_about_cta_btn2_url',   '/contact-us/');
         // No hex default here: unset means the navy gradient below, not the legacy orange.
-        $styles       = vance_get_style_string('vance_about_cta');
+        $styles       = vance_page_style_overrides('vance_about_cta');
 
         $reassure = array(
             array(vance_get_theme_mod('vance_about_cta_reassure1', 'Secure & Private'),   'lock'),
