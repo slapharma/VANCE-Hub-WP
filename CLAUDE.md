@@ -776,7 +776,7 @@ of the VanceHubClub panel. The member tiles (section 5) are in `inc/hub-layout.p
 - **Counts.** Five numbers. Each has a default, a smallest and a largest value, in `vance_hub_home_counts()`:
   - `vance_hub_count_sections`: 3, from 1 to 6. Articles in each Latest by section column.
   - `vance_hub_count_more`: 6, from 3 to 12. More to read articles.
-  - `vance_hub_count_library`: 4, from 2 to 7. Library articles, one large and a list.
+  - `vance_hub_count_library`: 5, from 2 to 7. Library articles, one large and a list. Each list row shows a thumbnail to the right of the title when the article has a featured image.
   - `vance_hub_count_recipes`: 2, from 1 to 4. Recipes in each recipe list.
   - `vance_hub_count_quotes`: 4, from 1 to 4. Community quotes.
   A value outside the range goes to the nearest limit. A value that is not a number gives the default.

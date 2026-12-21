@@ -831,10 +831,33 @@ a.vhub-member-tile:hover .vhub-member-tile__cta { text-decoration: underline; }
 .vhub-lib-list > li + li { border-top: 1px solid #E5E7EB; }
 .vhub-lib-item {
 	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 14px 20px;
+	color: var(--vhub-navy);
+}
+.vhub-lib-item__text {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
 	flex-direction: column;
 	gap: 8px;
-	padding: 18px 20px;
-	color: var(--vhub-navy);
+}
+.vhub-lib-item__img {
+	flex: 0 0 96px;
+	width: 96px;
+	height: 72px;
+	object-fit: cover;
+	border-radius: var(--radius-article, 0);
+}
+/* The annotations plugin wraps images in a span; keep that wrapper at the image size. */
+.vhub-lib-item > .vhh-img-wrap { flex: none; }
+.vhub-lib-item__title { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+	.vhub-lib-item { gap: 12px; padding: 12px 16px; }
+	.vhub-lib-item__img { flex-basis: 72px; width: 72px; height: 54px; }
 }
 .vhub-lib-item__title {
 	font-size: 17px;

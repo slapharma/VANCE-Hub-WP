@@ -423,8 +423,14 @@ foreach ( vance_hub_block_order() as $vhub_block ) {
 			<ul class="vhub-lib-list">
 				<?php foreach ( $vhub_posts as $vhub_p ) : ?>
 					<li><a class="vhub-lib-item" href="<?php echo esc_url( $vhub_p['url'] ); ?>">
-						<?php if ( '' !== $vhub_p['cat'] ) : ?><span class="vhub-tag vhub-tag--purple"><?php echo esc_html( $vhub_p['cat'] ); ?></span><?php endif; ?>
-						<h3 class="vhub-lib-item__title"><?php echo esc_html( $vhub_p['title'] ); ?></h3>
+						<div class="vhub-lib-item__text">
+							<?php if ( '' !== $vhub_p['cat'] ) : ?><span class="vhub-tag vhub-tag--purple"><?php echo esc_html( $vhub_p['cat'] ); ?></span><?php endif; ?>
+							<h3 class="vhub-lib-item__title"><?php echo esc_html( $vhub_p['title'] ); ?></h3>
+						</div>
+						<?php /* Thumbnail to the right of the title. alt is the attachment's own text, or "" when it has none: the title beside it names the link. */ ?>
+						<?php if ( '' !== $vhub_p['img'] ) : ?>
+							<img class="vhub-lib-item__img" src="<?php echo esc_url( $vhub_p['img'] ); ?>" alt="<?php echo esc_attr( $vhub_p['alt'] ); ?>" width="96" height="72" loading="lazy" decoding="async">
+						<?php endif; ?>
 					</a></li>
 				<?php endforeach; ?>
 			</ul>

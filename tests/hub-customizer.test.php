@@ -231,7 +231,7 @@ $NEW_SETTINGS = array(
 	'vance_hub_block_order'        => array( 'tools,inside,conditions,community,promo,library,sections,more,join', 'vance_hub_sanitize_block_order', 'vance_hub_sec_home' ),
 	'vance_hub_count_sections'     => array( 3, 'vance_hub_sanitize_count', 'vance_hub_sec_home' ),
 	'vance_hub_count_more'         => array( 6, 'vance_hub_sanitize_count', 'vance_hub_sec_home' ),
-	'vance_hub_count_library'      => array( 4, 'vance_hub_sanitize_count', 'vance_hub_sec_home' ),
+	'vance_hub_count_library'      => array( 5, 'vance_hub_sanitize_count', 'vance_hub_sec_home' ),
 	'vance_hub_count_recipes'      => array( 2, 'vance_hub_sanitize_count', 'vance_hub_sec_home' ),
 	'vance_hub_count_quotes'       => array( 4, 'vance_hub_sanitize_count', 'vance_hub_sec_home' ),
 	'vance_hub_text_hero_pill'     => array( 'Your Gastro Health Community', 'sanitize_text_field', 'vance_hub_sec_home_text' ),
@@ -736,7 +736,7 @@ check( 'default: with the order saved, the reader ignores the retired switch (sa
 check( 'counts: five counts with the agreed defaults and ranges', vance_hub_home_counts() === array(
 	'vance_hub_count_sections' => array( 3, 1, 6, 'Articles in each "Latest by section" column' ),
 	'vance_hub_count_more'     => array( 6, 3, 12, '"More to read" articles' ),
-	'vance_hub_count_library'  => array( 4, 2, 7, 'Library articles (one large and a list)' ),
+	'vance_hub_count_library'  => array( 5, 2, 7, 'Library articles (one large and a list)' ),
 	'vance_hub_count_recipes'  => array( 2, 1, 4, 'Recipes in each recipe list' ),
 	'vance_hub_count_quotes'   => array( 4, 1, 4, 'Community quotes' ),
 ) );
