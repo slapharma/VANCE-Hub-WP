@@ -33,35 +33,6 @@ get_header(); ?>
 
 <main id="main-content">
 
-    <?php
-    // ── Style helper (unique name to avoid collision with other templates) ──
-    function vance_get_style_contact( $prefix, $default_bg = '' ) {
-        $bg       = get_theme_mod( $prefix . '_bg', $default_bg );
-        $t_color  = get_theme_mod( $prefix . '_title_color' );
-        $t_size   = get_theme_mod( $prefix . '_title_size' );
-        $tx_color = get_theme_mod( $prefix . '_text_color' );
-        $tx_size  = get_theme_mod( $prefix . '_text_size' );
-        $tag_bg   = get_theme_mod( $prefix . '_tag_bg' );
-        $tag_col  = get_theme_mod( $prefix . '_tag_color' );
-
-        $section = $bg ? "background:$bg;" : '';
-
-        $title = '';
-        if ( $t_color ) $title .= "color:$t_color !important;";
-        if ( $t_size )  $title .= 'font-size:' . ( is_numeric( $t_size ) ? $t_size . 'px' : $t_size ) . ' !important;';
-
-        $text = '';
-        if ( $tx_color ) $text .= "color:$tx_color !important;";
-        if ( $tx_size )  $text .= 'font-size:' . ( is_numeric( $tx_size ) ? $tx_size . 'px' : $tx_size ) . ' !important;';
-
-        $tag = '';
-        if ( $tag_bg  ) $tag .= "background:$tag_bg !important;";
-        if ( $tag_col ) $tag .= "color:$tag_col !important;";
-
-        return compact( 'section', 'title', 'text', 'tag' );
-    }
-    ?>
-
     <!-- ══ HERO SECTION ══════════════════════════════════════════════════ -->
     <?php
     // Two hero designs share this slot, chosen in Customize → Page - Contact Us
@@ -81,7 +52,7 @@ get_header(); ?>
     $hero_title    = vance_get_theme_mod( 'vance_contact_hero_title', 'We\'d Love to <span class="highlight">Hear From You</span>' );
     $hero_desc     = vance_get_theme_mod( 'vance_contact_hero_desc',  'Whether you\'re a patient, healthcare professional, researcher, or media contact, our team is here to help. Reach out and we\'ll respond within one business day.' );
 
-    $hero_styles   = vance_get_style_contact( 'vance_contact_hero' );
+    $hero_styles   = vance_page_style_overrides( 'vance_contact_hero' );
     $hero_overlay  = max(0, min(100, absint(vance_get_theme_mod('vance_contact_hero_overlay', 78)))) / 100;
     $hero_overlay_bottom = min(1, $hero_overlay + 0.15);
     $hero_bg_style = "background: linear-gradient(rgba(10,25,41,{$hero_overlay}), rgba(10,25,41,{$hero_overlay_bottom})), url('" . esc_url( $hero_img ) . "') no-repeat center center; background-size: cover;";

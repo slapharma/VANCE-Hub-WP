@@ -1550,6 +1550,56 @@ function vance_page_hero_spotlight_pillars() {
 }
 
 /**
+ * Per-section Customizer style overrides (colour and size) for one section.
+ *
+ * Reads the plain get_theme_mod() keys <prefix>_bg, _title_color, _title_size,
+ * _text_color, _text_size, _tag_bg and _tag_color. A numeric size gets px; any
+ * other size is printed as typed. A falsy value prints nothing.
+ *
+ * Used by page-about.php and page-contact-us.php.
+ *
+ * @param string $prefix     Setting prefix, e.g. 'vance_about_hero'.
+ * @param string $default_bg Background used when none is saved.
+ * @return array{section: string, title: string, text: string, tag: string}
+ */
+function vance_page_style_overrides( $prefix, $default_bg = '' ) {
+	$bg        = get_theme_mod( $prefix . '_bg', $default_bg );
+	$t_color   = get_theme_mod( $prefix . '_title_color' );
+	$t_size    = get_theme_mod( $prefix . '_title_size' );
+	$tx_color  = get_theme_mod( $prefix . '_text_color' );
+	$tx_size   = get_theme_mod( $prefix . '_text_size' );
+	$tag_bg    = get_theme_mod( $prefix . '_tag_bg' );
+	$tag_color = get_theme_mod( $prefix . '_tag_color' );
+
+	$style = $bg ? "background:$bg;" : '';
+
+	$inner_title_style = '';
+	if ( $t_color ) { $inner_title_style .= "color:$t_color !important;"; }
+	if ( $t_size ) {
+		$t_size = is_numeric( $t_size ) ? $t_size . 'px' : $t_size;
+		$inner_title_style .= "font-size:$t_size !important;";
+	}
+
+	$inner_text_style = '';
+	if ( $tx_color ) { $inner_text_style .= "color:$tx_color !important;"; }
+	if ( $tx_size ) {
+		$tx_size = is_numeric( $tx_size ) ? $tx_size . 'px' : $tx_size;
+		$inner_text_style .= "font-size:$tx_size !important;";
+	}
+
+	$inner_tag_style = '';
+	if ( $tag_bg ) { $inner_tag_style .= "background:$tag_bg !important;"; }
+	if ( $tag_color ) { $inner_tag_style .= "color:$tag_color !important;"; }
+
+	return array(
+		'section' => $style,
+		'title'   => $inner_title_style,
+		'text'    => $inner_text_style,
+		'tag'     => $inner_tag_style,
+	);
+}
+
+/**
  * Render the spotlight hero for one page.
  *
  * Markup order is media-then-container for the same reason as the homepage
@@ -1573,25 +1623,10 @@ function vance_render_page_hero_spotlight( $page ) {
 
 	$s = vance_page_hero_spotlight_values( $page );
 
-	$fade_from = vance_hex_to_rgb_triple( $s['bg_from'], '236, 245, 245' );
-	$fade_to   = vance_hex_to_rgb_triple( $s['bg_to'], '246, 249, 250' );
-
 	// The title accepts a highlight span, matching both other heroes.
 	$title = wp_kses_post( $s['title'] );
 
-	$style = sprintf(
-		'--vhh-hs-from: %1$s; --vhh-hs-to: %2$s; --vhh-hs-from-rgb: %3$s; --vhh-hs-to-rgb: %4$s; --vhh-hs-title: %5$s; --vhh-hs-intro: %6$s; --vhh-hs-cta-bg: %7$s; --vhh-hs-cta-fg: %8$s; --vhh-hs-cta-hover: %9$s; --vhh-hs-card-bg: %10$s;',
-		esc_attr( $s['bg_from'] ),
-		esc_attr( $s['bg_to'] ),
-		esc_attr( $fade_from ),
-		esc_attr( $fade_to ),
-		esc_attr( $s['title_color'] ),
-		esc_attr( $s['intro_color'] ),
-		esc_attr( $s['btn1_bg_color'] ),
-		esc_attr( $s['btn1_text_color'] ),
-		esc_attr( $s['btn1_hover_bg'] ),
-		esc_attr( $s['card_bg_color'] )
-	);
+	$style = vance_hero_spotlight_style_attr( $s );
 
 	switch ( $c['slot'] ) {
 		case 'lines':
