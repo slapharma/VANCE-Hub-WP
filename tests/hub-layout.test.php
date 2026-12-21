@@ -204,6 +204,10 @@ function vance_quiz_steps() { return array_fill( 0, $GLOBALS['SURVEY_STEPS'], 's
 function vance_page_hero_spotlight_recipe_stats() { return $GLOBALS['RECIPE_CELLS']; }
 function vance_gi_page_url( $slug ) { return 'https://example.test/gi/' . $slug . '/'; }
 function vance_gi_hub_url() { return 'https://example.test/gastro-health-explained/'; }
+/* The discount logo lookup (inc/discount-data.php): one scheme has a logo file here, every other slug has none. */
+function vance_discount_hero_image( $slug ) {
+	return 'blue-light-card' === $slug ? array( 'url' => 'https://example.test/assets/img/discounts/blue-light-card.png', 'alt' => 'Blue Light Card logo', 'bg' => '#1D4ED8' ) : null;
+}
 
 /* Post and term accessors. */
 /*
@@ -229,7 +233,8 @@ class WP_Query {
 	}
 }
 function post_obj( $id, $title, $content = '' ) {
-	$post = (object) array( 'ID' => $id, 'post_title' => $title, 'post_content' => $content, 'post_type' => 'post' );
+	// post_name is read by the discount logo lookup, so every fixture post has one.
+	$post = (object) array( 'ID' => $id, 'post_title' => $title, 'post_content' => $content, 'post_type' => 'post', 'post_name' => 'post-' . $id );
 	$GLOBALS['POSTS_BY_ID'][ $id ] = $post;
 	return $post;
 }
@@ -1054,6 +1059,19 @@ check( 'more: the fourth item of a full column is dropped', strpos( $MORE, '/p/8
 check( 'more: no category tag in an item (the column heading names the source)', strpos( $MORE, 'vhub-tag' ) === false );
 check( 'more: the thumbnail keeps its own description, and sits after the title', preg_match( '#vhub-more-item__title">Article 801</span>\s*<img class="vhub-more-item__img" src="https://example\.test/wp-content/uploads/handout\.jpg" alt="A handout cover"#', $MORE ) === 1 );
 check( 'more: an item with no picture prints no <img> (control: exactly one item has one)', substr_count( $MORE, '<img' ) === 1 );
+// Download icons and discount logos. Fixture: handout 801 has a picture; 802 and 803 have none;
+// discount 901 has no logo file; discount 902 (post_name blue-light-card) has one.
+preg_match( '#<a class="vhub-more-item" href="https://example\.test/p/801/">.*?</a>#s', $MORE, $ITEM_801 );
+preg_match( '#<a class="vhub-more-item" href="https://example\.test/p/901/">.*?</a>#s', $MORE, $ITEM_901 );
+check( 'more icon: each Patient Downloads item with no picture gets one aria-hidden download svg (802 and 803, two in all)', substr_count( $MORE, '<span class="vhub-more-item__icon" aria-hidden="true"><svg class="vhub-icon"' ) === 2 );
+check( 'more icon: the icon is the download glyph (tray and arrow path)', strpos( $MORE, '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>' ) !== false );
+check( 'more icon: control, with the icon spans renamed the count is 0, so the count check would fail', substr_count( str_replace( 'vhub-more-item__icon', 'vhub-more-item__gone', $MORE ), '<span class="vhub-more-item__icon" aria-hidden="true"><svg class="vhub-icon"' ) !== 2 );
+check( 'more icon: a Patient Downloads item with a picture keeps its <img> and gets no icon (handout 801)', isset( $ITEM_801[0] ) && strpos( $ITEM_801[0], '<img class="vhub-more-item__img" src="https://example.test/wp-content/uploads/handout.jpg" alt="A handout cover"' ) !== false && strpos( $ITEM_801[0], 'vhub-more-item__icon' ) === false );
+check( 'more icon: control, an icon planted in the picture item would be seen by the no-icon test', isset( $ITEM_801[0] ) && strpos( $ITEM_801[0] . '<span class="vhub-more-item__icon"></span>', 'vhub-more-item__icon' ) !== false );
+check( 'more icon: a discount with no logo file prints neither a picture nor an icon (901)', isset( $ITEM_901[0] ) && strpos( $ITEM_901[0], 'Article 901' ) !== false && strpos( $ITEM_901[0], '<img' ) === false && strpos( $ITEM_901[0], 'vhub-more-item__icon' ) === false );
+check( 'more icon: control, an icon planted in the no-logo discount would be seen by the no-icon test', isset( $ITEM_901[0] ) && strpos( $ITEM_901[0] . '<span class="vhub-more-item__icon"></span>', 'vhub-more-item__icon' ) !== false );
+check( 'more icon: the icon sits only in the Patient Downloads column, between its heading and Gastro Recipes', strpos( $MORE, 'Patient Downloads' ) < strpos( $MORE, 'vhub-more-item__icon' ) && strrpos( $MORE, 'vhub-more-item__icon' ) < strpos( $MORE, 'Gastro Recipes' ) );
+check( 'more icon: control, an icon planted after the UK Discounts heading would fail the column check', strrpos( $MORE . '<span class="vhub-more-item__icon"></span>', 'vhub-more-item__icon' ) > strpos( $MORE, 'UK Discounts' ) );
 // Dedupe across the featured card, the library list and both new blocks.
 preg_match_all( '#href="https://example\.test/p/(\d+)/"#', $HTML, $LINKS );
 $COUNTS_BY_ID = array_count_values( $LINKS[1] );
@@ -1072,6 +1090,17 @@ check( 'queries: every article query skips the row count and sticky posts', coun
 check( 'queries: each content query primes its featured images in one go (library, two sections, three More columns)', $GLOBALS['THUMB_PRIMES'] === 6 );
 check( 'queries: the second section query excludes what the first one used', isset( $POST_QUERIES[2]['post__not_in'] ) && in_array( 721, $POST_QUERIES[2]['post__not_in'], true ) );
 check( 'blocks: every non-article image still has a non-empty alt', imgs_without_alt( $HTML, false ) === array() );
+
+// A discount whose scheme has a logo file: the logo is the picture, on the scheme's own colour.
+arrange();
+seed_article_blocks();
+$GLOBALS['POSTS_BY_ID'][902]->post_name = 'blue-light-card';
+$LOGO_HTML = render_home( false );
+$LOGO_MORE = section_html( $LOGO_HTML, 'vhub-more' );
+preg_match( '#<a class="vhub-more-item" href="https://example\.test/p/902/">.*?</a>#s', $LOGO_MORE, $ITEM_902 );
+check( 'more logo: a discount with a logo file prints it as the picture, on its colour, with empty alt (902)', isset( $ITEM_902[0] ) && strpos( $ITEM_902[0], '<img class="vhub-more-item__img vhub-more-item__img--logo" style="background:#1D4ED8;" src="https://example.test/assets/img/discounts/blue-light-card.png" alt=""' ) !== false );
+check( 'more logo: the logo discount prints no icon', isset( $ITEM_902[0] ) && strpos( $ITEM_902[0], 'vhub-more-item__icon' ) === false );
+check( 'more logo: control, with the logo class removed the logo test would fail', isset( $ITEM_902[0] ) && strpos( str_replace( ' vhub-more-item__img--logo', '', $ITEM_902[0] ), '<img class="vhub-more-item__img vhub-more-item__img--logo"' ) === false );
 
 arrange();
 seed_article_blocks();

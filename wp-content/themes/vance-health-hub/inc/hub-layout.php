@@ -1446,13 +1446,27 @@ function vance_hub_more_columns( $per = 3 ) {
 		vance_hub_prime_thumbnails( $query );
 		$rows = array();
 		foreach ( $query->posts as $post ) {
-			$img    = get_the_post_thumbnail_url( $post, 'thumbnail' );
+			$img = get_the_post_thumbnail_url( $post, 'thumbnail' );
+			$alt = function_exists( 'vance_thumbnail_alt' ) ? vance_thumbnail_alt( $post->ID ) : '';
+			$bg  = '';
+			// Discounts have no featured image. Their picture is the scheme's own logo,
+			// in the theme's static lookup (inc/discount-data.php). A scheme with no
+			// logo file shows no picture, as before.
+			if ( 'discounts' === $spec['key'] && function_exists( 'vance_discount_hero_image' ) ) {
+				$logo = vance_discount_hero_image( $post->post_name );
+				$img  = $logo ? $logo['url'] : '';
+				$alt  = '';
+				$bg   = $logo ? $logo['bg'] : '';
+			}
 			$rows[] = array(
 				'id'    => (int) $post->ID,
 				'title' => get_the_title( $post ),
 				'url'   => get_permalink( $post ),
 				'img'   => $img ? $img : '',
-				'alt'   => function_exists( 'vance_thumbnail_alt' ) ? vance_thumbnail_alt( $post->ID ) : '',
+				'alt'   => $alt,
+				'bg'    => $bg,
+				// Patient Downloads items show a download icon tile in place of a picture.
+				'icon'  => 'downloads' === $spec['key'] ? 'download' : '',
 			);
 		}
 		if ( ! empty( $rows ) ) {
@@ -1477,6 +1491,7 @@ function vance_hub_icon( $name ) {
 		'check'     => '<path d="M5 12l5 5L20 7"/>',
 		'person'    => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
 		'book'      => '<path d="M4 5h7v14H4zM13 5h7v14h-7z"/>',
+		'download'  => '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
 	);
 	if ( ! isset( $paths[ $name ] ) ) {
 		return '';
