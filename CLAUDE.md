@@ -779,8 +779,8 @@ of the VanceHubClub panel. The member tiles (section 5) are in `inc/hub-layout.p
   title. `vance_hub_more_columns()` reads them. A column with nothing in it is left out, and with no column
   the block prints nothing. Each column is its own newest N and skips nothing, so a recent handout can show
   in the library and here, and recipes can show in the recipe block too. This is on purpose. The discount post
-  type does not support featured images (`inc/discount-cpt.php`), so its rows have no thumbnail until that
-  support is added.
+  type supports a featured image (`inc/discount-cpt.php`). A scheme with no image shows a row with no
+  thumbnail. Only the home page column reads it; the discounts page and the scheme page do not.
 - **Counts.** Five numbers. Each has a default, a smallest and a largest value, in `vance_hub_home_counts()`:
   - `vance_hub_count_sections`: 3, from 1 to 6. Articles in each Latest by section column.
   - `vance_hub_count_more`: 3, from 1 to 6. Items in each More to read column.

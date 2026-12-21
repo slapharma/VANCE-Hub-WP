@@ -47,7 +47,9 @@ function vance_discount_register_cpt() {
 			'show_in_nav_menus'  => false,
 			'show_in_admin_bar'  => false,
 			'show_in_rest'       => false, // Classic editor + hand-coded meta boxes, no ACF — matches vance_recipe.
-			'supports'           => array( 'title', 'editor' ), // Editor field unused on the card/single but kept for an admin-only long-form note; not rendered front-end.
+			// Editor field unused on the card/single but kept for an admin-only long-form note; not rendered front-end.
+			// Thumbnail: the optional picture shown beside the title in the home page "More to read" column.
+			'supports'           => array( 'title', 'editor', 'thumbnail' ),
 			'has_archive'        => false, // /gastro-discounts/ is a Page template, not a CPT archive — plan §5.
 			'rewrite'            => array( 'slug' => 'gastro-discount', 'with_front' => false ),
 			'query_var'          => true,
