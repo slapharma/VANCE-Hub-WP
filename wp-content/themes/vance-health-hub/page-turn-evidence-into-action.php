@@ -110,7 +110,7 @@ $evd_cta_text_color   = vance_get_theme_mod( 'vance_evidence_cta_text_color',  '
                 <h1 style="<?php echo $h1_inline_style; ?>"><?php echo wp_kses_post( $hero_title ); ?></h1>
                 <p style="<?php echo $p_inline_style; ?>"><?php echo esc_html( $hero_desc ); ?></p>
                 <div class="hero-actions" style="margin-top: 24px;">
-                    <a href="<?php echo esc_url( $hero_btn1_link ); ?>" class="btn btn-primary" id="evd-hero-join-btn"><?php echo esc_html( $hero_btn1 ); ?></a>
+                    <a href="<?php echo esc_url( $hero_btn1_link ); ?>" class="btn btn-primary" id="evd-hero-join-btn" data-vance-signup><?php echo esc_html( $hero_btn1 ); ?></a>
                 </div>
             </div>
         </div>
@@ -278,30 +278,12 @@ $evd_cta_text_color   = vance_get_theme_mod( 'vance_evidence_cta_text_color',  '
             <h2 style="color: <?php echo esc_attr( $evd_cta_title_color ); ?>; margin-bottom: 16px;"><?php echo esc_html( $cta_title ); ?></h2>
             <p class="max-600" style="font-size: 18px; margin-bottom: 32px; color: <?php echo esc_attr( $evd_cta_text_color ); ?>;"><?php echo esc_html( $cta_desc ); ?></p>
             <div class="hero-actions" style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
-                <a href="<?php echo esc_url( $cta_btn1_link ); ?>" class="btn btn-primary" id="evd-cta-join-btn"><?php echo esc_html( $cta_btn1 ); ?></a>
+                <a href="<?php echo esc_url( $cta_btn1_link ); ?>" class="btn btn-primary" id="evd-cta-join-btn" data-vance-signup><?php echo esc_html( $cta_btn1 ); ?></a>
                 <a href="<?php echo esc_url( $cta_btn2_link ); ?>" class="btn btn-outline" style="border-color: rgba(255,255,255,0.4); color: white;"><?php echo esc_html( $cta_btn2 ); ?></a>
             </div>
         </div>
     </section>
 
 </main>
-
-<script>
-// Open the sitewide quick-signup overlay (inc/register-modal.php, loaded globally
-// via footer.php) instead of navigating to /login/?tab=signup. Href stays as a
-// progressive-enhancement fallback for no-JS / VanceRegisterModal unavailable.
-(function () {
-    [ 'evd-hero-join-btn', 'evd-cta-join-btn' ].forEach( function ( id ) {
-        var btn = document.getElementById( id );
-        if ( ! btn ) { return; }
-        btn.addEventListener( 'click', function ( e ) {
-            if ( window.VanceRegisterModal && typeof window.VanceRegisterModal.open === 'function' ) {
-                e.preventDefault();
-                window.VanceRegisterModal.open( {} );
-            }
-        } );
-    } );
-})();
-</script>
 
 <?php get_footer(); ?>

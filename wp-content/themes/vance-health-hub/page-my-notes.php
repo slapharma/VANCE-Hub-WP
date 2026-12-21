@@ -68,7 +68,6 @@ if ( is_array( $saved_chats ) ) {
         .btn-pdf:hover { background: #f8fafc; color: #0f172a; border-color: #cbd5e1; }
         .status-msg { margin-right: 16px; font-size: 13px; color: #10b981; opacity: 0; transition: opacity 0.3s; }
     </style>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 </head>
 <body>
 
