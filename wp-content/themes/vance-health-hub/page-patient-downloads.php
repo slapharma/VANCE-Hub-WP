@@ -70,7 +70,7 @@ $vpd_downloads = array(
 	),
 	array(
 		'slug'  => 'ibd-flare-survival-guide',
-		'title' => 'The IBD Flare Survival Guide',
+		'title' => 'The Gastro Flare Plan',
 		'tag'   => 'Flare Management',
 		'desc'  => 'What to do in the first 48 hours when your symptoms suddenly get worse.',
 		'file'  => 'Vance-Health-Hub-IBD-Flare-Survival-Guide.pdf',
