@@ -197,7 +197,7 @@ $is_redesigned = in_array( $slug, $redesigned_conditions, true );
         'microscopic-colitis'      => [ 3, [ [ 'Women 60+', 'Most commonly affects women over the age of 60' ], [ 'Normal scope', 'Colon looks completely normal during colonoscopy' ], [ 'Treatable', 'Symptoms often settle well with targeted treatment' ] ] ],
         'irritable-bowel-syndrome' => [ 3, [ [ '1 in 7', 'Adults are thought to have IBS symptoms' ], [ '~2x more', 'Common in women than in men' ], [ '3 types', 'IBS-D, IBS-C and IBS-M' ] ] ],
         'colorectal-cancer'        => [ 2, [ [ '9 in 10', 'Survive bowel cancer when it is found at the earliest stage' ], [ '4th', 'Most common cancer in the UK' ] ] ],
-        'diverticular-disease'     => [ 3, [ [ '50%+', 'Of people over 50 have diverticula' ], [ '~25%', 'Will develop symptoms at some point' ], [ 'Treatable', 'Most cases managed with diet and lifestyle changes' ] ] ],
+        'diverticular-disease'     => [ 3, [ [ 'Up to 65%', 'Of people over 65 have diverticula' ], [ '10–15%', 'Of people with diverticula develop symptoms' ], [ 'Treatable', 'Most cases managed with diet and lifestyle changes' ] ] ],
     ];
     $cp_nav = [
         'inflammatory-bowel-disease' => [ 'what-is-ibd' => 'What is IBD?', 'types' => 'Types', 'symptoms' => 'Symptoms', 'causes' => 'Causes', 'diagnosis' => 'Diagnosis', 'treatment' => 'Treatment' ],

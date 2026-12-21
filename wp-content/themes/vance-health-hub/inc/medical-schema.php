@@ -165,7 +165,7 @@ function vance_gi_condition_medical() {
 			'name'         => 'Diverticular Disease',
 			'alternate'    => '',
 			'anatomy'      => 'Colon',
-			'epidemiology' => 'More than half of people over 50 have diverticula, and around a quarter will develop symptoms at some point.',
+			'epidemiology' => 'Up to 65% of people over 65 have diverticula, and about 10 to 15% of people with diverticula develop symptoms.',
 			'symptoms'     => array(
 				'Abdominal pain, usually in the lower left side',
 				'Pain that eases after passing wind or a stool',

@@ -43,6 +43,10 @@ cd tests && php recipe-labels.test.php
 ```
 
 ```bash
+cd tests && php diverticular-stats.test.php
+```
+
+```bash
 cd tests && php hub-layout.test.php
 ```
 
