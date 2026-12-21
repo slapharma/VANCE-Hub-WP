@@ -438,8 +438,7 @@ function vance_hub_article_active() {
  * @return bool
  */
 function vance_hub_article_is_download( $post_id ) {
-	$file = (string) get_post_meta( $post_id, '_vpd_pdf_file', true );
-	return '' !== $file && file_exists( get_template_directory() . '/assets/downloads/' . $file );
+	return vance_patient_download_is_handout( $post_id );
 }
 
 /**

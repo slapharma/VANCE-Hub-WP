@@ -88,6 +88,20 @@ function vance_patient_download_hero_siblings( $post_id ) {
 }
 
 /**
+ * True when the post is a Patient Downloads handout: it carries
+ * `_vpd_pdf_file` and that file is in assets/downloads/. single.php, the
+ * article layout (inc/hub-article.php) and the hero below all ask this, so
+ * they cannot disagree.
+ *
+ * @param int $post_id Post ID.
+ * @return bool
+ */
+function vance_patient_download_is_handout( $post_id ) {
+	$file = (string) get_post_meta( $post_id, '_vpd_pdf_file', true );
+	return '' !== $file && file_exists( get_template_directory() . '/assets/downloads/' . $file );
+}
+
+/**
  * The hero itself. Called from single.php in place of the classic oped-hero
  * when the post carries `_vpd_pdf_file`.
  *
@@ -120,10 +134,11 @@ function vance_patient_download_hero_siblings( $post_id ) {
  * @param int $post_id
  */
 function vance_render_patient_download_hero( $post_id ) {
-	$pdf_file = get_post_meta( $post_id, '_vpd_pdf_file', true );
-	if ( ! $pdf_file || ! file_exists( get_template_directory() . '/assets/downloads/' . $pdf_file ) ) {
+	if ( ! vance_patient_download_is_handout( $post_id ) ) {
 		return;
 	}
+
+	$pdf_file = get_post_meta( $post_id, '_vpd_pdf_file', true );
 
 	$eyebrow  = get_post_meta( $post_id, '_vpd_eyebrow', true );
 	$eyebrow  = $eyebrow ? $eyebrow : __( 'Patient Handout', 'vance-health-hub' );

@@ -157,6 +157,7 @@ require_once $THEME . '/inc/hub-brand.php';
 require_once $THEME . '/inc/hub-community-settings.php';
 require_once $THEME . '/inc/hub-reset.php';
 require_once $THEME . '/inc/hub-golive.php';
+require_once $THEME . '/inc/patient-download-hero.php';
 require_once $THEME . '/inc/hub-article.php';
 require_once $THEME . '/inc/hub-dashboard-features.php';
 require_once $THEME . '/inc/hub-tool-result.php';
