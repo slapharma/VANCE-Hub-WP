@@ -175,7 +175,7 @@ function vance_hub_join_href() {
 function vance_hub_home_counts() {
 	return array(
 		'vance_hub_count_sections' => array( 3, 1, 6, __( 'Articles in each "Latest by section" column', 'vance-health-hub' ) ),
-		'vance_hub_count_more'     => array( 6, 3, 12, __( '"More to read" articles', 'vance-health-hub' ) ),
+		'vance_hub_count_more'     => array( 3, 1, 6, __( '"More to read" items in each column', 'vance-health-hub' ) ),
 		'vance_hub_count_library'  => array( 5, 2, 7, __( 'Library articles (one large and a list)', 'vance-health-hub' ) ),
 		'vance_hub_count_recipes'  => array( 2, 1, 4, __( 'Recipes in each recipe list', 'vance-health-hub' ) ),
 		'vance_hub_count_quotes'   => array( 4, 1, 4, __( 'Community quotes', 'vance-health-hub' ) ),

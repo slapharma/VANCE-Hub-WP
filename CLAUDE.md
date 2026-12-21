@@ -769,13 +769,21 @@ of the VanceHubClub panel. The member tiles (section 5) are in `inc/hub-layout.p
   have no control. Their settings stay registered, so a value saved earlier stays valid and the reader
   can still read it. A saved "off" still hides its block until the block order is saved once. After
   that, the block order decides and the switches are ignored.
-- **Fixed data order.** The three article blocks query in this order: library, then Latest by section,
+- **Fixed data order.** The article blocks query in this order: library, then Latest by section,
   then More to read. Each later query skips the articles that came before it, so no article appears twice.
-  A block that is off runs no query and adds no article. With Latest by section off, More to read
-  takes the next posts. A block that is not in the order runs no query at all.
+  A block that is off runs no query and adds no article. A block that is not in the order runs no query at all.
+- **More to read.** Three columns, one per source, in this order: Patient Downloads (the posts in the
+  `patient-handouts` category, linked to `/patient-downloads/`), Gastro Recipes (the `vance_recipe` post
+  type, linked to `/gastro-meal-planner/`) and UK Discounts & Access (the `vance_discount` post type, linked
+  to `/gastro-discounts/`). Each column shows the newest items, with a small thumbnail to the right of the
+  title. `vance_hub_more_columns()` reads them. A column with nothing in it is left out, and with no column
+  the block prints nothing. Each column is its own newest N and skips nothing, so a recent handout can show
+  in the library and here, and recipes can show in the recipe block too. This is on purpose. The discount post
+  type does not support featured images (`inc/discount-cpt.php`), so its rows have no thumbnail until that
+  support is added.
 - **Counts.** Five numbers. Each has a default, a smallest and a largest value, in `vance_hub_home_counts()`:
   - `vance_hub_count_sections`: 3, from 1 to 6. Articles in each Latest by section column.
-  - `vance_hub_count_more`: 6, from 3 to 12. More to read articles.
+  - `vance_hub_count_more`: 3, from 1 to 6. Items in each More to read column.
   - `vance_hub_count_library`: 5, from 2 to 7. Library articles, one large and a list. Each list row shows a thumbnail to the right of the title when the article has a featured image.
   - `vance_hub_count_recipes`: 2, from 1 to 4. Recipes in each recipe list.
   - `vance_hub_count_quotes`: 4, from 1 to 4. Community quotes.
