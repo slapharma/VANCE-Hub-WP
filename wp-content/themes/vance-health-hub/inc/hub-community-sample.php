@@ -366,16 +366,8 @@ function vance_community_sample_lock_key() {
  */
 function vance_community_sample_load( $now = null ) {
 	$lock = vance_community_sample_lock_key();
-	if ( ! add_option( $lock, (string) time(), '', 'no' ) ) {
-		if ( time() - (int) get_option( $lock, 0 ) < 10 * MINUTE_IN_SECONDS ) {
-			return 0;
-		}
-		// A dead load's lock: delete it, then take it with the same atomic add,
-		// so two requests that both see the old lock cannot both win.
-		delete_option( $lock );
-		if ( ! add_option( $lock, (string) time(), '', 'no' ) ) {
-			return 0;
-		}
+	if ( ! vance_community_option_lock_take( $lock, 10 * MINUTE_IN_SECONDS ) ) {
+		return 0;
 	}
 	try {
 		return vance_community_sample_count() > 0 ? 0 : vance_community_sample_insert( $now );

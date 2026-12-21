@@ -450,6 +450,34 @@ vance_community_seed_spaces();
 check( 'seed lock: a lock older than a minute (a dead request) is taken over, and all eight are made', 8 === count( get_terms( array( 'taxonomy' => 'vance_space' ) ) ) );
 check( 'seed lock: the lock is released after the seed', ! array_key_exists( 'vance_community_spaces_seed_lock', $GLOBALS['WP']['options'] ) );
 
+// Lock helper boundary. The helper refuses while time() - stored < ttl. So an
+// age of 59 s with a 60 s TTL is held, and an age equal to the TTL (60 s) is
+// NOT held: the test uses `<`, not `<=`, so age == ttl is taken over.
+// Clock note: the helper reads time() itself, so a second boundary crossed
+// between the add_option() below and the helper call would make the 59 s lock
+// read as 60 s. The window is microseconds; there is no clock to inject.
+arrange_unseeded();
+$LOCK59 = (string) ( time() - 59 );
+add_option( 'lock_test_59', $LOCK59 );
+check( 'lock helper: a lock 59 s old with a 60 s TTL is held, so the take is refused', false === vance_community_option_lock_take( 'lock_test_59', 60 ) );
+check( 'lock helper: a refused take leaves the stored lock time as it was', $LOCK59 === get_option( 'lock_test_59' ) );
+
+arrange_unseeded();
+$LOCK61 = (string) ( time() - 61 );
+add_option( 'lock_test_61', $LOCK61 );
+check( 'lock helper: a lock 61 s old with a 60 s TTL is taken over', true === vance_community_option_lock_take( 'lock_test_61', 60 ) );
+check( 'lock helper: a taken-over lock stores a fresh time, not the old one', (int) get_option( 'lock_test_61' ) >= time() - 5 );
+
+arrange_unseeded();
+$LOCK60 = (string) ( time() - 60 );
+add_option( 'lock_test_60', $LOCK60 );
+check( 'lock helper: a lock exactly 60 s old (age equal to the TTL) is taken over', true === vance_community_option_lock_take( 'lock_test_60', 60 ) );
+
+arrange_unseeded();
+add_option( 'lock_test_abc', 'abc' );
+check( 'lock helper: a non-numeric stored value counts as expired and is taken over', true === vance_community_option_lock_take( 'lock_test_abc', 60 ) );
+check( 'lock helper: the non-numeric value is replaced by a fresh time', (int) get_option( 'lock_test_abc' ) >= time() - 5 );
+
 arrange_unseeded();
 vance_community_seed_spaces();
 check( 'seed lock: a normal seed leaves no lock behind', ! array_key_exists( 'vance_community_spaces_seed_lock', $GLOBALS['WP']['options'] ) );
