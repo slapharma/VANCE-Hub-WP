@@ -1228,6 +1228,21 @@ function vance_track_post_view() {
 }
 add_action( 'wp', 'vance_track_post_view' );
 
+/**
+ * Enqueue html2pdf.js, the one copy of the CDN build used for PDF export.
+ * Call it from any template that builds a PDF on click. Never call it from a
+ * flare plan, check-in or other health-record template: the guard test forbids it.
+ */
+function vance_enqueue_html2pdf() {
+    wp_enqueue_script(
+        'html2pdf',
+        'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js',
+        array(),
+        '0.10.1',
+        true
+    );
+}
+
 function vance_health_hub_scripts() {
     // Self-hosted Inter + Outfit (audit P3) — replaces the fonts.googleapis.com
     // stylesheet, an ~845ms render-blocking round trip to a third party on
@@ -1400,17 +1415,27 @@ function vance_health_hub_scripts() {
         );
     }
 
+    // PDF export on the Notes Editor template (page-my-notes.php, which prints wp_footer).
+    // Slug OR template, as the my-notes gate near the end of this file does: the
+    // page may be bound by filename convention rather than by template meta.
+    if ( is_page( 'my-notes' ) || is_page_template( 'page-my-notes.php' ) ) {
+        vance_enqueue_html2pdf();
+    }
+    // PDF export on the dashboard's my-recipes tab. page-dashboard.php picks its tab
+    // from sanitize_text_field( $_GET['tab'] ), so this gate reads it the same way.
+    // is_page('dashboard'), NOT is_page_template('page-dashboard.php'): the dashboard
+    // is resolved by WP's page-{slug}.php filename convention, with no
+    // _wp_page_template meta, so is_page_template() is always false for it (see the
+    // same note on $vance_on_dashboard_my_recipes above).
+    if ( is_page( 'dashboard' ) && isset( $_GET['tab'] ) && 'my-recipes' === sanitize_text_field( $_GET['tab'] ) ) {
+        vance_enqueue_html2pdf();
+    }
+
     // Single recipe page — servings scaler, "Add to meal plan" quick-add
     // modal, and PDF export. html2pdf.js is the same CDN build/version
     // page-dashboard.php already uses for meal-plan PDF export.
     if ( is_singular( 'vance_recipe' ) ) {
-        wp_enqueue_script(
-            'html2pdf',
-            'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js',
-            array(),
-            '0.10.1',
-            true
-        );
+        vance_enqueue_html2pdf();
         wp_enqueue_script(
             'vance-recipe-scale',
             get_template_directory_uri() . '/assets/js/recipe-scale.js',
@@ -1465,13 +1490,7 @@ function vance_health_hub_scripts() {
         // VAT declaration pre-fill (plan §10 step 7) builds its PDF with
         // html2pdf.js — same CDN build/version already used for the recipe
         // meal-plan export, so the browser reuses one cached copy.
-        wp_enqueue_script(
-            'html2pdf',
-            'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js',
-            array(),
-            '0.10.1',
-            true
-        );
+        vance_enqueue_html2pdf();
 
         if ( function_exists( 'vance_discount_vat_modal_markup' ) ) {
             add_action( 'wp_footer', 'vance_discount_vat_modal_markup' );

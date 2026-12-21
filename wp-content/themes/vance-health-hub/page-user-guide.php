@@ -301,7 +301,7 @@ $tools = array(
 						<li><strong>Complete your Health Profile.</strong> A few quick questions personalise the articles, tools and recommendations you see across the whole site.</li>
 					</ol>
 					<p class="vug-note">From that point on, Vance Health Hub isn't a generic health website — it's tuned to your condition, so the research, tools and AI answers you see are actually relevant to your own healthcare journey.</p>
-					<a href="<?php echo esc_url( $vug_join_url ); ?>" class="btn btn-primary"<?php echo $vug_is_logged_in ? '' : ' id="vug-onboarding-join-btn"'; ?>>Join For Free</a>
+					<a href="<?php echo esc_url( $vug_join_url ); ?>" class="btn btn-primary"<?php echo $vug_is_logged_in ? '' : ' data-vance-signup id="vug-onboarding-join-btn"'; ?>>Join For Free</a>
 				</div>
 			</div>
 		</div>
@@ -493,7 +493,7 @@ $tools = array(
 				Free registration takes under a minute and unlocks every feature in this guide.
 			</p>
 			<div class="hero-actions" style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
-				<a href="<?php echo esc_url( $vug_join_url ); ?>" class="btn btn-primary"<?php echo $vug_is_logged_in ? '' : ' id="vug-cta-join-btn"'; ?> style="background: white; color: #008080; border: none;">Register Free</a>
+				<a href="<?php echo esc_url( $vug_join_url ); ?>" class="btn btn-primary"<?php echo $vug_is_logged_in ? '' : ' data-vance-signup id="vug-cta-join-btn"'; ?> style="background: white; color: #008080; border: none;">Register Free</a>
 				<?php echo vug_download_btn( $pdf_url, 'onteal' ); ?>
 				<?php if ( ! $vug_is_logged_in ) : ?>
 				<a href="/login/" class="btn btn-outline" style="border-color: rgba(255,255,255,0.4); color: white;">Already have an account? Sign in</a>
@@ -510,24 +510,5 @@ $tools = array(
 	</div>
 
 </main>
-
-<script>
-// Open the sitewide quick-signup overlay (inc/register-modal.php, loaded globally
-// via footer.php) instead of navigating to /login/?tab=signup — same pattern as
-// page-turn-evidence-into-action.php. Href stays as a progressive-enhancement
-// fallback for no-JS / VanceRegisterModal unavailable.
-(function () {
-    [ 'vug-onboarding-join-btn', 'vug-cta-join-btn' ].forEach( function ( id ) {
-        var btn = document.getElementById( id );
-        if ( ! btn ) { return; }
-        btn.addEventListener( 'click', function ( e ) {
-            if ( window.VanceRegisterModal && typeof window.VanceRegisterModal.open === 'function' ) {
-                e.preventDefault();
-                window.VanceRegisterModal.open( {} );
-            }
-        } );
-    } );
-})();
-</script>
 
 <?php get_footer(); ?>

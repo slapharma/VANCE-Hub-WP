@@ -1834,8 +1834,6 @@ get_header();
                         </div>
                     </div>
 
-                    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-
                     <script>
                     // Saved meal plans: view / rename / delete. Follows the saved-chats
                     // handlers on the VANCE-Ai tab (prompt or confirm, post, reload).

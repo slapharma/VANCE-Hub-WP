@@ -21,6 +21,29 @@ if ( defined( 'VANCE_REGISTER_MODAL_RENDERED' ) ) {
 }
 define( 'VANCE_REGISTER_MODAL_RENDERED', true );
 
+// Click handler for every element with data-vance-signup (the join buttons). It
+// opens the modal instead of following the href. If the modal is missing, or its
+// open() is not a function, nothing is prevented and the browser follows the href
+// to /login/?tab=signup. The lookup happens at click time, because this script
+// runs before the modal's own script below has defined window.VanceRegisterModal.
+// It is printed before the logged-in branch, so logged-in pages keep the same
+// behaviour: the stub's open() exists, so the click is prevented and does nothing.
+?>
+<script>
+(function () {
+    document.addEventListener('click', function (e) {
+        var target = e.target;
+        var btn = target && target.closest ? target.closest('[data-vance-signup]') : null;
+        if (!btn) { return; }
+        var modal = window.VanceRegisterModal;
+        if (!modal || typeof modal.open !== 'function') { return; }
+        e.preventDefault();
+        modal.open({});
+    });
+})();
+</script>
+<?php
+
 if ( is_user_logged_in() ) {
     // Logged-in users never see the register modal — but the JS hook is still
     // exposed so any caller that opens it gets a graceful no-op.
