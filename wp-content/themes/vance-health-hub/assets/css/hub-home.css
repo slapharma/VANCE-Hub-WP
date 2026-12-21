@@ -928,76 +928,61 @@ a.vhub-member-tile:hover .vhub-member-tile__cta { text-decoration: underline; }
 	color: var(--vhub-muted);
 }
 
-/* ---- h3. more to read (article cards stay square) ------------------------ */
+/* ---- h3. more to read: three columns (article cards stay square) -------- */
 
 .vhub-more { gap: 20px; }
-.vhub-more__grid {
+.vhub-more__cols {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 16px;
+	gap: 24px;
 }
-.vhub-more__grid > li { min-width: 0; display: flex; }
-.vhub-card {
-	flex: 1;
+.vhub-more__col { min-width: 0; display: flex; flex-direction: column; }
+.vhub-more__coltitle {
+	padding-bottom: 6px;
+	border-bottom: 3px solid var(--vhub-teal);
+	font-size: 20px;
+	line-height: 1.2;
+	font-weight: 700;
+	color: var(--vhub-navy);
+}
+.vhub-more__coltitle a { color: inherit; }
+.vhub-more__coltitle a:hover { color: var(--vhub-teal-hover); }
+.vhub-more__list {
 	display: flex;
 	flex-direction: column;
 	background: #FFFFFF;
 	border: 1px solid #E5E7EB;
+	border-top: 0;
 	border-radius: var(--radius-article, 0);
-	overflow: hidden;
+}
+.vhub-more__list > li + li { border-top: 1px solid #E5E7EB; }
+.vhub-more-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 14px 16px;
 	color: var(--vhub-navy);
 }
-.vhub-card__media {
-	position: relative;
-	flex: none;
-	aspect-ratio: 16 / 10;
-	overflow: hidden;
-	background: var(--vhub-wash);
-}
-.vhub-card__img {
-	position: absolute;
-	inset: 0;
-	display: block;
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-}
-.vhub-card__meta {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	align-content: center;
-	flex: none;
-	gap: 0 6px;
-	min-height: 0;
-	padding: 6px 18px;
-	background: var(--vhub-wash);
-	font-size: 13px;
-	line-height: 1.2;
-	color: var(--vhub-muted);
-}
-/* Date left, read time dead centre, read count right. The dots are only
-   separators for the old inline layout, so they are hidden here. */
-.vhub-card__meta {
-	display: flex;
-	flex-wrap: nowrap;
-	justify-content: space-between;
-}
-.vhub-card__meta > [aria-hidden="true"] { display: none; }
-.vhub-card__body {
-	flex: 1;
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
-	padding: 16px 18px 20px;
-}
-.vhub-card__title {
+.vhub-more-item__title {
+	flex: 1 1 auto;
+	min-width: 0;
 	font-size: 16px;
 	line-height: 1.3;
 	font-weight: 600;
+	overflow-wrap: anywhere;
 	color: var(--vhub-navy);
 }
-.vhub-card:hover .vhub-card__title { color: var(--vhub-teal-hover); text-decoration: underline; }
+.vhub-more-item:hover .vhub-more-item__title { color: var(--vhub-teal-hover); text-decoration: underline; }
+.vhub-more-item__img {
+	flex: 0 0 96px;
+	width: 96px;
+	height: 72px;
+	object-fit: cover;
+	border-radius: var(--radius-article, 0);
+}
+/* The annotations plugin wraps images in a span; keep that wrapper at the image size. */
+.vhub-more-item > .vhh-img-wrap { flex: none; }
 
 /* ---- i. join band ------------------------------------------------------- */
 
@@ -1067,7 +1052,7 @@ a.vhub-member-tile:hover .vhub-member-tile__cta { text-decoration: underline; }
 @media (max-width: 1024px) {
 	.vhub-hero__title { font-size: 48px; }
 	.vhub-h2 { font-size: 34px; }
-	.vhub-more__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.vhub-more__cols { grid-template-columns: minmax(0, 1fr); gap: 28px; }
 	.vhub-tools,
 	.vhub-cond-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -1162,16 +1147,9 @@ a.vhub-member-tile:hover .vhub-member-tile__cta { text-decoration: underline; }
 	   flex item, and without this rule it shrinks the image. */
 	.vhub-sec-card > .vhh-img-wrap { flex: none; }
 
-	/* More to read: two columns, four cards, so the page does not run on. */
-	.vhub-more__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-	.vhub-more__grid > li:nth-child(n+5) { display: none; }
-	.vhub-card__body { padding: 12px 12px 14px; gap: 8px; }
-	.vhub-card__title { font-size: 14px; }
-	/* A card is too narrow for three items on one line. The date takes the
-	   first line. The read time and the read count take the second line. */
-	.vhub-card__meta { padding: 5px 12px; font-size: 12px; flex-wrap: wrap; justify-content: flex-start; gap: 2px 10px; }
-	.vhub-card__meta > * { white-space: nowrap; }
-	.vhub-card .vhub-tag { font-size: 12px; padding: 3px 7px; }
+	.vhub-more-item { gap: 12px; padding: 12px 14px; }
+	.vhub-more-item__title { font-size: 15px; }
+	.vhub-more-item__img { flex-basis: 72px; width: 72px; height: 54px; }
 
 	.vhub-feat { min-height: 260px; }
 	.vhub-feat__body { padding: 70px 20px 20px; }

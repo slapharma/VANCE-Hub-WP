@@ -38,11 +38,11 @@ $vhub_hero_img  = $vhub_hero['src'];
 $vhub_survey_n  = function_exists( 'vance_quiz_steps' ) ? count( vance_quiz_steps() ) : 0;
 
 /* ---------------------------------------------------------------------------
- * DATA PHASE. The three article blocks run in this FIXED sequence, whatever
- * order the page prints them in: library, then "Latest by section", then
- * "More to read". Each one skips the ids that came before it in $vhub_shown, so
- * no article appears twice. A block that is off runs no query and adds no id,
- * so with "Latest by section" off, "More to read" takes the next posts.
+ * DATA PHASE. The library and "Latest by section" run in this FIXED sequence,
+ * whatever order the page prints them in. The sections skip the ids that the
+ * library took ($vhub_shown), so no article appears twice in those two. A block
+ * that is off runs no query and adds no id. "More to read" is three columns,
+ * each its own newest items, and skips nothing.
  * Block order and counts: inc/hub-home-settings.php.
  * ------------------------------------------------------------------------ */
 $vhub_posts    = array();
@@ -58,7 +58,7 @@ if ( vance_hub_block_on( 'sections' ) ) {
 	$vhub_sections = vance_hub_section_columns( $vhub_shown, vance_hub_count( 'vance_hub_count_sections' ) );
 }
 if ( vance_hub_block_on( 'more' ) ) {
-	$vhub_more = vance_hub_more_posts( $vhub_shown, vance_hub_count( 'vance_hub_count_more' ) );
+	$vhub_more = vance_hub_more_columns( vance_hub_count( 'vance_hub_count_more' ) );
 }
 ?>
 
@@ -497,8 +497,9 @@ foreach ( vance_hub_block_order() as $vhub_block ) {
 			break;
 
 		/* ---------------------------------------------------------------
-		 * h3. More to read: further recent posts not shown above (read in the
-		 *     data phase above). Phones show the first four (hub-home.css). Off
+		 * h3. More to read: three columns, the newest three items of Patient
+		 *     Downloads, Gastro Recipes and UK Discounts & Access (read in the
+		 *     data phase above). A column with nothing in it is left out. Off
 		 *     by removing "More to read" from "Home page blocks".
 		 * ------------------------------------------------------------ */
 		case 'more':
@@ -508,32 +509,24 @@ foreach ( vance_hub_block_order() as $vhub_block ) {
 	<div class="vhub-library__head">
 		<h2 id="vhub-more-title" class="vhub-library__title"><?php esc_html_e( 'More to read', 'vance-health-hub' ); ?></h2>
 	</div>
-	<ul class="vhub-more__grid">
-		<?php foreach ( $vhub_more as $vhub_p ) : ?>
-			<li><a class="vhub-card" href="<?php echo esc_url( $vhub_p['url'] ); ?>">
-				<div class="vhub-card__media">
-					<?php if ( '' !== $vhub_p['img'] ) : ?>
-						<img class="vhub-card__img" src="<?php echo esc_url( $vhub_p['img'] ); ?>" alt="<?php echo esc_attr( $vhub_p['alt'] ); ?>" loading="lazy" decoding="async">
-					<?php endif; ?>
-				</div>
-				<div class="vhub-card__meta">
-					<time class="vhub-card__date" datetime="<?php echo esc_attr( $vhub_p['iso'] ); ?>"><?php echo esc_html( $vhub_p['date'] ); ?></time>
-					<?php if ( ! empty( $vhub_p['read'] ) ) : ?>
-						<span aria-hidden="true">&middot;</span>
-						<span class="vhub-card__read"><?php echo esc_html( sprintf( /* translators: %s: minutes to read */ __( '%s min read', 'vance-health-hub' ), number_format_i18n( $vhub_p['read'] ) ) ); ?></span>
-					<?php endif; ?>
-					<?php if ( $vhub_p['views'] > 0 ) : ?>
-						<span aria-hidden="true">&middot;</span>
-						<span class="vhub-card__views"><?php echo esc_html( sprintf( /* translators: %s: formatted view count */ _n( '%s read', '%s reads', $vhub_p['views'], 'vance-health-hub' ), number_format_i18n( $vhub_p['views'] ) ) ); ?></span>
-					<?php endif; ?>
-				</div>
-				<div class="vhub-card__body">
-					<?php if ( '' !== $vhub_p['cat'] ) : ?><span class="vhub-tag vhub-tag--purple"><?php echo esc_html( $vhub_p['cat'] ); ?></span><?php endif; ?>
-					<h3 class="vhub-card__title"><?php echo esc_html( $vhub_p['title'] ); ?></h3>
-				</div>
-			</a></li>
+	<div class="vhub-more__cols">
+		<?php foreach ( $vhub_more as $vhub_col ) : ?>
+			<div class="vhub-more__col">
+				<h3 class="vhub-more__coltitle"><a href="<?php echo esc_url( $vhub_col['url'] ); ?>"><?php echo esc_html( $vhub_col['title'] ); ?> <span aria-hidden="true">&rarr;</span></a></h3>
+				<ul class="vhub-more__list">
+					<?php foreach ( $vhub_col['posts'] as $vhub_p ) : ?>
+						<li><a class="vhub-more-item" href="<?php echo esc_url( $vhub_p['url'] ); ?>">
+							<span class="vhub-more-item__title"><?php echo esc_html( $vhub_p['title'] ); ?></span>
+							<?php /* alt is the attachment's own text, or "" when it has none: the title beside it names the link. */ ?>
+							<?php if ( '' !== $vhub_p['img'] ) : ?>
+								<img class="vhub-more-item__img" src="<?php echo esc_url( $vhub_p['img'] ); ?>" alt="<?php echo esc_attr( $vhub_p['alt'] ); ?>" width="96" height="72" loading="lazy" decoding="async">
+							<?php endif; ?>
+						</a></li>
+					<?php endforeach; ?>
+				</ul>
+			</div>
 		<?php endforeach; ?>
-	</ul>
+	</div>
 </section>
 <?php endif; ?>
 

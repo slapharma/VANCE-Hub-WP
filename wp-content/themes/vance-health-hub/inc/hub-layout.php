@@ -1393,31 +1393,73 @@ function vance_hub_section_columns( &$shown, $per = 3 ) {
 }
 
 /**
- * The "More to read" grid: recent posts that are not already on the page.
+ * The "More to read" columns: the newest items of three content types, one
+ * column each. Patient Downloads is a post category, Gastro Recipes and UK
+ * Discounts & Access are post types.
  *
- * @param int[] $shown IDs already on the page. Updated with every post used.
- * @param int   $limit Maximum number of posts.
- * @return array<int, array> vance_hub_post_card() rows.
+ * A column with nothing in it is left out. Each column is its own "newest N":
+ * nothing is skipped because another block already shows it, so a recent
+ * handout can appear in the library and here.
+ *
+ * @param int $per Items in each column.
+ * @return array<int, array{key: string, title: string, url: string, posts: array}>
  */
-function vance_hub_more_posts( &$shown, $limit = 6 ) {
-	$query = new WP_Query( array(
-		'post_type'           => 'post',
-		'post_status'         => 'publish',
-		'posts_per_page'      => max( 1, (int) $limit ),
-		'post__not_in'        => array_values( array_map( 'intval', $shown ) ),
-		'ignore_sticky_posts' => true,
-		'no_found_rows'       => true,
-	) );
-	vance_hub_prime_thumbnails( $query );
-	$out = array();
-	foreach ( $query->posts as $post ) {
-		if ( in_array( (int) $post->ID, $shown, true ) ) {
-			continue;
+function vance_hub_more_columns( $per = 3 ) {
+	$per     = max( 1, (int) $per );
+	$columns = array();
+	$specs   = array(
+		array(
+			'key'   => 'downloads',
+			'title' => __( 'Patient Downloads', 'vance-health-hub' ),
+			'url'   => vance_hub_page_url( 'patient-downloads', '/patient-downloads/' ),
+			'query' => array( 'post_type' => 'post' ),
+			'cat'   => 'patient-handouts',
+		),
+		array(
+			'key'   => 'recipes',
+			'title' => __( 'Gastro Recipes', 'vance-health-hub' ),
+			'url'   => vance_hub_page_url( 'gastro-meal-planner', '/gastro-meal-planner/' ),
+			'query' => array( 'post_type' => 'vance_recipe' ),
+		),
+		array(
+			'key'   => 'discounts',
+			'title' => __( 'UK Discounts & Access', 'vance-health-hub' ),
+			'url'   => vance_hub_page_url( 'gastro-discounts', '/gastro-discounts/' ),
+			'query' => array( 'post_type' => 'vance_discount' ),
+		),
+	);
+	foreach ( $specs as $spec ) {
+		$args = array_merge( $spec['query'], array(
+			'post_status'         => 'publish',
+			'posts_per_page'      => $per,
+			'ignore_sticky_posts' => true,
+			'no_found_rows'       => true,
+		) );
+		if ( isset( $spec['cat'] ) ) {
+			$term = get_term_by( 'slug', $spec['cat'], 'category' );
+			if ( ! is_object( $term ) || empty( $term->term_id ) ) {
+				continue;
+			}
+			$args['cat'] = (int) $term->term_id;
 		}
-		$out[]   = vance_hub_post_card( $post, 'medium_large' );
-		$shown[] = (int) $post->ID;
+		$query = new WP_Query( $args );
+		vance_hub_prime_thumbnails( $query );
+		$rows = array();
+		foreach ( $query->posts as $post ) {
+			$img    = get_the_post_thumbnail_url( $post, 'thumbnail' );
+			$rows[] = array(
+				'id'    => (int) $post->ID,
+				'title' => get_the_title( $post ),
+				'url'   => get_permalink( $post ),
+				'img'   => $img ? $img : '',
+				'alt'   => function_exists( 'vance_thumbnail_alt' ) ? vance_thumbnail_alt( $post->ID ) : '',
+			);
+		}
+		if ( ! empty( $rows ) ) {
+			$columns[] = array( 'key' => $spec['key'], 'title' => $spec['title'], 'url' => $spec['url'], 'posts' => $rows );
+		}
 	}
-	return $out;
+	return $columns;
 }
 
 /**

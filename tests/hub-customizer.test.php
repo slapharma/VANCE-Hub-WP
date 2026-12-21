@@ -230,7 +230,7 @@ $SETTINGS = array(
 $NEW_SETTINGS = array(
 	'vance_hub_block_order'        => array( 'tools,inside,conditions,community,promo,library,sections,more,join', 'vance_hub_sanitize_block_order', 'vance_hub_sec_home' ),
 	'vance_hub_count_sections'     => array( 3, 'vance_hub_sanitize_count', 'vance_hub_sec_home' ),
-	'vance_hub_count_more'         => array( 6, 'vance_hub_sanitize_count', 'vance_hub_sec_home' ),
+	'vance_hub_count_more'         => array( 3, 'vance_hub_sanitize_count', 'vance_hub_sec_home' ),
 	'vance_hub_count_library'      => array( 5, 'vance_hub_sanitize_count', 'vance_hub_sec_home' ),
 	'vance_hub_count_recipes'      => array( 2, 'vance_hub_sanitize_count', 'vance_hub_sec_home' ),
 	'vance_hub_count_quotes'       => array( 4, 'vance_hub_sanitize_count', 'vance_hub_sec_home' ),
@@ -735,15 +735,15 @@ check( 'default: with the order saved, the reader ignores the retired switch (sa
 // Counts.
 check( 'counts: five counts with the agreed defaults and ranges', vance_hub_home_counts() === array(
 	'vance_hub_count_sections' => array( 3, 1, 6, 'Articles in each "Latest by section" column' ),
-	'vance_hub_count_more'     => array( 6, 3, 12, '"More to read" articles' ),
+	'vance_hub_count_more'     => array( 3, 1, 6, '"More to read" items in each column' ),
 	'vance_hub_count_library'  => array( 5, 2, 7, 'Library articles (one large and a list)' ),
 	'vance_hub_count_recipes'  => array( 2, 1, 4, 'Recipes in each recipe list' ),
 	'vance_hub_count_quotes'   => array( 4, 1, 4, 'Community quotes' ),
 ) );
 $GLOBALS['MODS'] = array();
-check( 'count: nothing saved gives the default', vance_hub_count( 'vance_hub_count_more' ) === 6 );
+check( 'count: nothing saved gives the default', vance_hub_count( 'vance_hub_count_more' ) === 3 );
 $GLOBALS['MODS'] = array( 'vance_hub_count_more' => 99, 'vance_hub_count_sections' => 0, 'vance_hub_count_library' => '5', 'vance_hub_count_recipes' => 'abc', 'vance_hub_count_quotes' => '' );
-check( 'count: above the maximum is clamped down', vance_hub_count( 'vance_hub_count_more' ) === 12 );
+check( 'count: above the maximum is clamped down', vance_hub_count( 'vance_hub_count_more' ) === 6 );
 check( 'count: below the minimum is clamped up', vance_hub_count( 'vance_hub_count_sections' ) === 1 );
 check( 'count: a numeric string is read as a number', vance_hub_count( 'vance_hub_count_library' ) === 5 );
 check( 'count: a non-numeric value gives the default', vance_hub_count( 'vance_hub_count_recipes' ) === 2 );
@@ -751,8 +751,8 @@ check( 'count: an empty string gives the default', vance_hub_count( 'vance_hub_c
 check( 'count: an unknown name gives 0', vance_hub_count( 'vance_hub_count_nothing' ) === 0 );
 $GLOBALS['MODS'] = array();
 check( 'sanitise count: reads the range from a setting object', vance_hub_sanitize_count( '50', (object) array( 'id' => 'vance_hub_count_sections' ) ) === 6 && vance_hub_sanitize_count( -3, (object) array( 'id' => 'vance_hub_count_library' ) ) === 2 );
-check( 'sanitise count: reads the range from a plain id string', vance_hub_sanitize_count( 9, 'vance_hub_count_quotes' ) === 4 && vance_hub_sanitize_count( 1, 'vance_hub_count_more' ) === 3 );
-check( 'sanitise count: a non-number gives the default of that setting', vance_hub_sanitize_count( 'x', 'vance_hub_count_more' ) === 6 );
+check( 'sanitise count: reads the range from a plain id string', vance_hub_sanitize_count( 9, 'vance_hub_count_quotes' ) === 4 && vance_hub_sanitize_count( 0, 'vance_hub_count_more' ) === 1 );
+check( 'sanitise count: a non-number gives the default of that setting', vance_hub_sanitize_count( 'x', 'vance_hub_count_more' ) === 3 );
 check( 'sanitise count: every registered count control is a number input with min, max and step 1', count( array_filter( array_keys( vance_hub_home_counts() ), function ( $mod ) use ( $M ) {
 	$c = $M->controls[ $mod ];
 	$r = vance_hub_home_counts()[ $mod ];
@@ -786,7 +786,7 @@ check( 'sanitise order: empty entries between commas are dropped', vance_hub_san
 check( 'sanitise order: only unknown ids gives the empty string (every block hidden)', vance_hub_sanitize_block_order( 'nope,promo2' ) === '' );
 check( 'count: a decimal number is read as its whole part (5.9 is 5)', vance_hub_sanitize_count( '5.9', 'vance_hub_count_library' ) === 5 );
 check( 'count: a number in exponent form is clamped to the maximum (1e3 is 6 for sections)', vance_hub_sanitize_count( '1e3', 'vance_hub_count_sections' ) === 6 );
-check( 'count: text that starts with a number is not a number, so the default (5abc is 6 for more)', vance_hub_sanitize_count( '5abc', 'vance_hub_count_more' ) === 6 );
+check( 'count: text that starts with a number is not a number, so the default (5abc is 3 for more)', vance_hub_sanitize_count( '5abc', 'vance_hub_count_more' ) === 3 );
 check( 'count: the boolean true is not a number, so the default (2 for recipes)', vance_hub_sanitize_count( true, 'vance_hub_count_recipes' ) === 2 );
 
 section( '9. Tool cards and the go-live date: controls and sanitisers' );

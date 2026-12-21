@@ -1016,6 +1016,7 @@ function seed_article_blocks() {
 		$recent[] = isset( $GLOBALS['POSTS_BY_ID'][ $id ] ) ? $GLOBALS['POSTS_BY_ID'][ $id ] : post_obj( $id, 'Recent ' . $id );
 	}
 	$GLOBALS['QUERY_POSTS']['post'] = $recent;
+	seed_more_sources();
 }
 
 arrange();
@@ -1044,18 +1045,23 @@ check( 'sections: the date is real and machine-readable', isset( $COLS[0][1] ) &
 check( 'sections: no view count anywhere (that helper returns a random number)', stripos( $HTML, 'views' ) === false );
 check( 'sections: a thumbnail with no description renders with alt=""', preg_match( '/<img class="vhub-sec-card__img" src="https:\/\/example.test\/wp-content\/uploads\/g2.jpg" alt=""/', $SECS ) === 1 );
 check( 'sections: a post with no thumbnail renders no <img>', substr_count( $SECS, '<img' ) === 1 );
-check( 'more: capped at six', substr_count( $MORE, 'class="vhub-card"' ) === 6 );
-check( 'more: the seventh candidate is dropped', strpos( $MORE, '/p/712/' ) === false && strpos( $MORE, '/p/711/' ) !== false );
-check( 'more: a real category label is shown, decoded once', strpos( $MORE, '<span class="vhub-tag vhub-tag--purple">Food &amp; Drink</span>' ) !== false );
-check( 'more: a post with no category shows no label', substr_count( $MORE, '<span class="vhub-tag ' ) === 1 );
-check( 'more: the thumbnail keeps its own description', strpos( $MORE, 'alt="A bowl of soup"' ) !== false );
+check( 'more: three columns; the recipe column holds only the two recipes that exist', substr_count( $MORE, 'class="vhub-more__col"' ) === 3 && substr_count( $MORE, 'class="vhub-more-item"' ) === 8 );
+check( 'more: the columns are Patient Downloads, Gastro Recipes and UK Discounts & Access, in that order',
+	preg_match_all( '#<h3 class="vhub-more__coltitle"><a href="[^"]+">([^<]+?) <span#', $MORE, $COL_TITLES ) === 3 && $COL_TITLES[1] === array( 'Patient Downloads', 'Gastro Recipes', 'UK Discounts &amp; Access' ) );
+check( 'more: each column heading links to its own page', strpos( $MORE, 'href="https://example.test/patient-downloads/"' ) !== false && strpos( $MORE, 'href="https://example.test/gastro-meal-planner/"' ) !== false && strpos( $MORE, 'href="https://example.test/gastro-discounts/"' ) !== false );
+check( 'more: each column shows its own newest items, at most three, in order', block_article_ids( $HTML, 'vhub-more' ) === array( 801, 802, 803, 601, 602, 901, 902, 903 ) );
+check( 'more: the fourth item of a full column is dropped', strpos( $MORE, '/p/804/' ) === false && strpos( $MORE, '/p/904/' ) === false );
+check( 'more: no category tag in an item (the column heading names the source)', strpos( $MORE, 'vhub-tag' ) === false );
+check( 'more: the thumbnail keeps its own description, and sits after the title', preg_match( '#vhub-more-item__title">Article 801</span>\s*<img class="vhub-more-item__img" src="https://example\.test/wp-content/uploads/handout\.jpg" alt="A handout cover"#', $MORE ) === 1 );
+check( 'more: an item with no picture prints no <img> (control: exactly one item has one)', substr_count( $MORE, '<img' ) === 1 );
 // Dedupe across the featured card, the library list and both new blocks.
 preg_match_all( '#href="https://example\.test/p/(\d+)/"#', $HTML, $LINKS );
 $COUNTS_BY_ID = array_count_values( $LINKS[1] );
-check( 'dedupe: no article is linked twice on the page', ! empty( $COUNTS_BY_ID ) && max( $COUNTS_BY_ID ) === 1 );
-// Recipes (601, 602) share the /p/<id>/ stub permalink; articles are 700 and up.
+// Recipes (601 to 603) are linked in the recipe block and again in "More to read", on purpose;
+// articles are 700 and up.
 $ARTICLE_IDS = array_filter( array_keys( $COUNTS_BY_ID ), function ( $id ) { return (int) $id >= 700; } );
-check( 'dedupe: the check is not vacuous (5 + 3 + 2 + 6 = 16 distinct articles are linked)', count( $ARTICLE_IDS ) === 16 );
+check( 'dedupe: no article is linked twice on the page', ! empty( $ARTICLE_IDS ) && max( array_intersect_key( $COUNTS_BY_ID, array_flip( $ARTICLE_IDS ) ) ) === 1 );
+check( 'dedupe: the check is not vacuous (5 + 3 + 2 + 3 downloads + 3 discounts = 16 distinct articles are linked)', count( $ARTICLE_IDS ) === 16 );
 check( 'dedupe: control: a page with a repeated link would fail the check', max( array_count_values( array( '1', '2', '1' ) ) ) === 2 );
 // The queries stay light: this is the home page.
 $POST_QUERIES = array_values( array_filter( $GLOBALS['WP_QUERY_LOG'], function ( $a ) { return 'post' === $a['post_type']; } ) );
@@ -1063,7 +1069,7 @@ check( 'queries: four article queries run (library, two sections, more)', count(
 check( 'queries: every article query skips the row count and sticky posts', count( array_filter( $POST_QUERIES, function ( $a ) {
 	return ! empty( $a['no_found_rows'] ) && ! empty( $a['ignore_sticky_posts'] ) && $a['posts_per_page'] <= 6;
 } ) ) === 4 );
-check( 'queries: each article query primes its featured images in one go', $GLOBALS['THUMB_PRIMES'] === 4 );
+check( 'queries: each content query primes its featured images in one go (library, two sections, three More columns)', $GLOBALS['THUMB_PRIMES'] === 6 );
 check( 'queries: the second section query excludes what the first one used', isset( $POST_QUERIES[2]['post__not_in'] ) && in_array( 721, $POST_QUERIES[2]['post__not_in'], true ) );
 check( 'blocks: every non-article image still has a non-empty alt', imgs_without_alt( $HTML, false ) === array() );
 
@@ -1072,8 +1078,8 @@ seed_article_blocks();
 $GLOBALS['MODS']['vance_hub_show_sections'] = '';
 $HTML = render_home( false );
 check( 'toggle: "Latest by section" off hides the block', strpos( $HTML, 'vhub-secs' ) === false );
-check( 'toggle: with it off, no section query runs', count( array_filter( $GLOBALS['WP_QUERY_LOG'], function ( $a ) { return isset( $a['cat'] ); } ) ) === 0 );
-check( 'toggle: with it off, "More to read" picks up the next posts instead', strpos( section_html( $HTML, 'vhub-more' ), '/p/721/' ) !== false );
+check( 'toggle: with it off, no section query runs', count( array_filter( $GLOBALS['WP_QUERY_LOG'], function ( $a ) { return isset( $a['cat'] ) && 13 !== $a['cat']; } ) ) === 0 );
+check( 'toggle: with it off, "More to read" is unchanged (its columns do not draw on the sections)', strpos( section_html( $HTML, 'vhub-more' ), '/p/801/' ) !== false && strpos( section_html( $HTML, 'vhub-more' ), '/p/721/' ) === false );
 
 arrange();
 seed_article_blocks();
@@ -1087,7 +1093,10 @@ $GLOBALS['CAT_TERMS'] = array( 'content-gastro-living' => cat_term( 11, 'content
 $GLOBALS['QUERY_POSTS']['post'] = array_slice( $GLOBALS['QUERY_POSTS']['post'], 0, 4 );
 $HTML = render_home( false );
 check( 'empty: a section term with no posts is skipped, and with no column the block is omitted', strpos( $HTML, 'vhub-secs' ) === false );
-check( 'empty: with no posts beyond the library, "More to read" is omitted', strpos( $HTML, 'vhub-more' ) === false );
+check( 'empty: with only recipes to show, "More to read" is one column', substr_count( section_html( $HTML, 'vhub-more' ), 'class="vhub-more__col"' ) === 1 && strpos( section_html( $HTML, 'vhub-more' ), 'Gastro Recipes' ) !== false );
+$GLOBALS['QUERY_POSTS']['vance_recipe'] = array();
+$HTML = render_home( false );
+check( 'empty: with no handouts, recipes or discounts, "More to read" is omitted', strpos( $HTML, 'vhub-more' ) === false );
 
 arrange();
 $HTML = render_home( false );
@@ -1562,6 +1571,7 @@ function seed_blocks_home() {
 	);
 	$GLOBALS['QUERY_POSTS']['vance_recipe']         = array( post_obj( 601, 'Recipe 1' ), post_obj( 602, 'Recipe 2' ), post_obj( 603, 'Recipe 3' ), post_obj( 604, 'Recipe 4' ) );
 	$GLOBALS['QUERY_POSTS']['vance_recipe:popular'] = array( post_obj( 605, 'Popular 1' ), post_obj( 606, 'Popular 2' ), post_obj( 607, 'Popular 3' ), post_obj( 608, 'Popular 4' ) );
+	seed_more_sources();
 }
 
 /**
@@ -1574,6 +1584,25 @@ function seed_counts_home() {
 	$GLOBALS['QUERY_POSTS']['post']   = $ARTICLES;
 	$GLOBALS['QUERY_POSTS']['cat:11'] = array_slice( $ARTICLES, 0, 12 );
 	$GLOBALS['QUERY_POSTS']['cat:12'] = array_slice( $ARTICLES, 12, 8 );
+	// "More to read" needs more than three items in each column for its largest count.
+	$GLOBALS['QUERY_POSTS']['cat:13']         = posts_range( 801, 808 );
+	$GLOBALS['QUERY_POSTS']['vance_recipe']   = posts_range( 611, 618 );
+	$GLOBALS['QUERY_POSTS']['vance_discount'] = posts_range( 901, 908 );
+}
+
+/**
+ * The three "More to read" sources: Patient Downloads (a post category, term 13),
+ * Gastro Recipes (the recipe post type, ids 601 to 604 from the block seeds) and
+ * UK Discounts & Access (the discount post type). Only the first handout has a
+ * picture, so a list item with and one without both exist.
+ */
+function seed_more_sources() {
+	$GLOBALS['CAT_TERMS']['patient-handouts']  = cat_term( 13, 'patient-handouts', 'Patient Downloads' );
+	$GLOBALS['QUERY_POSTS']['cat:13']          = posts_range( 801, 805 );
+	$GLOBALS['QUERY_POSTS']['vance_discount']  = posts_range( 901, 904 );
+	$GLOBALS['THUMB_URL'][801]                 = 'https://example.test/wp-content/uploads/handout.jpg';
+	$GLOBALS['THUMB_ID'][801]                  = 9801;
+	$GLOBALS['META'][9801]['_wp_attachment_image_alt'] = 'A handout cover';
 }
 
 /** The blocks that print, in the order they appear in the HTML. */
@@ -1632,7 +1661,7 @@ $BLOCK_EXTRA = array(
 	'promo'      => 'PROMO-BODY',
 	'library'    => 'vhub-feat',
 	'sections'   => 'vhub-sec-card',
-	'more'       => 'vhub-card__',
+	'more'       => 'vhub-more-item',
 	'join'       => 'vhub-join',
 );
 
@@ -1645,13 +1674,13 @@ section( '18. Block order, rendered' );
  */
 $LIB_IDS = array( 701, 702, 703, 704, 705 );
 $SEC_IDS = array( 706, 707, 708, 709, 710, 711 );
-$MORE_IDS = array( 712, 713, 714, 715, 716, 717 );
+$MORE_IDS = array( 801, 802, 803, 601, 602, 603, 901, 902, 903 );
 $ORDER_ROWS = array(
 	'reversed'          => array( 'order' => 'join,more,sections,library,promo,community,conditions,inside,tools', 'expect' => array( 'join', 'more', 'sections', 'library', 'promo', 'community', 'conditions', 'inside', 'tools' ), 'lib' => $LIB_IDS, 'sec' => $SEC_IDS, 'more' => $MORE_IDS ),
 	'more before library' => array( 'order' => 'more,library,tools,inside,conditions,sections,community,promo,join', 'expect' => array( 'more', 'library', 'tools', 'inside', 'conditions', 'sections', 'community', 'promo', 'join' ), 'lib' => $LIB_IDS, 'sec' => $SEC_IDS, 'more' => $MORE_IDS ),
 	'sections first'    => array( 'order' => 'sections,tools,join,library,more,conditions,inside,community,promo', 'expect' => array( 'sections', 'tools', 'join', 'library', 'more', 'conditions', 'inside', 'community', 'promo' ), 'lib' => $LIB_IDS, 'sec' => $SEC_IDS, 'more' => $MORE_IDS ),
-	'library hidden'    => array( 'order' => 'tools,inside,sections,more,join', 'expect' => array( 'tools', 'inside', 'sections', 'more', 'join' ), 'lib' => array(), 'sec' => array( 705, 706, 707, 709, 710, 711 ), 'more' => array( 701, 702, 703, 704, 708, 712 ) ),
-	'sections hidden'   => array( 'order' => 'library,more,join', 'expect' => array( 'library', 'more', 'join' ), 'lib' => $LIB_IDS, 'sec' => array(), 'more' => array( 706, 707, 708, 709, 710, 711 ) ),
+	'library hidden'    => array( 'order' => 'tools,inside,sections,more,join', 'expect' => array( 'tools', 'inside', 'sections', 'more', 'join' ), 'lib' => array(), 'sec' => array( 705, 706, 707, 709, 710, 711 ), 'more' => $MORE_IDS ),
+	'sections hidden'   => array( 'order' => 'library,more,join', 'expect' => array( 'library', 'more', 'join' ), 'lib' => $LIB_IDS, 'sec' => array(), 'more' => $MORE_IDS ),
 	'unknown and repeated ids' => array( 'order' => 'bogus,join,join,tools,nope', 'expect' => array( 'join', 'tools' ), 'lib' => array(), 'sec' => array(), 'more' => array() ),
 	'the default order' => array( 'order' => 'tools,inside,conditions,community,promo,library,sections,more,join', 'expect' => array( 'tools', 'inside', 'conditions', 'community', 'promo', 'library', 'sections', 'more', 'join' ), 'lib' => $LIB_IDS, 'sec' => $SEC_IDS, 'more' => $MORE_IDS ),
 );
@@ -1701,16 +1730,24 @@ arrange();
 seed_blocks_home();
 $GLOBALS['MODS']['vance_hub_block_order'] = 'library,more,join';
 $H = render_home( false );
-check( 'no queries: sections hidden runs no category query', count_queries( function ( $a ) { return isset( $a['cat'] ); } ) === 0 );
-check( 'no queries: library and more each run exactly one query', count_queries( function ( $a ) { return 'post' === $a['post_type'] && ! isset( $a['cat'] ) && ! isset( $a['post__not_in'] ); } ) === 1 && count_queries( function ( $a ) { return isset( $a['post__not_in'] ) && ! isset( $a['cat'] ); } ) === 1 );
-check( 'sections hidden: "More to read" shows the posts the sections would have taken (706, 707, 709, 710, 711)', block_article_ids( $H, 'vhub-more' ) === array( 706, 707, 708, 709, 710, 711 ) && array_intersect( array( 706, 707, 709, 710, 711 ), block_article_ids( $H, 'vhub-more' ) ) === array( 706, 707, 709, 710, 711 ) );
+check( 'no queries: sections hidden runs no category query', count_queries( function ( $a ) { return isset( $a['cat'] ) && 13 !== $a['cat']; } ) === 0 );
+check( 'no queries: library and more each run exactly one query', count_queries( function ( $a ) { return 'post' === $a['post_type'] && ! isset( $a['cat'] ) && ! isset( $a['post__not_in'] ); } ) === 1 && count_queries( function ( $a ) { return isset( $a['cat'] ) && 13 === $a['cat']; } ) === 1 && count_queries( function ( $a ) { return 'vance_recipe' === $a['post_type']; } ) === 1 && count_queries( function ( $a ) { return 'vance_discount' === $a['post_type']; } ) === 1 );
+check( 'sections hidden: "More to read" is the same three columns, since none of them draws on the sections', block_article_ids( $H, 'vhub-more' ) === array( 801, 802, 803, 601, 602, 603, 901, 902, 903 ) );
 
 arrange();
 seed_blocks_home();
 $GLOBALS['MODS']['vance_hub_block_order'] = 'tools,sections,more,join';
 $H = render_home( false );
-check( 'library hidden: no library query runs, and the sections still run theirs', count_queries( function ( $a ) { return 'post' === $a['post_type'] && ! isset( $a['cat'] ) && ! isset( $a['post__not_in'] ); } ) === 0 && count_queries( function ( $a ) { return isset( $a['cat'] ); } ) === 2 );
-check( 'library hidden: the articles the library would have shown go to the sections and more', block_article_ids( $H, 'vhub-more' ) === array( 701, 702, 703, 704, 708, 712 ) );
+check( 'library hidden: no library query runs, and the sections still run theirs', count_queries( function ( $a ) { return 'post' === $a['post_type'] && ! isset( $a['cat'] ) && ! isset( $a['post__not_in'] ); } ) === 0 && count_queries( function ( $a ) { return isset( $a['cat'] ) && 13 !== $a['cat']; } ) === 2 );
+check( 'library hidden: "More to read" is the same three columns, since none of them draws on the library', block_article_ids( $H, 'vhub-more' ) === array( 801, 802, 803, 601, 602, 603, 901, 902, 903 ) );
+
+// A handout that is also in the library still shows in Patient Downloads: each column is its own newest N.
+arrange();
+seed_blocks_home();
+$GLOBALS['QUERY_POSTS']['cat:13'] = array_merge( array( $GLOBALS['POSTS_BY_ID'][701] ), posts_range( 801, 802 ) );
+$GLOBALS['MODS']['vance_hub_block_order'] = 'library,more';
+$H = render_home( false );
+check( 'more: a handout that is also the library feature still leads the Patient Downloads column', in_array( 701, block_article_ids( $H, 'vhub-library' ), true ) && array_slice( block_article_ids( $H, 'vhub-more' ), 0, 3 ) === array( 701, 801, 802 ) );
 
 /* ---- 20. the join link, rendered ------------------------------------------ */
 section( '20. The join link, rendered' );
@@ -1799,17 +1836,17 @@ check( 'count sections, above the maximum (7): the maximum, 6 each (12 cards)', 
 $H = render_with_count( 'vance_hub_count_sections', 'abc', 'sections' );
 check( 'count sections, not a number: the default, 3 each (6 cards)', substr_count( $H, 'class="vhub-sec-card"' ) === 6 && query_limits() === array( 3, 3 ) );
 
-// More to read: one list. The default is 6, the range 3 to 12.
-$H = render_with_count( 'vance_hub_count_more', 3, 'more' );
-check( 'count more, minimum 3: three cards, the query asks for 3', substr_count( $H, 'class="vhub-card"' ) === 3 && query_limits() === array( 3 ) );
-$H = render_with_count( 'vance_hub_count_more', 12, 'more' );
-check( 'count more, maximum 12: twelve cards, the query asks for 12', substr_count( $H, 'class="vhub-card"' ) === 12 && query_limits() === array( 12 ) );
-$H = render_with_count( 'vance_hub_count_more', 2, 'more' );
-check( 'count more, below the minimum (2): three cards', substr_count( $H, 'class="vhub-card"' ) === 3 && query_limits() === array( 3 ) );
-$H = render_with_count( 'vance_hub_count_more', 13, 'more' );
-check( 'count more, above the maximum (13): twelve cards', substr_count( $H, 'class="vhub-card"' ) === 12 && query_limits() === array( 12 ) );
+// More to read: three columns. The default is 3 items in each, the range 1 to 6.
+$H = render_with_count( 'vance_hub_count_more', 1, 'more' );
+check( 'count more, minimum 1: one item in each of three columns, each query asks for 1', substr_count( $H, 'class="vhub-more-item"' ) === 3 && query_limits() === array( 1, 1, 1 ) );
+$H = render_with_count( 'vance_hub_count_more', 6, 'more' );
+check( 'count more, maximum 6: six items in each of three columns (18), each query asks for 6', substr_count( $H, 'class="vhub-more-item"' ) === 18 && query_limits() === array( 6, 6, 6 ) );
+$H = render_with_count( 'vance_hub_count_more', 0, 'more' );
+check( 'count more, below the minimum (0): the minimum, 1 each (3 items)', substr_count( $H, 'class="vhub-more-item"' ) === 3 && query_limits() === array( 1, 1, 1 ) );
+$H = render_with_count( 'vance_hub_count_more', 7, 'more' );
+check( 'count more, above the maximum (7): the maximum, 6 each (18 items)', substr_count( $H, 'class="vhub-more-item"' ) === 18 && query_limits() === array( 6, 6, 6 ) );
 $H = render_with_count( 'vance_hub_count_more', 'abc', 'more' );
-check( 'count more, not a number: the default, six cards', substr_count( $H, 'class="vhub-card"' ) === 6 && query_limits() === array( 6 ) );
+check( 'count more, not a number: the default, 3 each (9 items)', substr_count( $H, 'class="vhub-more-item"' ) === 9 && query_limits() === array( 3, 3, 3 ) );
 
 // From the library: one feature and a list, so the total is the count. Range 2 to 7.
 $H = render_with_count( 'vance_hub_count_library', 2, 'library' );
