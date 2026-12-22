@@ -63,6 +63,7 @@ function state_reset() {
 function get_option( $name, $default = false ) {
 	return array_key_exists( $name, $GLOBALS['OPT'] ) ? $GLOBALS['OPT'][ $name ] : $default;
 }
+function vance_is_tool_embed() { return ! empty( $GLOBALS['dc_embed'] ); }
 function is_user_logged_in() {
 	return (bool) $GLOBALS['CTX']['logged_in'];
 }
@@ -104,7 +105,7 @@ function esc_html( $text ) {
 	return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' );
 }
 function wp_enqueue_script( $handle, $src = '', $deps = array(), $ver = false, $in_footer = false ) {
-	$GLOBALS['ENQUEUED'][] = array( 'handle' => $handle, 'src' => $src, 'ver' => $ver, 'in_footer' => $in_footer );
+	$GLOBALS['ENQUEUED'][] = array( 'handle' => $handle, 'src' => $src, 'ver' => $ver, 'in_footer' => $in_footer, 'deps' => $deps );
 }
 function add_action( $hook, $callback, $priority = 10, $args = 1 ) {
 	$GLOBALS['ACTIONS'][ $hook ] = array( 'callback' => $callback, 'priority' => $priority );
@@ -158,6 +159,14 @@ function markup() {
 /* ===================================================================== */
 
 state_reset();
+switch_on();
+on_meal_planner();
+$GLOBALS['dc_embed'] = true;
+check( 'tool window: the meal planner inside the tool modal gets no card', false === vance_dc_popup_here() );
+$GLOBALS['dc_embed'] = false;
+check( 'tool window: the same page outside the modal does (negative control)', true === vance_dc_popup_here() );
+
+state_reset();
 on_home();
 check( 'off by default: no option stored, the home page gets no card', false === vance_dc_popup_here() );
 check( 'off by default: the markup is empty on the home page', '' === markup() );
@@ -178,6 +187,12 @@ on_home();
 switch_on();
 check( 'on: stored "1" shows the card on the home page (negative control for the checks above)', true === vance_dc_popup_here() );
 check( 'on: stored "1" prints the card on the home page', '' !== markup() );
+
+state_reset();
+switch_on();
+on_home();
+vance_dc_popup_assets();
+check( 'the script loads after the site popup scheduler', array( 'vance-popups' ) === $GLOBALS['ENQUEUED'][0]['deps'] );
 
 /* ===================================================================== */
 /* 2. Signed-in users and the Customizer preview never see it             */

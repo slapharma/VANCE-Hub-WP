@@ -79,6 +79,9 @@ body.vhub-article .vhub-aprompt {
 	font-style: normal;
 }
 
+/* A prompt with no picture (the Daily Calm game) uses the full width. */
+body.vhub-article .vhub-aprompt__body:first-child { grid-column: 1 / -1; }
+
 body.vhub-article .vhub-aprompt__img {
 	display: block;
 	width: 100%;

@@ -13,8 +13,67 @@ This folder holds the game. The server side is in the theme:
 | Page template for `/play/` | `wp-content/themes/vance-health-hub/page-play.php` |
 | Recipe reward, funnel counts, Tools page | `wp-content/themes/vance-health-hub/inc/daily-calm.php` |
 | B-Vance waitlist, saved points, tiers | `wp-content/themes/vance-health-hub/inc/daily-calm-rewards.php` |
+| Hub card in My Hub (Home tab) | `inc/daily-calm-rewards.php`, function `vance_dc_dashboard_card()`, printed by `page-dashboard.php` |
+| Popup card for visitors who are not signed in | `inc/daily-calm-popup.php` and `assets/js/daily-calm-popup.js` |
+| Article prompt choice "Daily Calm game" | `inc/hub-article.php` |
 
-The game is in one place. Both PHP files load from `functions.php`, after `inc/waitlist.php`.
+The game is in one place. `functions.php` loads the three PHP files. The two Daily Calm files load after `inc/waitlist.php`, and the popup file loads after them.
+
+## Where the game appears
+
+The game has three entry points on the site. Each one sends its own `utm_source` value, so the Tools page counts them apart.
+
+| Where | Who sees it | Switch or setting | `utm_source` |
+|---|---|---|---|
+| Popup card | Visitors who are not signed in, on allowed pages | Tools > Daily Calm, popup switch (off by default) | `popup` |
+| Hub card | Every signed-in member with an email address | Tools > Daily Calm, Hub card switch (off by default) | `hub` |
+| Article prompt | Readers of articles with the VanceHubClub layout | Customizer, prompt tool "Daily Calm game" | `article` |
+
+### Popup card
+
+The popup is a small card at the bottom left of the screen. It says "Can you clear today's maze?". It has a "Play now" button and a "Not now" button.
+
+- **Switch:** Tools > Daily Calm, "Show the popup to visitors who are not signed in (home page, articles, categories and recipes)". It saves the option `vance_dc_popup_on`. Only the stored value `'1'` turns it on. Any other value keeps it off.
+- **Who never sees it:** signed-in users, and the Customizer preview.
+- **Allow list:** The card shows only on these pages. The check is `vance_dc_popup_here()` in `inc/daily-calm-popup.php`.
+  - the home page;
+  - a single post;
+  - a single recipe;
+  - a category archive;
+  - the page with the slug `gastro-meal-planner`.
+
+  Every other page stays quiet. That includes other pages, attachments, tag and search pages, and other post types. A new page type needs an entry in `vance_dc_popup_here()` before the card shows there.
+- **When it shows:** The script `assets/js/daily-calm-popup.js` shows the card after 30 seconds. It shows it sooner when the visitor has scrolled, and the bottom of the window is at least halfway down the page. It shows once in 7 days in each browser. The script stores the time of the last showing under the browser key `vance_dc_pop`. Without browser storage, the card never shows.
+- **Closing:** "Not now" or the Escape key hides the card. A closed card does not come back for 7 days.
+- **Data:** The popup sends no request to the server. Its only stored value is the browser time.
+
+### Hub card
+
+- **Switch:** Tools > Daily Calm, "Show the Daily Calm card in My Hub to every member". It saves the option `vance_dc_hubcard_on`. The default is off.
+- **Where:** The Home tab of the member dashboard. `page-dashboard.php` calls `vance_dc_dashboard_card()`.
+- **Switch on:** Every signed-in member with an email address sees the card. It says "A free daily maze game with 30 levels. A new maze each day." Its button, "Play today's level", goes to `/play/?utm_source=hub`.
+- **Switch off:** A member sees the card only when the waitlist switch is on, and that member has joined from the game with a verified email address. The email address must also be unchanged since the member joined. That card shows points, level, tier, friends joined and the friend link. It has the same play button.
+- **No email address:** A signed-in user with no email address sees no card.
+
+### Article prompt: Daily Calm game
+
+- **Where to set it:** Customizer, VanceHubClub panel, section 7 "Articles and Self-Assessment". Each top-level category has a "Prompt tool" select. Choose "Daily Calm game". The choice is saved as `vance_hub_aprompt_tool_<slug>`.
+- **What the prompt shows:** The title "Can you clear today's maze?". The text "A free daily game with 30 levels. No account needed.". A "Play today's level" button that goes to `/play/?utm_source=article`. The prompt has no picture.
+- **Never automatic:** The built-in rule in `vance_hub_article_tool_map()` never picks the game. An article gets the game only when a section has that choice. The article sidebar tools card does not list the game.
+- **How the choice applies:** It works like the other choices. It covers the articles in its section and in that section's sub-categories. An article in two sections uses the first section, in name order, that has a choice other than Automatic.
+- **Also needed:** The article layout switch and the "Show the Try this now prompt" switch must both be on.
+
+### utm_source values
+
+The three links add only `utm_source`. The page `page-play.php` passes the query string into the game frame. The game reads `utm_source` and sends it with each funnel event. The server keeps only lower-case letters, digits, `_`, `.` and `-`, up to 40 characters.
+
+| Value | Link | Sent from |
+|---|---|---|
+| `popup` | `/play/?utm_source=popup` | Popup card, `inc/daily-calm-popup.php` |
+| `article` | `/play/?utm_source=article` | Article prompt, `inc/hub-article.php` |
+| `hub` | `/play/?utm_source=hub` | Hub card, `inc/daily-calm-rewards.php` |
+
+Tools > Daily Calm shows counts by source for the last 7 and 30 UTC days. The three values appear as rows there. A day keeps 25 sources. A new source name after that counts as `other`.
 
 ## Levels
 
@@ -114,7 +173,7 @@ The share text uses `shareText()`. It shows the level, the score, the streak, a 
 
 ### Friend link
 
-A player who joins the waitlist gets a friend code. The code is 8 characters, A to Z and 0 to 9. The friend link is `/play/?friend=<CODE>`. The dashboard card for a verified member shows this link. The card is in `vance_dc_dashboard_card()` and shows only when the waitlist is on.
+A player who joins the waitlist gets a friend code. The code is 8 characters, A to Z and 0 to 9. The friend link is `/play/?friend=<CODE>`. The Hub card (see "Hub card" above) shows this link to a verified member who has joined. It needs the waitlist switch on. The card is in `vance_dc_dashboard_card()`.
 
 When a new person joins from a friend link:
 
@@ -196,7 +255,7 @@ Open **Tools > Daily Calm** in the WordPress admin. The page needs the `manage_o
 
 - Counts for the last 7 and the last 30 UTC days. The counts are by traffic source and by event. No player is identified.
 - The links to use for each channel: `tiktok`, `instagram`, `youtube`, `facebook`, `linkedin`, `qr-clinic` and `partner-name`. Each link is `/play/?utm_source=<name>`.
-- The two switches below.
+- The four switches below. Switches 1 and 2 are the email reward and the waitlist. Switches 3 and 4 are the popup and the Hub card.
 - The number of players who joined, and the number of confirmed addresses on record.
 
 Press **Save** to store the switches. The form uses the nonce `vance_dc_admin`.
@@ -213,10 +272,24 @@ Press **Save** to store the switches. The form uses the nonce `vance_dc_admin`.
 - Option: `vance_dc_waitlist_on`.
 - Label: "Show the waitlist, saved points and tiers in the game and the Hub".
 - Default: **off**. The admin page says: "Leave this off until the wording is cleared by legal and regulatory review."
-- Off: `/game/config` returns `"waitlist": false`. `/game/join` returns `403`. `/game/save` returns `confirmed: false`. The game shows no waitlist, tier or friend text. The Hub dashboard card does not show.
+- Off: `/game/config` returns `"waitlist": false`. `/game/join` returns `403`. `/game/save` returns `confirmed: false`. The game shows no waitlist, tier or friend text. The Hub card has no points part. It still shows when switch 4 is on.
 - On: the game shows the waitlist button, the tiers, the friend link and the points saved on the server.
 
 Do not turn on switch 2 until legal and regulatory review of the wording is complete.
+
+### Switch 3: Popup for visitors who are not signed in
+
+- Option: `vance_dc_popup_on`.
+- Label: "Show the popup to visitors who are not signed in (home page, articles, categories and recipes)".
+- Default: off. Only the stored value `'1'` turns it on.
+- Behaviour: see "Popup card" under "Where the game appears".
+
+### Switch 4: Hub card for every member
+
+- Option: `vance_dc_hubcard_on`.
+- Label: "Show the Daily Calm card in My Hub to every member".
+- Default: off.
+- Behaviour: see "Hub card" under "Where the game appears". This switch does not depend on the waitlist.
 
 ### Where the wording lives
 
@@ -235,7 +308,7 @@ The PHP copy of the recipe reward wording is marked DRAFT until legal review. Ke
 
 ### Browser (`localStorage`)
 
-The key `vance_daily_calm_v2` holds: `totalPoints`, `best`, `lastPlayed`, `streak`, `level` and `key`. The `key` is a random 32-character value. It links the browser to its waitlist record. It is not the email address. The game also removes the old key `epavance_game_v1`, which once held a name and an email.
+The key `vance_daily_calm_v2` holds: `totalPoints`, `best`, `lastPlayed`, `streak`, `level` and `key`. The `key` is a random 32-character value. It links the browser to its waitlist record. It is not the email address. The game also removes the old key `epavance_game_v1`, which once held a name and an email. The popup adds one more key, `vance_dc_pop`. It holds the time, in milliseconds, when the popup last showed. It holds no address and no player ID.
 
 ### WordPress options
 
@@ -243,6 +316,8 @@ The key `vance_daily_calm_v2` holds: `totalPoints`, `best`, `lastPlayed`, `strea
 |---|---|
 | `vance_dc_email_on` | Switch 1 (`'1'` or `'0'`) |
 | `vance_dc_waitlist_on` | Switch 2 (`'1'` or `'0'`) |
+| `vance_dc_popup_on` | Switch 3, the popup (`'1'` or `'0'`) |
+| `vance_dc_hubcard_on` | Switch 4, the Hub card (`'1'` or `'0'`) |
 | `vance_dc_stats` | Counts by UTC day, traffic source and event. No email and no player. |
 | `vance_dc_consents` | Recipe reward records: `email`, `at`, `confirmed_at`, `version`, `source`, `stopped_at`. The newest 5,000 rows are kept. |
 | `vance_waitlist_consents` | Waitlist records (shared with the waitlist code in `inc/waitlist.php`): `email`, `at`, `version`, `source`, `confirmed`. |
@@ -357,9 +432,10 @@ PHP tests (run from the repo root, with PHP on the PATH):
 ```
 php tests/daily-calm.test.php
 php tests/daily-calm-rewards.test.php
+php tests/daily-calm-popup.test.php
 ```
 
-Both files are plain PHP. They load no WordPress. They exit with 1 when a check fails. Each file prints a list of `KNOWN BUG` checks after its results. Those checks are not counted as failures. The file `tests/daily-calm.test.php` also checks that `page-play.php` passes the query string in the browser.
+The three files are plain PHP. They load no WordPress. They exit with 1 when a check fails. The first two print a list of `KNOWN BUG` checks after their results. Those checks are not counted as failures. The file `tests/daily-calm.test.php` also checks that `page-play.php` passes the query string in the browser.
 
 ## Deploy
 

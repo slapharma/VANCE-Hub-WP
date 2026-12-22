@@ -572,7 +572,12 @@ function vance_dc_admin_page() {
 	if ( isset( $_POST['vance_dc_save'] ) && check_admin_referer( 'vance_dc_admin' ) ) {
 		update_option( 'vance_dc_email_on', isset( $_POST['email_on'] ) ? '1' : '0', false );
 		update_option( 'vance_dc_waitlist_on', isset( $_POST['waitlist_on'] ) ? '1' : '0', false );
-		update_option( 'vance_dc_popup_on', isset( $_POST['popup_on'] ) ? '1' : '0' );
+		$popup = isset( $_POST['popup_on'] ) ? '1' : '0';
+		if ( (string) get_option( 'vance_dc_popup_on', '0' ) !== $popup ) {
+			update_option( 'vance_dc_popup_on', $popup );
+			// The card is part of the cached page, so cached copies must go.
+			do_action( 'litespeed_purge_all' );
+		}
 		update_option( 'vance_dc_hubcard_on', isset( $_POST['hubcard_on'] ) ? '1' : '0', false );
 		echo '<div class="notice notice-success"><p>Saved.</p></div>';
 	}

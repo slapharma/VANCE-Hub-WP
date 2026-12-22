@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return bool
  */
 function vance_dc_popup_here() {
-	if ( '1' !== (string) get_option( 'vance_dc_popup_on', '0' ) || is_user_logged_in() || is_customize_preview() ) {
+	if ( '1' !== (string) get_option( 'vance_dc_popup_on', '0' ) || is_user_logged_in() || is_customize_preview() || vance_is_tool_embed() ) {
 		return false;
 	}
 	// An allow list: a new page stays quiet until it is added here.
@@ -35,7 +35,7 @@ function vance_dc_popup_assets() {
 		return;
 	}
 	$file = get_template_directory() . '/assets/js/daily-calm-popup.js';
-	wp_enqueue_script( 'vance-dc-popup', get_template_directory_uri() . '/assets/js/daily-calm-popup.js', array(), file_exists( $file ) ? filemtime( $file ) : '1', true );
+	wp_enqueue_script( 'vance-dc-popup', get_template_directory_uri() . '/assets/js/daily-calm-popup.js', array( 'vance-popups' ), file_exists( $file ) ? filemtime( $file ) : '1', true );
 }
 add_action( 'wp_enqueue_scripts', 'vance_dc_popup_assets' );
 
