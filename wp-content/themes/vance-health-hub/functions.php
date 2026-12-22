@@ -189,6 +189,7 @@ require_once get_template_directory() . '/inc/hub-tool-result.php';
 // Daily Calm game at /play/: funnel counts, recipe reward, admin table.
 require_once get_template_directory() . '/inc/daily-calm.php';
 require_once get_template_directory() . '/inc/daily-calm-rewards.php';
+require_once get_template_directory() . '/inc/daily-calm-popup.php';
 require_once get_template_directory() . '/inc/hub-community.php';
 require_once get_template_directory() . '/inc/hub-community-view.php';
 require_once get_template_directory() . '/inc/hub-community-admin.php';

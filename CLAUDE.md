@@ -1147,6 +1147,7 @@ Self-Assessment", of the VanceHubClub panel.
   | `recipes` | Meal planner | The recipe planner |
   | `nutrition` | Nutrition check | The malnutrition check |
   | `discounts` | Discounts | The discounts page |
+  | `game` | Daily Calm game | The Daily Calm game at `/play/?utm_source=article`. Chosen here only. The automatic rule never picks it. |
   | `none` | No prompt | No prompt for these articles |
 
   - A choice applies to the articles in its section and in that section's sub-categories. A sub-category

@@ -240,6 +240,10 @@ function vance_hub_article_prompt_copy( $tool ) {
 			'title' => __( 'Not sure where to start?', 'vance-health-hub' ),
 			'text'  => __( 'Answer a few short questions about you and your gut. The Hub then points you to the guides, tools and recipes that fit.', 'vance-health-hub' ),
 		),
+		'game'    => array(
+			'title' => __( "Can you clear today's maze?", 'vance-health-hub' ),
+			'text'  => __( 'A free daily game with 30 levels. No account needed.', 'vance-health-hub' ),
+		),
 		'recipes' => array(
 			'title' => __( 'Gut-friendly recipes', 'vance-health-hub' ),
 			'text'  => __( 'Browse gut-friendly recipes with full nutrition data and build a weekly meal plan.', 'vance-health-hub' ),
@@ -569,6 +573,7 @@ function vance_hub_article_prompt_choices() {
 		'recipes'   => __( 'Meal planner', 'vance-health-hub' ),
 		'nutrition' => __( 'Nutrition check', 'vance-health-hub' ),
 		'discounts' => __( 'Discounts', 'vance-health-hub' ),
+		'game'      => __( 'Daily Calm game', 'vance-health-hub' ),
 		'none'      => __( 'No prompt', 'vance-health-hub' ),
 	);
 }
@@ -581,7 +586,7 @@ function vance_hub_article_prompt_choices() {
  * @return string
  */
 function vance_hub_article_sanitize_tool_choice( $value ) {
-	$keys = array( 'auto', 'survey', 'recipes', 'nutrition', 'discounts', 'none' );
+	$keys = array( 'auto', 'survey', 'recipes', 'nutrition', 'discounts', 'game', 'none' );
 	return is_string( $value ) && in_array( $value, $keys, true ) ? $value : 'auto';
 }
 
@@ -796,7 +801,14 @@ function vance_hub_article_content_filter( $content ) {
 	if ( 'none' === $key ) {
 		return $content;
 	}
-	$tool = vance_hub_article_find_tool( vance_hub_tools(), $key );
+	// The game is not one of the Hub tools, so it stays out of the home page and sidebar.
+	$tool = 'game' === $key
+		? array(
+			'mod'  => 'game',
+			'href' => add_query_arg( 'utm_source', 'article', home_url( '/play/' ) ),
+			'cta'  => __( "Play today's level", 'vance-health-hub' ),
+		)
+		: vance_hub_article_find_tool( vance_hub_tools(), $key );
 	if ( empty( $tool ) ) {
 		$key  = 'survey';
 		$tool = vance_hub_article_find_tool( vance_hub_tools(), $key );

@@ -345,7 +345,7 @@ check( 'select: the empty string becomes auto', 'auto' === vance_hub_article_san
 check( 'select: null becomes auto', 'auto' === vance_hub_article_sanitize_tool_choice( null ) );
 check( 'select: an array becomes auto', 'auto' === vance_hub_article_sanitize_tool_choice( array( 'recipes' ) ) );
 check( 'select: a different case becomes auto (the values are lower case)', 'auto' === vance_hub_article_sanitize_tool_choice( 'RECIPES' ) );
-check( 'select: the choices list has the six values in order', array( 'auto', 'survey', 'recipes', 'nutrition', 'discounts', 'none' ) === array_keys( vance_hub_article_prompt_choices() ) );
+check( 'select: the choices list has the seven values in order', array( 'auto', 'survey', 'recipes', 'nutrition', 'discounts', 'game', 'none' ) === array_keys( vance_hub_article_prompt_choices() ) );
 
 /* ===================================================================== */
 
@@ -385,7 +385,7 @@ check( 'register: the tool setting is sanitised by the choice sanitiser', 'vance
 check( 'register: Alpha is the first select at priority 30 (name order)', 30 === $REG->controls['vance_hub_aprompt_tool_alpha']['priority'] );
 check( 'register: Beta is the second select at priority 32', 32 === $REG->controls['vance_hub_aprompt_tool_beta']['priority'] );
 check( 'register: only the first select carries the description', '' !== $REG->controls['vance_hub_aprompt_tool_alpha']['description'] && '' === $REG->controls['vance_hub_aprompt_tool_beta']['description'] );
-check( 'register: the select offers the six choices', array( 'auto', 'survey', 'recipes', 'nutrition', 'discounts', 'none' ) === array_keys( $REG->controls['vance_hub_aprompt_tool_alpha']['choices'] ) );
+check( 'register: the select offers the seven choices', array( 'auto', 'survey', 'recipes', 'nutrition', 'discounts', 'game', 'none' ) === array_keys( $REG->controls['vance_hub_aprompt_tool_alpha']['choices'] ) );
 check( 'register: the select label names the category', 'Prompt tool: Alpha' === $REG->controls['vance_hub_aprompt_tool_alpha']['label'] );
 
 // Counts: a top-level category whose articles sit only in sub-categories has its own count at 0.
@@ -421,6 +421,44 @@ $NONE = new ArticlePromptFake();
 vance_hub_article_customize_register( $NONE );
 check( 'register, no categories: only the three article settings are added', 3 === count( $NONE->settings ) );
 check( 'register, no categories: no select is added', 3 === count( $NONE->controls ) );
+
+/* ===================================================================== */
+
+section( '8. The Daily Calm game choice' );
+
+$GAME_OUT = prompt_run( art_mods( array( 'vance_hub_aprompt_tool_food' => 'game' ) ), paras( 6 ), array( a_cat( 1, 'food' ) ) );
+check( 'game: the choice prints one prompt, in the game style', 1 === substr_count( $GAME_OUT, 'data-vhub-aprompt' ) && has( $GAME_OUT, 'vhub-aprompt--game' ) );
+check( 'game: the prompt title is the game copy', "Can you clear today&#039;s maze?" === prompt_title( $GAME_OUT ) );
+check( 'game: the prompt text is the game copy', has( $GAME_OUT, '<p class="vhub-aprompt__text">A free daily game with 30 levels. No account needed.</p>' ) );
+check( 'game: the button goes to /play/ with utm_source=article', has( $GAME_OUT, 'href="https://example.test/play/?utm_source=article"' ) );
+check( 'game: the button reads "Play today\'s level" (the apostrophe is escaped as &#039;)', has( $GAME_OUT, 'Play today&#039;s level <span' ) );
+check( 'game: with the default position, the prompt follows paragraph 2 of 6', '2' === anchor_of( $GAME_OUT ) );
+check( 'game: the prompt has no other utm value (no hub or popup link)', ! has( $GAME_OUT, 'utm_source=hub' ) && ! has( $GAME_OUT, 'utm_source=popup' ) );
+check( 'game: the game is not one of the Hub tools, so the tool lookup returns nothing for it', array() === vance_hub_article_find_tool( vance_hub_tools(), 'game' ) );
+check( 'game: a short article (1 paragraph) gets the prompt at the end, as the other choices do', '1' === anchor_of( prompt_run( art_mods( array( 'vance_hub_aprompt_tool_food' => 'game' ) ), paras( 1 ), array( a_cat( 1, 'food' ) ) ) ) );
+check( 'game: with the prompt switch off, the game choice prints nothing', paras( 6 ) === prompt_run( art_mods( array( 'vance_hub_article_prompt' => false, 'vance_hub_aprompt_tool_food' => 'game' ) ), paras( 6 ), array( a_cat( 1, 'food' ) ) ) );
+check( 'game: a child category inherits the parent game choice', has( prompt_run( art_mods( array( 'vance_hub_aprompt_tool_gut-care' => 'game' ) ), paras( 6 ), $CHILD_CATS, 4905, $CHILD_ANC, $CHILD_TERMS ), 'vhub-aprompt--game' ) );
+
+// Automatic never picks the game. The built-in rule gives the meal planner or Self-Assessment only.
+$AUTO_KEYS = array();
+foreach ( array( array(), array( a_cat( 1, 'food' ) ), array( a_cat( 2, 'food-nutrition' ) ), array( a_cat( 3, 'gastro-recipes' ) ) ) as $AUTO_CATS ) {
+	$AUTO_KEYS[] = prompt_title( prompt_run( art_mods(), paras( 6 ), $AUTO_CATS ) );
+}
+check( 'automatic: no game copy on any article with no category choice (none, food, food-nutrition, gastro-recipes)', ! in_array( "Can you clear today&#039;s maze?", $AUTO_KEYS, true ) );
+check( 'automatic: the built-in rule still gives the meal planner for food-nutrition', 'Gut-friendly recipes' === $AUTO_KEYS[2] );
+check( 'automatic: the built-in rule still gives Self-Assessment for a category with no rule', 'Not sure where to start?' === $AUTO_KEYS[1] );
+$GLOBALS['CATS_BY_POST'][4905] = array( a_cat( 9, 'food' ) );
+check( 'automatic: the built-in tool key is survey for an article outside the meal-planner rule', 'survey' === vance_hub_article_tool_key( 4905 ) );
+check( 'automatic: the built-in pick gives survey for a slug outside the rule, never game', 'survey' === vance_hub_article_pick_tool( array( 'food' ), vance_hub_article_tool_map() ) );
+check( 'automatic: a category set to auto, with no other choice, gives the built-in tool (survey here)', 'survey' === vance_hub_article_choose_tool( array( 'food' ), array( 'food' => 'auto' ), 'survey' ) );
+check( 'choose: a category set to game gives game', 'game' === vance_hub_article_choose_tool( array( 'food' ), array( 'food' => 'game' ), 'survey' ) );
+check( 'choose: game in a second category wins when the first is automatic', 'game' === vance_hub_article_choose_tool( array( 'alpha', 'beta' ), array( 'alpha' => 'auto', 'beta' => 'game' ), 'survey' ) );
+
+// Sanitiser and choices list.
+check( 'sanitise: game is kept', 'game' === vance_hub_article_sanitize_tool_choice( 'game' ) );
+check( 'sanitise: a different case of game becomes auto', 'auto' === vance_hub_article_sanitize_tool_choice( 'Game' ) );
+check( 'sanitise: game with a space becomes auto', 'auto' === vance_hub_article_sanitize_tool_choice( 'game ' ) );
+check( 'choices: game is labelled Daily Calm game', 'Daily Calm game' === vance_hub_article_prompt_choices()['game'] );
 
 echo "\n$PASS passed, " . count( $FAIL ) . " failed\n";
 foreach ( $FAIL as $f ) {
