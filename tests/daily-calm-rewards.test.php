@@ -226,6 +226,7 @@ function run_filter( $hook, $value ) {
 	return $value;
 }
 
+function do_action() {}
 class WP_REST_Response {
 	public $data;
 	public $status;
@@ -248,7 +249,7 @@ class WP_REST_Request {
 class FakeFluentContacts {
 	public function getContact( $email ) {
 		$GLOBALS['CRM_CALLS'][] = 'getContact';
-		return $GLOBALS['CRM_EXISTING'] ? (object) array( 'email' => $email ) : false;
+		return $GLOBALS['CRM_EXISTING'] ? (object) array( 'email' => $email, 'status' => $GLOBALS['CRM_EXISTING'] ) : false;
 	}
 	public function createOrUpdate( $data ) {
 		$GLOBALS['CRM_CALLS'][]   = 'createOrUpdate';
@@ -489,7 +490,8 @@ check( 'join: spaces around the address are removed before mailing', 1 === count
 reset_state();
 update_option( 'vance_dc_waitlist_on', '1' );
 vance_dc_rest_join( join_request( array( 'level' => 99, 'points' => 300 ) ) );
-check( 'join: a level of 99 is stored as 30', 30 === $GLOBALS['TR'][ pending_key() ]['level'] );
+$days = max( 1, 1 + (int) floor( ( time() - strtotime( '2026-12-22 00:00:00 UTC' ) ) / 86400 ) );
+check( 'join: a level of 99 is cut to the days since launch, at most 30', min( 30, $days ) === $GLOBALS['TR'][ pending_key() ]['level'] );
 
 reset_state();
 update_option( 'vance_dc_waitlist_on', '1' );
@@ -499,12 +501,12 @@ check( 'join: a negative level is stored as 0', 0 === $GLOBALS['TR'][ pending_ke
 reset_state();
 update_option( 'vance_dc_waitlist_on', '1' );
 vance_dc_rest_join( join_request( array( 'level' => 2, 'points' => 999999 ) ) );
-check( 'join: points are capped at 5000 for each level, so level 2 gives 10000', 10000 === $GLOBALS['TR'][ pending_key() ]['points'] );
+check( 'join: carried points stay below Silver', 9999 === $GLOBALS['TR'][ pending_key() ]['points'] );
 
 reset_state();
 update_option( 'vance_dc_waitlist_on', '1' );
 vance_dc_rest_join( join_request( array( 'level' => 0, 'points' => 999999 ) ) );
-check( 'join: at level 0 the cap is still one level of 5000 points', 5000 === $GLOBALS['TR'][ pending_key() ]['points'] );
+check( 'join: the carried points cap does not depend on the level', 9999 === $GLOBALS['TR'][ pending_key() ]['points'] );
 
 reset_state();
 update_option( 'vance_dc_waitlist_on', '1' );
@@ -904,6 +906,29 @@ $exporters = run_filter( 'wp_privacy_personal_data_exporters', array() );
 check( 'privacy: the points exporter is registered with its callback', 'vance_dc_player_export' === $exporters['vance-daily-calm-rewards']['callback'] );
 $erasers = run_filter( 'wp_privacy_personal_data_erasers', array() );
 check( 'privacy: the points eraser is registered with its callback', 'vance_dc_player_erase' === $erasers['vance-daily-calm-rewards']['callback'] );
+
+// Review fixes --------------------------------------------------------------------
+
+reset_state();
+update_option( 'vance_dc_waitlist_on', '1' );
+vance_dc_rest_join( join_request( array( 'points' => 300 ) ) );
+$waiting = pending_key();
+vance_dc_rest_save( new WP_REST_Request( array( 'key' => raw_key( 'a' ), 'score' => 1000, 'level' => 1 ) ) );
+check( 'waiting: a run before the press is added to the waiting request', 300 < $GLOBALS['TR'][ $waiting ]['points'] && 1 === $GLOBALS['TR'][ $waiting ]['runs'] );
+$held = $GLOBALS['TR'][ $waiting ]['points'];
+vance_dc_rest_save( new WP_REST_Request( array( 'key' => raw_key( 'b' ), 'score' => 1000, 'level' => 1 ) ) );
+check( 'waiting: another key does not change it', $held === $GLOBALS['TR'][ $waiting ]['points'] );
+vance_dc_join_confirm( $GLOBALS['TR'][ $waiting ] );
+check( 'waiting: the confirmed player starts with those points', $held === stored_player( 'pat@example.com' )['points'] && 1 === stored_player( 'pat@example.com' )['runs'] );
+
+reset_state();
+$GLOBALS['CRM_EXISTING'] = 'pending';
+confirm_new( 'pat@example.com', 'ALICE001' );
+check( 'CRM: a contact still pending is set to subscribed', 'subscribed' === $GLOBALS['CRM_PAYLOAD'][0]['status'] );
+reset_state();
+$GLOBALS['CRM_EXISTING'] = 'unsubscribed';
+confirm_new( 'pat@example.com', 'ALICE001' );
+check( 'CRM: an unsubscribed contact keeps that status', ! isset( $GLOBALS['CRM_PAYLOAD'][0]['status'] ) );
 
 // Report -------------------------------------------------------------------------
 

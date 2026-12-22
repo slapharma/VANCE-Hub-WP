@@ -21,7 +21,7 @@ get_header();
 		@media (max-width: 1000px) { .vdc { padding: 16px 0 32px; } .vdc__frame { height: 1150px; border-radius: 0; } }
 	</style>
 	<h1><?php esc_html_e( 'Daily Calm', 'vance-health-hub' ); ?></h1>
-	<p class="vdc__lead"><?php esc_html_e( 'A new maze every day, the same for everyone. Clear it, keep your streak and send a friend your score.', 'vance-health-hub' ); ?></p>
+	<p class="vdc__lead"><?php esc_html_e( 'A new maze every day, with 30 levels. Clear it, keep your streak and send a friend your score.', 'vance-health-hub' ); ?></p>
 	<iframe class="vdc__frame" id="vance-daily-calm" data-src="<?php echo esc_url( vance_dc_game_url() ); ?>" title="<?php esc_attr_e( 'Daily Calm maze game', 'vance-health-hub' ); ?>" allow="clipboard-write; web-share" scrolling="auto"></iframe>
 </main>
 <script>

@@ -221,6 +221,9 @@ function vance_dc_rest_subscribe( $request ) {
 	if ( get_transient( $quiet ) ) {
 		return $ok;
 	}
+	if ( function_exists( 'vance_rate_limit' ) && ! vance_rate_limit( 'dc_mail_day', 10, DAY_IN_SECONDS ) ) {
+		return $fail( 'Too many tries today. Please try again tomorrow.', 429 );
+	}
 	$blocked = function_exists( 'vance_dc_mail_blocked' ) ? vance_dc_mail_blocked( $email ) : '';
 	if ( 'site' === $blocked ) {
 		return $fail( 'The form is busy. Please try again tomorrow.', 503 );
@@ -631,7 +634,7 @@ function vance_dc_head() {
 	if ( ! is_page( 'play' ) || function_exists( 'aioseo' ) ) {
 		return;
 	}
-	$desc  = 'A free daily maze game. A new maze each day, the same for everyone. Keep your streak and challenge a friend.';
+	$desc  = 'A free daily maze game with 30 levels. A new maze each day. Keep your streak and challenge a friend.';
 	$image = get_template_directory_uri() . '/assets/img/daily-calm-og.jpg';
 	echo '<meta name="description" content="' . esc_attr( $desc ) . '">' . "\n";
 	echo '<meta property="og:title" content="Daily Calm: can you clear today\'s maze?">' . "\n";

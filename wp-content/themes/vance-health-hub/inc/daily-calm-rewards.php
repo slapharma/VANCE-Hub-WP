@@ -175,14 +175,20 @@ function vance_dc_add_run( $player, $score, $level, $today ) {
  * @return WP_REST_Response
  */
 function vance_dc_rest_config() {
-	$on = vance_dc_waitlist_on();
-	return new WP_REST_Response(
+	$on       = vance_dc_waitlist_on();
+	$response = new WP_REST_Response(
 		array(
 			'waitlist' => $on,
 			'consent'  => $on ? vance_dc_join_consent() : '',
 		),
 		200
 	);
+	// A cached answer would hide a change of the switch.
+	do_action( 'litespeed_control_set_nocache', 'daily calm config' );
+	if ( method_exists( $response, 'header' ) ) {
+		$response->header( 'Cache-Control', 'no-store' );
+	}
+	return $response;
 }
 
 /**
@@ -221,6 +227,9 @@ function vance_dc_rest_join( $request ) {
 	if ( ! is_string( $key ) || ! preg_match( '/\A[a-f0-9]{32}\z/', $key ) ) {
 		return $fail( 'Please reload the game and try again.', 422 );
 	}
+	if ( function_exists( 'vance_rate_limit' ) && ! vance_rate_limit( 'dc_mail_day', 10, DAY_IN_SECONDS ) ) {
+		return $fail( 'Too many tries today. Please try again tomorrow.', 429 );
+	}
 	$blocked = vance_dc_mail_blocked( $email );
 	if ( 'site' === $blocked ) {
 		return $fail( 'The list is busy. Please try again tomorrow.', 503 );
@@ -229,7 +238,9 @@ function vance_dc_rest_join( $request ) {
 		return $ok;
 	}
 
-	$level = max( 0, min( 30, (int) $request->get_param( 'level' ) ) );
+	// Levels went live on 22 December 2026. Nobody can be further on than the days since then.
+	$days  = 1 + (int) floor( ( time() - strtotime( '2026-12-22 00:00:00 UTC' ) ) / 86400 );
+	$level = max( 0, min( 30, max( 1, $days ), (int) $request->get_param( 'level' ) ) );
 	$token = wp_generate_password( 40, false );
 	set_transient(
 		'vance_dc_w_' . hash( 'sha256', $token ),
@@ -239,12 +250,18 @@ function vance_dc_rest_join( $request ) {
 			'source' => vance_dc_source( $request->get_param( 'source' ) ),
 			'friend' => substr( (string) preg_replace( '/[^A-Z0-9]/', '', (string) $request->get_param( 'friend' ) ), 0, 8 ),
 			'level'  => $level,
-			// Points earned before joining, limited by the days it could have taken.
-			'points' => max( 0, min( (int) $request->get_param( 'points' ), 5000 * max( 1, $level ) ) ),
+			// Points earned before joining. The browser sends them, so they stay below Silver.
+			'points' => max( 0, min( (int) $request->get_param( 'points' ), 9999 ) ),
+			'streak' => 0,
+			'day'    => '',
+			'runs'   => 0,
+			'today'  => 0,
 			'at'     => gmdate( 'c' ),
 		),
 		2 * DAY_IN_SECONDS
 	);
+
+	set_transient( 'vance_dc_wk_' . hash( 'sha256', $key ), hash( 'sha256', $token ), 2 * DAY_IN_SECONDS );
 
 	$link = add_query_arg( 'vance_dc_join', $token, home_url( '/' ) );
 	$body = "You asked to join the B-Vance waitlist from the Daily Calm game.\n\n"
@@ -278,10 +295,10 @@ function vance_dc_join_confirm( $pending ) {
 			'level'  => (int) $pending['level'],
 			'friends' => 0,
 			'keys'   => array(),
-			'streak' => 0,
-			'day'    => '',
-			'runs'   => 0,
-			'today'  => 0,
+			'streak' => (int) ( $pending['streak'] ?? 0 ),
+			'day'    => (string) ( $pending['day'] ?? '' ),
+			'runs'   => (int) ( $pending['runs'] ?? 0 ),
+			'today'  => (int) ( $pending['today'] ?? 0 ),
 			'joined' => gmdate( 'c' ),
 		);
 		update_option( 'vance_dc_code_' . $code, $id, false );
@@ -339,9 +356,12 @@ function vance_dc_join_confirm( $pending ) {
 				'lists' => array( 'B-Vance Waitlist' ),
 			);
 			// An existing contact keeps their status, so an unsubscribe stands.
-			if ( ! $contacts->getContact( $email ) ) {
+			$existing = $contacts->getContact( $email );
+			if ( ! $existing ) {
 				$contact['status'] = 'subscribed';
 				$contact['source'] = 'daily-calm';
+			} elseif ( 'pending' === ( $existing->status ?? '' ) ) {
+				$contact['status'] = 'subscribed';
 			}
 			$contacts->createOrUpdate( $contact );
 		} catch ( \Throwable $e ) {
@@ -368,6 +388,14 @@ function vance_dc_rest_save( $request ) {
 	$id     = (string) get_option( 'vance_dc_key_' . hash( 'sha256', $key ), '' );
 	$player = vance_dc_player( $id );
 	if ( ! $player ) {
+		// Not confirmed yet: keep the run with the waiting request.
+		$waiting = 'vance_dc_w_' . (string) get_transient( 'vance_dc_wk_' . hash( 'sha256', $key ) );
+		$pending = get_transient( $waiting );
+		if ( is_array( $pending ) && null !== $request->get_param( 'score' ) ) {
+			$pending = vance_dc_add_run( $pending, (int) $request->get_param( 'score' ), (int) $request->get_param( 'level' ), gmdate( 'Y-m-d' ) );
+			$left    = 2 * DAY_IN_SECONDS - ( time() - (int) strtotime( $pending['at'] ) );
+			set_transient( $waiting, $pending, max( 60, $left ) );
+		}
 		return $none;
 	}
 	$score = (int) $request->get_param( 'score' );
@@ -428,7 +456,8 @@ add_action( 'template_redirect', 'vance_dc_join_link', 1 );
  */
 function vance_dc_dashboard_card( $user ) {
 	if ( ! vance_dc_waitlist_on() || ! $user || empty( $user->user_email )
-		|| '0' === (string) get_user_meta( $user->ID, '_vance_email_verified', true ) ) {
+		|| '0' === (string) get_user_meta( $user->ID, '_vance_email_verified', true )
+		|| get_user_meta( $user->ID, '_vance_dc_email_changed', true ) ) {
 		return;
 	}
 	$player = vance_dc_player( md5( strtolower( $user->user_email ) ) );
@@ -445,6 +474,20 @@ function vance_dc_dashboard_card( $user ) {
 		. '<a href="' . esc_url( home_url( '/play/' ) ) . '" style="display:inline-block;background:#006666;color:#fff;text-decoration:none;border-radius:var(--radius-control, 6px);padding:10px 18px;font-weight:600">Play today\'s level</a>'
 		. '</section>';
 }
+
+/**
+ * Note that a member changed their account email after joining.
+ *
+ * @param int     $user_id  User id.
+ * @param WP_User $old_user The user before the change.
+ */
+function vance_dc_email_changed( $user_id, $old_user ) {
+	$user = get_userdata( $user_id );
+	if ( $user && $old_user && 0 !== strcasecmp( (string) $user->user_email, (string) $old_user->user_email ) ) {
+		update_user_meta( $user_id, '_vance_dc_email_changed', 1 );
+	}
+}
+add_action( 'profile_update', 'vance_dc_email_changed', 10, 2 );
 
 /**
  * Personal data export of the game record.
