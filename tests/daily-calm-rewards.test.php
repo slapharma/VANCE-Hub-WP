@@ -1198,6 +1198,55 @@ check( 'network: the 11th mail from one /64 is refused', 'ip' === vance_dc_mail_
 $GLOBALS['CLIENT_IP'] = '2001:db8:1:3::1';
 check( 'network: another /64 may still send', '' === vance_dc_mail_reserve( 'p12@example.com', 'join' ) );
 
+// 13. Hub card for every member (vance_dc_hubcard_on) -----------------------------------
+
+reset_state();
+update_option( 'vance_dc_waitlist_on', '1' );
+confirm_new( 'pat@example.com', 'ALICE001', array( 'points' => 2500, 'level' => 4 ) );
+$HUB_VERIFIED   = (object) array( 'ID' => 7, 'user_email' => 'pat@example.com' );
+$GLOBALS['USERMETA'][7]['_vance_email_verified'] = '1';
+$HUB_STRANGER   = (object) array( 'ID' => 8, 'user_email' => 'nobody@example.com' );
+$HUB_PLAY_LINK  = 'href="https://vancehealthhub.co.uk/play/?utm_source=hub"';
+
+update_option( 'vance_dc_hubcard_on', '0' );
+check( 'hub card off: a member with no player record sees no card', '' === card_output( $HUB_STRANGER ) );
+
+update_option( 'vance_dc_hubcard_on', '1' );
+$html = card_output( $HUB_STRANGER );
+check( 'hub card on: a member with no player record sees the play card', false !== strpos( $html, 'Daily Calm' ) );
+check( 'hub card on: the play card says what the game is, with no points', false !== strpos( $html, 'A free daily maze game with 30 levels. A new maze each day.' ) && false === strpos( $html, 'points' ) );
+check( 'hub card on: the play button goes to /play/ with utm_source=hub', false !== strpos( $html, $HUB_PLAY_LINK ) );
+check( 'hub card on: the play button text is shown', false !== strpos( $html, "Play today's level" ) );
+check( 'hub card on: no friend link is shown without a player record', false === strpos( $html, 'friend=' ) );
+
+$html = card_output( $HUB_VERIFIED );
+check( 'hub card on: a verified joiner sees the points, the level and the friend link', false !== strpos( $html, '2,500 points' ) && false !== strpos( $html, 'friend=ALICE001' ) );
+check( 'hub card on: the verified joiner\'s play button still carries utm_source=hub', false !== strpos( $html, $HUB_PLAY_LINK ) );
+
+$GLOBALS['USERMETA'][7]['_vance_email_verified'] = '0';
+$html = card_output( $HUB_VERIFIED );
+check( 'hub card on: an unverified member with a player record sees the card but no points', false !== strpos( $html, 'A free daily maze game' ) && false === strpos( $html, '2,500' ) );
+check( 'hub card on: an unverified member gets no friend link', false === strpos( $html, 'friend=' ) );
+$GLOBALS['USERMETA'][7]['_vance_email_verified'] = '1';
+
+update_option( 'vance_dc_waitlist_on', '0' );
+$html = card_output( $HUB_VERIFIED );
+check( 'hub card on, waitlist off: a verified player sees the card but no points', false !== strpos( $html, 'A free daily maze game' ) && false === strpos( $html, '2,500' ) );
+check( 'hub card on, waitlist off: no friend link either', false === strpos( $html, 'friend=' ) );
+update_option( 'vance_dc_waitlist_on', '1' );
+
+$GLOBALS['USERMETA'][7]['_vance_dc_email_changed'] = '1';
+$html = card_output( $HUB_VERIFIED );
+check( 'hub card on: a member who changed the game email sees the card but no points', false !== strpos( $html, 'A free daily maze game' ) && false === strpos( $html, '2,500' ) );
+unset( $GLOBALS['USERMETA'][7]['_vance_dc_email_changed'] );
+
+update_option( 'vance_dc_hubcard_on', '0' );
+$GLOBALS['USERMETA'][7]['_vance_email_verified'] = '0';
+check( 'hub card off: an unverified player still sees nothing (the old rule holds with the switch off)', '' === card_output( $HUB_VERIFIED ) );
+$GLOBALS['USERMETA'][7]['_vance_email_verified'] = '1';
+check( 'hub card off: a verified player still sees the points card (the old rule holds with the switch off)', false !== strpos( card_output( $HUB_VERIFIED ), '2,500 points' ) );
+check( 'hub card on and off: the stored value "0" is off', '' === card_output( $HUB_STRANGER ) );
+
 // Report -------------------------------------------------------------------------
 
 $DONE   = true;
