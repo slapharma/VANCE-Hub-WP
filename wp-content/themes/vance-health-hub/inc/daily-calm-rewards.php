@@ -591,29 +591,37 @@ function vance_dc_join_link() {
 add_action( 'template_redirect', 'vance_dc_join_link', 1 );
 
 /**
- * The Daily Calm card on the Hub dashboard. Shown only to a member whose own
- * email address is verified and has joined from the game.
+ * The Daily Calm card on the Hub dashboard. With "every member" on, all members
+ * see it. Points show only to a member whose own email address is verified and
+ * has joined from the game.
  *
  * @param WP_User $user Current user.
  */
 function vance_dc_dashboard_card( $user ) {
-	if ( ! vance_dc_waitlist_on() || ! $user || empty( $user->user_email )
-		|| '0' === (string) get_user_meta( $user->ID, '_vance_email_verified', true )
-		|| get_user_meta( $user->ID, '_vance_dc_email_changed', true ) ) {
+	if ( ! $user || empty( $user->user_email ) ) {
 		return;
 	}
-	$player = vance_dc_player( md5( strtolower( $user->user_email ) ) );
-	if ( ! $player ) {
+	$player = null;
+	if ( vance_dc_waitlist_on()
+		&& '0' !== (string) get_user_meta( $user->ID, '_vance_email_verified', true )
+		&& ! get_user_meta( $user->ID, '_vance_dc_email_changed', true ) ) {
+		$player = vance_dc_player( md5( strtolower( $user->user_email ) ) );
+	}
+	if ( ! $player && '1' !== (string) get_option( 'vance_dc_hubcard_on', '0' ) ) {
 		return;
 	}
-	$tier = vance_dc_tier( (int) $player['points'] );
-	$link = add_query_arg( 'friend', $player['code'], home_url( '/play/' ) );
 	echo '<section style="background:#fff;border:1px solid #E2E8F0;border-radius:var(--radius-surface, 14px);padding:20px;margin:0 0 24px">'
-		. '<h3 style="margin:0 0 8px">Daily Calm</h3>'
-		. '<p style="margin:0 0 8px"><strong>' . esc_html( number_format_i18n( (int) $player['points'] ) ) . ' points</strong> &middot; level ' . (int) $player['level'] . ' of 30'
-		. ( $tier ? ' &middot; ' . esc_html( $tier ) . ' tier' : '' ) . ' &middot; friends joined: ' . (int) $player['friends'] . '</p>'
-		. '<p style="margin:0 0 12px;word-break:break-all">Your friend link: <a href="' . esc_url( $link ) . '">' . esc_html( $link ) . '</a></p>'
-		. '<a href="' . esc_url( home_url( '/play/' ) ) . '" style="display:inline-block;background:#006666;color:#fff;text-decoration:none;border-radius:var(--radius-control, 6px);padding:10px 18px;font-weight:600">Play today\'s level</a>'
+		. '<h3 style="margin:0 0 8px">Daily Calm</h3>';
+	if ( $player ) {
+		$tier = vance_dc_tier( (int) $player['points'] );
+		$link = add_query_arg( 'friend', $player['code'], home_url( '/play/' ) );
+		echo '<p style="margin:0 0 8px"><strong>' . esc_html( number_format_i18n( (int) $player['points'] ) ) . ' points</strong> &middot; level ' . (int) $player['level'] . ' of 30'
+			. ( $tier ? ' &middot; ' . esc_html( $tier ) . ' tier' : '' ) . ' &middot; friends joined: ' . (int) $player['friends'] . '</p>'
+			. '<p style="margin:0 0 12px;word-break:break-all">Your friend link: <a href="' . esc_url( $link ) . '">' . esc_html( $link ) . '</a></p>';
+	} else {
+		echo '<p style="margin:0 0 12px">A free daily maze game with 30 levels. A new maze each day.</p>';
+	}
+	echo '<a href="' . esc_url( add_query_arg( 'utm_source', 'hub', home_url( '/play/' ) ) ) . '" style="display:inline-block;background:#006666;color:#fff;text-decoration:none;border-radius:var(--radius-control, 6px);padding:10px 18px;font-weight:600">Play today\'s level</a>'
 		. '</section>';
 }
 

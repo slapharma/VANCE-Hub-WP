@@ -345,7 +345,7 @@ check( 'select: the empty string becomes auto', 'auto' === vance_hub_article_san
 check( 'select: null becomes auto', 'auto' === vance_hub_article_sanitize_tool_choice( null ) );
 check( 'select: an array becomes auto', 'auto' === vance_hub_article_sanitize_tool_choice( array( 'recipes' ) ) );
 check( 'select: a different case becomes auto (the values are lower case)', 'auto' === vance_hub_article_sanitize_tool_choice( 'RECIPES' ) );
-check( 'select: the choices list has the six values in order', array( 'auto', 'survey', 'recipes', 'nutrition', 'discounts', 'none' ) === array_keys( vance_hub_article_prompt_choices() ) );
+check( 'select: the choices list has the seven values in order', array( 'auto', 'survey', 'recipes', 'nutrition', 'discounts', 'game', 'none' ) === array_keys( vance_hub_article_prompt_choices() ) );
 
 /* ===================================================================== */
 
@@ -385,7 +385,7 @@ check( 'register: the tool setting is sanitised by the choice sanitiser', 'vance
 check( 'register: Alpha is the first select at priority 30 (name order)', 30 === $REG->controls['vance_hub_aprompt_tool_alpha']['priority'] );
 check( 'register: Beta is the second select at priority 32', 32 === $REG->controls['vance_hub_aprompt_tool_beta']['priority'] );
 check( 'register: only the first select carries the description', '' !== $REG->controls['vance_hub_aprompt_tool_alpha']['description'] && '' === $REG->controls['vance_hub_aprompt_tool_beta']['description'] );
-check( 'register: the select offers the six choices', array( 'auto', 'survey', 'recipes', 'nutrition', 'discounts', 'none' ) === array_keys( $REG->controls['vance_hub_aprompt_tool_alpha']['choices'] ) );
+check( 'register: the select offers the seven choices', array( 'auto', 'survey', 'recipes', 'nutrition', 'discounts', 'game', 'none' ) === array_keys( $REG->controls['vance_hub_aprompt_tool_alpha']['choices'] ) );
 check( 'register: the select label names the category', 'Prompt tool: Alpha' === $REG->controls['vance_hub_aprompt_tool_alpha']['label'] );
 
 // Counts: a top-level category whose articles sit only in sub-categories has its own count at 0.

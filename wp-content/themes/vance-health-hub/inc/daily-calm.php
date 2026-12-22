@@ -572,6 +572,8 @@ function vance_dc_admin_page() {
 	if ( isset( $_POST['vance_dc_save'] ) && check_admin_referer( 'vance_dc_admin' ) ) {
 		update_option( 'vance_dc_email_on', isset( $_POST['email_on'] ) ? '1' : '0', false );
 		update_option( 'vance_dc_waitlist_on', isset( $_POST['waitlist_on'] ) ? '1' : '0', false );
+		update_option( 'vance_dc_popup_on', isset( $_POST['popup_on'] ) ? '1' : '0' );
+		update_option( 'vance_dc_hubcard_on', isset( $_POST['hubcard_on'] ) ? '1' : '0', false );
 		echo '<div class="notice notice-success"><p>Saved.</p></div>';
 	}
 	$stats = get_option( 'vance_dc_stats', array() );
@@ -619,6 +621,9 @@ function vance_dc_admin_page() {
 		echo '<h2>B-Vance waitlist and rewards</h2><p>Leave this off until the wording is cleared by legal and regulatory review.</p><label><input type="checkbox" name="waitlist_on" value="1" ' . checked( vance_dc_waitlist_on(), true, false ) . '> Show the waitlist, saved points and tiers in the game and the Hub</label>';
 		echo '<p>Players who joined: ' . (int) $players . '</p>';
 	}
+	echo '<h2>On the site</h2>'
+		. '<p><label><input type="checkbox" name="popup_on" value="1" ' . checked( '1', (string) get_option( 'vance_dc_popup_on', '0' ), false ) . '> Show the popup to visitors who are not signed in (home page, articles, categories and recipes)</label></p>'
+		. '<p><label><input type="checkbox" name="hubcard_on" value="1" ' . checked( '1', (string) get_option( 'vance_dc_hubcard_on', '0' ), false ) . '> Show the Daily Calm card in My Hub to every member</label></p>';
 	$confirmed = count( (array) get_option( 'vance_dc_consents', array() ) );
 	echo '<p>Confirmed addresses on record: ' . (int) $confirmed . '</p><p><button class="button button-primary" name="vance_dc_save" value="1">Save</button></p></form></div>';
 }
