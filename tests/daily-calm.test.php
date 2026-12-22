@@ -314,6 +314,7 @@ function run_child( $case ) {
 			break;
 		case 'confirm-post-mail-fails':
 			child_pending( $token, $email );
+			$GLOBALS['TR'][ 'vance_dc_q_' . md5( $email ) ] = 1; // left by the subscribe step
 			$GLOBALS['MAIL_OK'] = false;
 			$_SERVER['REQUEST_METHOD'] = 'POST';
 			$_POST['vance_dc_go']      = '1';
