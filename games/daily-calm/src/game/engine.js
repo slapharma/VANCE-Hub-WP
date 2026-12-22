@@ -11,6 +11,10 @@ export class MazeEngine {
     this.theme = opts.theme || { wall: [0, 102, 102], pale: [174, 219, 219] };
     this.tile = 26;           // logical px per tile
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Small boards are drawn larger. The rules stay in the same logical pixels.
+    this.zoom = opts.zoom || 1;
+    const ghostCount = opts.ghosts || 3;
+    this.ghostSpeed = opts.ghostSpeed || 1;
     this.player = {
       x: maze.playerStart.x, y: maze.playerStart.y,
       px: maze.playerStart.x * this.tile + this.tile / 2,
@@ -19,13 +23,13 @@ export class MazeEngine {
       speed: 0.095,
       mouthPhase: 0,
     };
-    // Three chasers
+    // One to four chasers, set by the level
     const pen = maze.penCenter;
-    const ghostColors = ['#b4443a', '#c08a2e', '#8b5a6d'];
-    const ghostNames = ['Dash', 'Scout', 'Drift'];
-    this.ghosts = [0, 1, 2].map((i) => ({
-      x: pen.x + (i - 1), y: pen.y,
-      px: (pen.x + (i - 1)) * this.tile + this.tile / 2,
+    const ghostColors = ['#b4443a', '#c08a2e', '#8b5a6d', '#3f6f9f'];
+    const ghostNames = ['Dash', 'Scout', 'Drift', 'Loop'];
+    this.ghosts = Array.from({ length: ghostCount }, (_, i) => i).map((i) => ({
+      x: pen.x + ((i % 3) - 1), y: pen.y,
+      px: (pen.x + ((i % 3) - 1)) * this.tile + this.tile / 2,
       py: pen.y * this.tile + this.tile / 2,
       dir: { x: 0, y: -1 },
       color: ghostColors[i],
@@ -67,13 +71,14 @@ export class MazeEngine {
   _resize() {
     const pxW = this.maze.width * this.tile;
     const pxH = this.maze.height * this.tile;
-    this.canvas.style.width = pxW + 'px';
+    this.canvas.style.width = pxW * this.zoom + 'px';
     this.canvas.style.height = 'auto';
     this.canvas.style.maxWidth = '100%';
     this.canvas.style.aspectRatio = `${pxW} / ${pxH}`;
-    this.canvas.width = pxW * this.dpr;
-    this.canvas.height = pxH * this.dpr;
-    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const scale = this.dpr * this.zoom;
+    this.canvas.width = pxW * scale;
+    this.canvas.height = pxH * scale;
+    this.ctx.setTransform(scale, 0, 0, scale, 0, 0);
   }
 
   _bindKeys() {
@@ -295,9 +300,9 @@ export class MazeEngine {
       : scared
         ? 0.045
         : 0.0875 + Math.min(0.03125, this.pelletsEaten * 0.0001875);
-    g.speed = speed;
+    g.speed = eaten ? speed : speed * this.ghostSpeed;
 
-    this._travel(g, speed * dt, (tileX, tileY) => {
+    this._travel(g, g.speed * dt, (tileX, tileY) => {
       const pen = this.maze.penCenter;
       if (g.state === 'eaten' && tileX === pen.x && tileY === pen.y) g.state = 'chase';
       this._chooseGhostDir(g, tileX, tileY);
@@ -397,7 +402,7 @@ export class MazeEngine {
       this.player.nextDir = { x: 0, y: 0 };
       this.ghosts.forEach((g, i) => {
         const pen = this.maze.penCenter;
-        g.px = (pen.x + (i - 1)) * t + t / 2;
+        g.px = (pen.x + ((i % 3) - 1)) * t + t / 2;
         g.py = pen.y * t + t / 2;
         g.state = 'penned';
         g.stateUntil = 600 + i * 300;

@@ -541,6 +541,9 @@ get_header();
 
             <?php switch($current_tab) :
                 case 'home':
+                    if ( function_exists( 'vance_dc_dashboard_card' ) ) {
+                        vance_dc_dashboard_card( $current_user );
+                    }
                     if ( $vance_hub_dash ) {
                         vance_hub_dashboard_render_home( $current_user );
                         break;

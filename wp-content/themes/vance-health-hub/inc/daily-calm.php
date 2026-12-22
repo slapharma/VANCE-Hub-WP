@@ -221,6 +221,16 @@ function vance_dc_rest_subscribe( $request ) {
 	if ( get_transient( $quiet ) ) {
 		return $ok;
 	}
+	if ( function_exists( 'vance_rate_limit' ) && ! vance_rate_limit( 'dc_mail_day', 10, DAY_IN_SECONDS ) ) {
+		return $fail( 'Too many tries today. Please try again tomorrow.', 429 );
+	}
+	$blocked = function_exists( 'vance_dc_mail_blocked' ) ? vance_dc_mail_blocked( $email ) : '';
+	if ( 'site' === $blocked ) {
+		return $fail( 'The form is busy. Please try again tomorrow.', 503 );
+	}
+	if ( 'inbox' === $blocked ) {
+		return $ok;
+	}
 	set_transient( $quiet, 1, 600 );
 
 	$token = wp_generate_password( 40, false );
@@ -242,6 +252,9 @@ function vance_dc_rest_subscribe( $request ) {
 	if ( ! wp_mail( $email, 'Confirm your email to get your recipes', $body ) ) {
 		delete_transient( $quiet );
 		return $fail( 'We could not send the email. Please try again later.', 500 );
+	}
+	if ( function_exists( 'vance_dc_mail_sent' ) ) {
+		vance_dc_mail_sent( $email );
 	}
 	return $ok;
 }
@@ -545,6 +558,7 @@ function vance_dc_admin_page() {
 	}
 	if ( isset( $_POST['vance_dc_save'] ) && check_admin_referer( 'vance_dc_admin' ) ) {
 		update_option( 'vance_dc_email_on', isset( $_POST['email_on'] ) ? '1' : '0', false );
+		update_option( 'vance_dc_waitlist_on', isset( $_POST['waitlist_on'] ) ? '1' : '0', false );
 		echo '<div class="notice notice-success"><p>Saved.</p></div>';
 	}
 	$stats = get_option( 'vance_dc_stats', array() );
@@ -586,6 +600,12 @@ function vance_dc_admin_page() {
 	echo '</tbody></table><h2>Email reward</h2><form method="post">';
 	wp_nonce_field( 'vance_dc_admin' );
 	echo '<label><input type="checkbox" name="email_on" value="1" ' . checked( vance_dc_email_on(), true, false ) . '> Accept email addresses for the recipe reward</label>';
+	if ( function_exists( 'vance_dc_waitlist_on' ) ) {
+		global $wpdb;
+		$players = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'vance_dc_pl_' ) . '%' ) );
+		echo '<h2>B-Vance waitlist and rewards</h2><p>Leave this off until the wording is cleared by legal and regulatory review.</p><label><input type="checkbox" name="waitlist_on" value="1" ' . checked( vance_dc_waitlist_on(), true, false ) . '> Show the waitlist, saved points and tiers in the game and the Hub</label>';
+		echo '<p>Players who joined: ' . (int) $players . '</p>';
+	}
 	$confirmed = count( (array) get_option( 'vance_dc_consents', array() ) );
 	echo '<p>Confirmed addresses on record: ' . (int) $confirmed . '</p><p><button class="button button-primary" name="vance_dc_save" value="1">Save</button></p></form></div>';
 }
@@ -614,7 +634,7 @@ function vance_dc_head() {
 	if ( ! is_page( 'play' ) || function_exists( 'aioseo' ) ) {
 		return;
 	}
-	$desc  = 'A free daily maze game. A new maze each day, the same for everyone. Keep your streak and challenge a friend.';
+	$desc  = 'A free daily maze game with 30 levels. A new maze each day. Keep your streak and challenge a friend.';
 	$image = get_template_directory_uri() . '/assets/img/daily-calm-og.jpg';
 	echo '<meta name="description" content="' . esc_attr( $desc ) . '">' . "\n";
 	echo '<meta property="og:title" content="Daily Calm: can you clear today\'s maze?">' . "\n";

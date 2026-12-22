@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { STORAGE_KEY } from '../state/logic.js';
 
 // Scores and streak stay in this browser. No name and no email is stored here.
-const DEFAULT = { totalPoints: 0, best: 0, lastPlayed: null, streak: 0 };
+const DEFAULT = { totalPoints: 0, best: 0, lastPlayed: null, streak: 0, level: 0, key: '' };
 
 export function usePersistence() {
   const [state, setState] = useState(load);

@@ -39,3 +39,7 @@ canvas { touch-action: none; }
   .hud-score .val { font-size: 18px; }
   .canvas-holder.has-modal { min-height: 620px; }
 }
+
+.next-card .next-cta { display: inline-block; margin-top: 8px; padding: 7px 14px; border-radius: 6px; background: var(--teal-700); color: #fff; font-weight: 600; font-size: 13px; }
+.reward { border: 2px solid var(--capsule-gold); border-radius: 10px; padding: 12px; margin: 10px 0; display: grid; gap: 8px; }
+.reward span { font-size: 13.5px; line-height: 1.45; }
