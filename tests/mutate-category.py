@@ -33,7 +33,7 @@ THEME = os.path.join(os.path.dirname(HERE), 'wp-content', 'themes', 'vance-healt
 RENDERER  = os.path.join(THEME, 'inc', 'category-hero.php')
 ARCHIVE   = os.path.join(THEME, 'archive.php')
 GROUPED   = os.path.join(THEME, 'template-parts', 'subcategory-grouped-archive.php')
-NEWS      = os.path.join(THEME, 'category-content-healthcare-news.php')
+NEWS      = os.path.join(THEME, 'category-content-health-news.php')
 FUNCTIONS = os.path.join(THEME, 'functions.php')
 MAINCSS   = os.path.join(THEME, 'assets', 'css', 'main.css')
 
