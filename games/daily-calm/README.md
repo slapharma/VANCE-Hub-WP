@@ -43,7 +43,7 @@ The popup is a small card at the bottom left of the screen. It says "Can you cle
   - the page with the slug `gastro-meal-planner`.
 
   Every other page stays quiet. That includes other pages, attachments, tag and search pages, and other post types. A new page type needs an entry in `vance_dc_popup_here()` before the card shows there.
-- **When it shows:** The script `assets/js/daily-calm-popup.js` shows the card after 30 seconds. It shows it sooner when the visitor has scrolled, and the bottom of the window is at least halfway down the page. It shows once in 7 days in each browser. The script stores the time of the last showing under the browser key `vance_dc_pop`. Without browser storage, the card never shows.
+- **When it shows:** `assets/js/daily-calm-popup.js` registers the card with the site popup scheduler, `assets/js/vance-popups.js`. The card opens after the cookie choice, when half the page has been on screen. The scheduler opens one popup on each page view, so another site popup can take the turn. The card shows once in 7 days in each browser. The script stores the time of the last showing under the browser key `vance_dc_pop`. Without browser storage, the card never shows. It does not show inside a tool window. When you change the switch, WordPress clears the LiteSpeed page cache. Clear the Hostinger cache by hand.
 - **Closing:** "Not now" or the Escape key hides the card. A closed card does not come back for 7 days.
 - **Data:** The popup sends no request to the server. Its only stored value is the browser time.
 
