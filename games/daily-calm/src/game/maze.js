@@ -105,13 +105,6 @@ export function generateDailyMaze(seedStr) {
   m[penCY + 3][penCX] = TILE.DOT;
   m[penCY + 4][penCX] = TILE.DOT;
 
-  // Remove dots where cells are structurally empty (pen interior)
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      m[penCY + dy][penCX + dx] = TILE.EMPTY;
-    }
-  }
-
   // ---------------------------------------------------------------
   // Maze integrity safety net — guarantee every surviving pellet is
   // actually reachable from the player's start tile. Post-carve edits

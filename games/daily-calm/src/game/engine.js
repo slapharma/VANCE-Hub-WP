@@ -115,7 +115,7 @@ export class MazeEngine {
 
   _isWall(x, y) {
     if (y < 0 || y >= this.maze.height) return true;
-    if (x < 0 || x >= this.maze.width) return false;
+    if (x < 0 || x >= this.maze.width) return y !== this.maze.tunnelY;
     const t = this.maze.grid[y][x];
     return t === TILE.WALL;
   }
@@ -124,54 +124,89 @@ export class MazeEngine {
     return this.maze.grid[y][x] === TILE.GATE;
   }
 
-  _tryMove(entity, dt) {
-    const t = this.tile;
-    const cx = entity.px, cy = entity.py;
-    let { dir } = entity;
-    const tileX = Math.floor(cx / t), tileY = Math.floor(cy / t);
-    const centerX = tileX * t + t / 2;
-    const centerY = tileY * t + t / 2;
-    const nearCenterX = Math.abs(cx - centerX) < 1.5;
-    const nearCenterY = Math.abs(cy - centerY) < 1.5;
+  // The pen interior and the gate above it.
+  _inHouse(x, y) {
+    const pen = this.maze.penCenter;
+    return (y === pen.y && Math.abs(x - pen.x) <= 1) || (y === pen.y - 1 && x === pen.x);
+  }
 
-    if (entity === this.player && (entity.nextDir.x || entity.nextDir.y)) {
-      if (nearCenterX && nearCenterY) {
-        const nx = tileX + entity.nextDir.x;
-        const ny = tileY + entity.nextDir.y;
-        if (!this._isWall(nx, ny) && !this._isGate(nx, ny)) {
-          dir = entity.nextDir;
-          entity.dir = dir;
-          entity.px = centerX; entity.py = centerY;
-        }
+  // Steps from each tile to the pen centre, for eaten ghosts. Walls never
+  // change during a game, so the field is built once.
+  _stepsHome() {
+    if (this._homeSteps) return this._homeSteps;
+    const { grid, width: W, height: H, penCenter, tunnelY } = this.maze;
+    const steps = Array.from({ length: H }, () => Array(W).fill(Infinity));
+    steps[penCenter.y][penCenter.x] = 0;
+    const queue = [[penCenter.x, penCenter.y]];
+    for (let i = 0; i < queue.length; i++) {
+      const [x, y] = queue[i];
+      for (let [nx, ny] of [[x, y - 1], [x, y + 1], [x - 1, y], [x + 1, y]]) {
+        if (y === tunnelY) nx = (nx + W) % W;
+        if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+        if (grid[ny][nx] === TILE.WALL || steps[ny][nx] !== Infinity) continue;
+        steps[ny][nx] = steps[y][x] + 1;
+        queue.push([nx, ny]);
       }
     }
+    this._homeSteps = steps;
+    return steps;
+  }
 
-    if (!dir.x && !dir.y) return;
+  // Steps home from a tile, including the off-screen tunnel column (-1 and
+  // width are the same place; see the wrap in _ghostStep).
+  _homeDistance(x, y) {
+    const W = this.maze.width;
+    const row = this._stepsHome()[y];
+    const col = (x + 1 + (W + 1)) % (W + 1) - 1;
+    return col < 0 ? Math.min(row[0], row[W - 1]) + 1 : row[col];
+  }
 
-    const nextTileX = tileX + dir.x;
-    const nextTileY = tileY + dir.y;
-    const blocked = this._isWall(nextTileX, nextTileY) ||
-                    (this._isGate(nextTileX, nextTileY) && entity === this.player);
-
-    if (blocked) {
-      if (dir.x > 0 && cx + entity.speed * dt > centerX) { entity.px = centerX; return; }
-      if (dir.x < 0 && cx - entity.speed * dt < centerX) { entity.px = centerX; return; }
-      if (dir.y > 0 && cy + entity.speed * dt > centerY) { entity.py = centerY; return; }
-      if (dir.y < 0 && cy - entity.speed * dt < centerY) { entity.py = centerY; return; }
-    }
-
-    entity.px += dir.x * entity.speed * dt;
-    entity.py += dir.y * entity.speed * dt;
-
+  // Moves an actor `distance` px, one tile centre at a time, so that no centre is
+  // skipped or handled twice whatever the frame length. atCentre(tileX, tileY)
+  // may change entity.dir, and returns false to stop the actor there.
+  _travel(entity, distance, atCentre) {
+    const t = this.tile;
     const W = this.maze.width * t;
-    if (entity.px < -t / 2) entity.px += W + t;
-    else if (entity.px > W + t / 2) entity.px -= W + t;
+    let remaining = distance;
+    while (remaining > 1e-6) {
+      const tileX = Math.floor(entity.px / t), tileY = Math.floor(entity.py / t);
+      const centerX = tileX * t + t / 2;
+      const centerY = tileY * t + t / 2;
 
-    if (dir.x !== 0) entity.py = centerY;
-    if (dir.y !== 0) entity.px = centerX;
+      if (Math.abs(entity.px - centerX) < 1e-6 && Math.abs(entity.py - centerY) < 1e-6) {
+        if (atCentre(tileX, tileY) === false) return;
+      }
+      const { dir } = entity;
+      if (!dir.x && !dir.y) return;
 
-    entity.x = Math.floor(entity.px / t);
-    entity.y = Math.floor(entity.py / t);
+      // Distance to the next centre in the direction of travel.
+      let gap = (centerX - entity.px) * dir.x + (centerY - entity.py) * dir.y;
+      if (gap < 1e-6) gap += t;
+      const step = Math.min(remaining, gap);
+      remaining -= step;
+      entity.px += dir.x * step;
+      entity.py += dir.y * step;
+      if (step === gap) {
+        // Land exactly on the centre, free of rounding drift.
+        entity.px = Math.round((entity.px - t / 2) / t) * t + t / 2;
+        entity.py = Math.round((entity.py - t / 2) / t) * t + t / 2;
+      }
+
+      if (entity.px < -t / 2) entity.px += W + t;
+      else if (entity.px > W + t / 2) entity.px -= W + t;
+    }
+  }
+
+  _tryMove(player, dt) {
+    this._travel(player, player.speed * dt, (tileX, tileY) => {
+      const open = (d) => !this._isWall(tileX + d.x, tileY + d.y) && !this._isGate(tileX + d.x, tileY + d.y);
+      // A turn pressed early stays in nextDir until a junction allows it.
+      const next = player.nextDir;
+      if ((next.x || next.y) && open(next)) player.dir = next;
+      return open(player.dir);
+    });
+    player.x = Math.floor(player.px / this.tile);
+    player.y = Math.floor(player.py / this.tile);
   }
 
   _eatPellets() {
@@ -253,17 +288,6 @@ export class MazeEngine {
     const eaten = g.state === 'eaten';
     if (scared && now > this.scareUntil) g.state = 'chase';
 
-    if (eaten) {
-      const pen = this.maze.penCenter;
-      const dx = pen.x * t + t / 2 - g.px;
-      const dy = pen.y * t + t / 2 - g.py;
-      if (Math.abs(dx) < 4 && Math.abs(dy) < 4) {
-        g.state = 'chase';
-        g.px = pen.x * t + t / 2;
-        g.py = pen.y * t + t / 2;
-      }
-    }
-
     // Chase speed bumped +25% vs. prototype (0.07 → 0.0875; scale 0.00015 → 0.0001875).
     // Eaten & scared speeds kept — those encode specific gameplay feel.
     const speed = eaten
@@ -273,61 +297,11 @@ export class MazeEngine {
         : 0.0875 + Math.min(0.03125, this.pelletsEaten * 0.0001875);
     g.speed = speed;
 
-    const cx = g.px, cy = g.py;
-    const tileX = Math.floor(cx / t), tileY = Math.floor(cy / t);
-    const centerX = tileX * t + t / 2;
-    const centerY = tileY * t + t / 2;
-    const nearCenter = Math.abs(cx - centerX) < 1.5 && Math.abs(cy - centerY) < 1.5;
-
-    if (nearCenter) {
-      const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
-      const canMoveTo = (dx, dy) => {
-        const nx = tileX + dx, ny = tileY + dy;
-        if (ny < 0 || ny >= this.maze.height) return false;
-        const cell = (nx < 0 || nx >= this.maze.width) ? TILE.EMPTY : this.maze.grid[ny][nx];
-        if (cell === TILE.WALL) return false;
-        if (cell === TILE.GATE && !(eaten || g.state === 'chase' || g.state === 'scatter')) return false;
-        return true;
-      };
-      const isReverse = (dx, dy) => dx === -g.dir.x && dy === -g.dir.y;
-
-      const options = dirs.filter(([dx, dy]) => canMoveTo(dx, dy) && !isReverse(dx, dy));
-      let choice;
-      if (options.length === 0) {
-        choice = [-g.dir.x, -g.dir.y];
-      } else {
-        let target;
-        if (eaten) {
-          target = { x: this.maze.penCenter.x, y: this.maze.penCenter.y };
-        } else if (scared) {
-          target = { x: Math.random() * this.maze.width, y: Math.random() * this.maze.height };
-        } else {
-          const p = this.player;
-          const ptx = Math.floor(p.px / t), pty = Math.floor(p.py / t);
-          if (g.name === 'Dash') target = { x: ptx, y: pty };
-          else if (g.name === 'Scout') target = { x: ptx + p.dir.x * 4, y: pty + p.dir.y * 4 };
-          else target = { x: ptx - p.dir.x * 2, y: pty + p.dir.y * 2 };
-        }
-        options.sort((a, b) => {
-          const da = Math.hypot((tileX + a[0]) - target.x, (tileY + a[1]) - target.y);
-          const db = Math.hypot((tileX + b[0]) - target.x, (tileY + b[1]) - target.y);
-          return da - db;
-        });
-        choice = options[0];
-      }
-      g.dir = { x: choice[0], y: choice[1] };
-      g.px = centerX; g.py = centerY;
-    }
-
-    g.px += g.dir.x * speed * dt;
-    g.py += g.dir.y * speed * dt;
-
-    const W = this.maze.width * t;
-    if (g.px < -t / 2) g.px += W + t;
-    else if (g.px > W + t / 2) g.px -= W + t;
-
-    if (g.dir.x !== 0) g.py = centerY;
-    if (g.dir.y !== 0) g.px = centerX;
+    this._travel(g, speed * dt, (tileX, tileY) => {
+      const pen = this.maze.penCenter;
+      if (g.state === 'eaten' && tileX === pen.x && tileY === pen.y) g.state = 'chase';
+      this._chooseGhostDir(g, tileX, tileY);
+    });
 
     g.wiggle += dt * 0.006;
 
@@ -348,6 +322,53 @@ export class MazeEngine {
         this._playerHit();
       }
     }
+  }
+
+  // Picks the direction a ghost takes from the centre of (tileX, tileY).
+  _chooseGhostDir(g, tileX, tileY) {
+    const t = this.tile;
+    const scared = g.state === 'scared';
+    const eaten = g.state === 'eaten';
+    const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+    const inHouse = this._inHouse(tileX, tileY);
+    const canMoveTo = (dx, dy) => {
+      const nx = tileX + dx, ny = tileY + dy;
+      if (this._isWall(nx, ny)) return false;
+      // One-way gate: ghosts already inside may leave; only eaten ones come back.
+      return eaten || inHouse || !this._isGate(nx, ny);
+    };
+    const isReverse = (dx, dy) => dx === -g.dir.x && dy === -g.dir.y;
+
+    // Eaten ghosts may reverse, so that they can always take the shortest way home.
+    const options = dirs.filter(([dx, dy]) => canMoveTo(dx, dy) && (eaten || !isReverse(dx, dy)));
+    let choice;
+    if (options.length === 0) {
+      choice = [-g.dir.x, -g.dir.y];
+    } else {
+      let target;
+      if (inHouse && !eaten) {
+        // Head for the tile above the gate, whatever the player is doing.
+        target = { x: this.maze.penCenter.x, y: this.maze.penCenter.y - 2 };
+      } else if (scared) {
+        target = { x: Math.random() * this.maze.width, y: Math.random() * this.maze.height };
+      } else {
+        const p = this.player;
+        const ptx = Math.floor(p.px / t), pty = Math.floor(p.py / t);
+        if (g.name === 'Dash') target = { x: ptx, y: pty };
+        else if (g.name === 'Scout') target = { x: ptx + p.dir.x * 4, y: pty + p.dir.y * 4 };
+        else target = { x: ptx - p.dir.x * 2, y: pty + p.dir.y * 2 };
+      }
+      options.sort((a, b) => {
+        if (eaten) {
+          return this._homeDistance(tileX + a[0], tileY + a[1]) - this._homeDistance(tileX + b[0], tileY + b[1]);
+        }
+        const da = Math.hypot((tileX + a[0]) - target.x, (tileY + a[1]) - target.y);
+        const db = Math.hypot((tileX + b[0]) - target.x, (tileY + b[1]) - target.y);
+        return da - db;
+      });
+      choice = options[0];
+    }
+    g.dir = { x: choice[0], y: choice[1] };
   }
 
   _celebrateTick(now) {
