@@ -23,7 +23,7 @@
  *   6  stop link: GET shows a button only, valid signature stops, bad and other-address signature
  *   7  the signature, the recipes email's stop link round trip, the consent wording in the game
  *   8  exporter and eraser: registered, matched without case, unknown address, throttle removed
- *   9  frame args: the seed, beat, source and other keys that reach the game frame
+ *   9  the /play/ page passes the query in the browser
  *
  * KNOWN BUG lines are checks the code fails today. They are listed after the results and are not
  * counted as failures, the same convention as hub-flare-plan.test.php.
@@ -775,6 +775,7 @@ check( 'a CRM error still shows the Done page', false !== strpos( $c['html'], '>
 
 $c = run_case( 'confirm-post-mail-fails' );
 check( 'a recipes mail failure shows the could-not-send page', false !== strpos( $c['html'], 'We could not send the email' ) );
+check( 'a recipes mail failure frees the quiet period so the person can ask again', array() === preg_grep( '/^vance_dc_q_/', array_keys( $c['state']['transients'] ) ) );
 check( 'a recipes mail failure keeps the consent record', isset( $c['state']['options']['vance_dc_consents'] ) );
 
 /* ===== 6. stop link (child processes) ================================== */
@@ -874,32 +875,11 @@ $ERASERS   = run_filter( 'wp_privacy_personal_data_erasers', array() );
 check( 'the exporter is registered under vance-daily-calm with the export callback', ( $EXPORTERS['vance-daily-calm']['callback'] ?? '' ) === 'vance_dc_export' );
 check( 'the eraser is registered under vance-daily-calm with the erase callback', ( $ERASERS['vance-daily-calm']['callback'] ?? '' ) === 'vance_dc_erase' );
 
-/* ===== 9. frame args ==================================================== */
+/* ===== 9. the /play/ page =============================================== */
 
-reset_state();
-check( 'a valid seed is passed to the game frame', vance_dc_frame_args( array( 'seed' => '2026-12-01' ) ) === array( 'seed' => '2026-12-01' ) );
-check( 'a seed in the wrong shape is dropped', ! array_key_exists( 'seed', vance_dc_frame_args( array( 'seed' => '2026-1-1' ) ) ) );
-check( 'a seed with trailing text is dropped', ! array_key_exists( 'seed', vance_dc_frame_args( array( 'seed' => '2026-12-01x' ) ) ) );
-check( 'a seed with a path is dropped', ! array_key_exists( 'seed', vance_dc_frame_args( array( 'seed' => '../etc' ) ) ) );
-check( 'a seed that is an array is dropped', ! array_key_exists( 'seed', vance_dc_frame_args( array( 'seed' => array( '2026-12-01' ) ) ) ) );
-
-check( 'a beat of 42 is passed to the game frame', ( vance_dc_frame_args( array( 'beat' => '42' ) )['beat'] ?? '' ) === '42' );
-check( 'a beat of five digits is passed', ( vance_dc_frame_args( array( 'beat' => '99999' ) )['beat'] ?? '' ) === '99999' );
-check( 'a beat of six digits is dropped', ! array_key_exists( 'beat', vance_dc_frame_args( array( 'beat' => '123456' ) ) ) );
-check( 'a negative beat is dropped', ! array_key_exists( 'beat', vance_dc_frame_args( array( 'beat' => '-5' ) ) ) );
-check( 'a beat in exponent form is dropped', ! array_key_exists( 'beat', vance_dc_frame_args( array( 'beat' => '1e3' ) ) ) );
-check( 'a beat with a letter is dropped', ! array_key_exists( 'beat', vance_dc_frame_args( array( 'beat' => '12a' ) ) ) );
-
-check( 'utm_source is cleaned before it reaches the frame', ( vance_dc_frame_args( array( 'utm_source' => 'TikTok Ads!' ) )['utm_source'] ?? '' ) === 'tiktokads' );
-check( 'partner is passed to the frame too', ( vance_dc_frame_args( array( 'partner' => 'clinic-north' ) )['partner'] ?? '' ) === 'clinic-north' );
-check( 'a source that cleans to nothing is dropped', ! array_key_exists( 'utm_source', vance_dc_frame_args( array( 'utm_source' => '!!!' ) ) ) );
-check( 'other query keys never reach the frame', vance_dc_frame_args( array( 'email' => 'pat@example.com', '_sla_flare_plan' => 'x', 'consent' => '1', 'foo' => 'bar' ) ) === array() );
-check( 'an empty query gives an empty frame argument list', vance_dc_frame_args( array() ) === array() );
-
-// Known bug: '$' in a PHP regex also matches before a final newline, so a seed or beat with a
-// trailing newline passes the whitelist. The JavaScript side rejects it, so the effect is small.
-known_bug( 'a seed with a trailing newline is dropped (regex $ accepts before a final newline)', ! array_key_exists( 'seed', vance_dc_frame_args( array( 'seed' => "2026-12-01\n" ) ) ) );
-known_bug( 'a beat with a trailing newline is dropped (regex $ accepts before a final newline)', ! array_key_exists( 'beat', vance_dc_frame_args( array( 'beat' => "42\n" ) ) ) );
+$page = file_get_contents( __DIR__ . '/../wp-content/themes/vance-health-hub/page-play.php' );
+check( 'the page adds the query in the browser, so a page cache cannot swap sources', false !== strpos( $page, "frame.getAttribute('data-src') + window.location.search" ) );
+check( 'the page never builds the frame address from the request in PHP', false === strpos( $page, '$_GET' ) );
 
 /* ===================================================================== */
 echo "\n";

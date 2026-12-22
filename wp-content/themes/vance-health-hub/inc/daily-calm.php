@@ -452,7 +452,9 @@ function vance_dc_links() {
 		if ( vance_dc_confirm( $pending ) ) {
 			vance_dc_page( 'Done', 'Your recipes are on the way. Check your inbox and your junk folder.' );
 		}
-		vance_dc_page( 'We could not send the email', 'Your address is confirmed, but the email did not go. Please try again later.' );
+		// Free the ten minute quiet period, so asking again sends a new link.
+		delete_transient( 'vance_dc_q_' . md5( strtolower( $pending['email'] ) ) );
+		vance_dc_page( 'We could not send the email', 'Your address is confirmed, but the email did not go. Play again and ask for the recipes once more.' );
 	}
 
 	if ( isset( $_GET['vance_dc_stop'], $_GET['sig'] ) && is_string( $_GET['vance_dc_stop'] ) && is_string( $_GET['sig'] ) ) {
@@ -594,31 +596,6 @@ add_action(
 		add_management_page( 'Daily Calm', 'Daily Calm', 'manage_options', 'vance-daily-calm', 'vance_dc_admin_page' );
 	}
 );
-
-/**
- * The query values the /play/ page passes into the game frame.
- *
- * @param array $query Raw query.
- * @return array<string,string>
- */
-function vance_dc_frame_args( $query ) {
-	$out = array();
-	if ( isset( $query['seed'] ) && is_string( $query['seed'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $query['seed'] ) ) {
-		$out['seed'] = $query['seed'];
-	}
-	if ( isset( $query['beat'] ) && is_string( $query['beat'] ) && preg_match( '/^\d{1,5}$/', $query['beat'] ) ) {
-		$out['beat'] = $query['beat'];
-	}
-	foreach ( array( 'utm_source', 'partner' ) as $key ) {
-		if ( isset( $query[ $key ] ) ) {
-			$clean = vance_dc_source( $query[ $key ] );
-			if ( '' !== $clean ) {
-				$out[ $key ] = $clean;
-			}
-		}
-	}
-	return $out;
-}
 
 /**
  * The address of the built game.

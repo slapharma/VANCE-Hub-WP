@@ -10,8 +10,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$vance_dc_src = add_query_arg( vance_dc_frame_args( wp_unslash( $_GET ) ), vance_dc_game_url() ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only, each value checked against a pattern.
-
 get_header();
 ?>
 <main id="main-content" class="vdc">
@@ -24,9 +22,15 @@ get_header();
 	</style>
 	<h1><?php esc_html_e( 'Daily Calm', 'vance-health-hub' ); ?></h1>
 	<p class="vdc__lead"><?php esc_html_e( 'A new maze every day, the same for everyone. Clear it, keep your streak and send a friend your score.', 'vance-health-hub' ); ?></p>
-	<iframe class="vdc__frame" id="vance-daily-calm" src="<?php echo esc_url( $vance_dc_src ); ?>" title="<?php esc_attr_e( 'Daily Calm maze game', 'vance-health-hub' ); ?>" allow="clipboard-write; web-share" scrolling="auto"></iframe>
+	<iframe class="vdc__frame" id="vance-daily-calm" data-src="<?php echo esc_url( vance_dc_game_url() ); ?>" title="<?php esc_attr_e( 'Daily Calm maze game', 'vance-health-hub' ); ?>" allow="clipboard-write; web-share" scrolling="auto"></iframe>
 </main>
 <script>
+// The query is added here, not in PHP, so a cached copy of this page cannot
+// give one visitor another visitor's source or challenge. The game checks each value.
+(function () {
+	var frame = document.getElementById('vance-daily-calm');
+	if (frame) frame.src = frame.getAttribute('data-src') + window.location.search;
+}());
 window.addEventListener('message', function (e) {
 	var frame = document.getElementById('vance-daily-calm');
 	if (e.origin !== window.location.origin || !frame || e.source !== frame.contentWindow) return;
