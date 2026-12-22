@@ -312,6 +312,18 @@ if ( getenv( 'MARKETING_RENDER_DIR' ) ) {
 	}
 }
 
+/* ---- 5b. a confirmed row is never replaced by this form ----------------------------------------------- */
+section( '5b. The /waitlist/ form never replaces a row the inbox owner confirmed' );
+$GLOBALS['OPTIONS']['vance_waitlist_consents'] = array( array( 'email' => 'c@example.test', 'at' => '2026-12-20T09:00:00+00:00', 'version' => 'dc-join-draft-1', 'source' => 'tiktok', 'confirmed' => true ) );
+$r = waitlist_call( array( 'nonce' => 'good', 'email' => 'c@example.test', 'first_name' => 'Cy', 'consent' => '1' ) );
+check( 'waitlist confirmed row: a form request for that address still gets the success answer', $r && $r->ok );
+check( 'waitlist confirmed row: the confirmed row is not replaced (time, version, source and flag stay)', array( array( 'email' => 'c@example.test', 'at' => '2026-12-20T09:00:00+00:00', 'version' => 'dc-join-draft-1', 'source' => 'tiktok', 'confirmed' => true ) ) === $GLOBALS['OPTIONS']['vance_waitlist_consents'] );
+$r = waitlist_call( array( 'nonce' => 'good', 'email' => 'n@example.test', 'first_name' => 'Nia', 'consent' => '1' ) );
+check( 'waitlist confirmed row: a different address is still added beside the confirmed row', 2 === count( $GLOBALS['OPTIONS']['vance_waitlist_consents'] ) && 'c@example.test' === $GLOBALS['OPTIONS']['vance_waitlist_consents'][0]['email'] && 'n@example.test' === $GLOBALS['OPTIONS']['vance_waitlist_consents'][1]['email'] );
+$GLOBALS['OPTIONS']['vance_waitlist_consents'] = array( array( 'email' => 'u@example.test', 'at' => '2026-12-20T09:00:00+00:00', 'version' => 'draft-1', 'source' => '', 'confirmed' => false ) );
+waitlist_call( array( 'nonce' => 'good', 'email' => 'u@example.test', 'first_name' => 'Uma', 'consent' => '1' ) );
+check( 'waitlist unconfirmed row: a repeat form request still replaces the unconfirmed row (control)', 1 === count( $GLOBALS['OPTIONS']['vance_waitlist_consents'] ) && 'draft-2' === $GLOBALS['OPTIONS']['vance_waitlist_consents'][0]['version'] && false === $GLOBALS['OPTIONS']['vance_waitlist_consents'][0]['confirmed'] );
+
 /* ---- result -------------------------------------------------------------------------------------------- */
 if ( $GLOBALS['FAILS'] ) {
 	echo count( $GLOBALS['FAILS'] ) . " FAILED of " . ( $GLOBALS['PASS'] + count( $GLOBALS['FAILS'] ) ) . ":\n";
