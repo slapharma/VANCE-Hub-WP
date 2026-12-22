@@ -776,7 +776,7 @@ check( 'a CRM error still shows the Done page', false !== strpos( $c['html'], '>
 
 $c = run_case( 'confirm-post-mail-fails' );
 check( 'a recipes mail failure shows the could-not-send page', false !== strpos( $c['html'], 'We could not send the email' ) );
-check( 'a recipes mail failure frees the quiet period so the person can ask again', array() === preg_grep( '/^vance_dc_q_/', array_keys( $c['state']['transients'] ) ) );
+check( 'a recipes mail failure frees the quiet period so the person can ask again', array() === preg_grep( '/^vance_dc_q_/', $c['state']['transients'] ) );
 check( 'a recipes mail failure keeps the consent record', isset( $c['state']['options']['vance_dc_consents'] ) );
 
 /* ===== 6. stop link (child processes) ================================== */
