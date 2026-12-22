@@ -798,6 +798,11 @@ check( '10e  the shared band rules it relies on really are in main.css',
 	&& css_has( $main, 'vhh-hero-spotlight__slot', true )
 	&& css_has( $main, 'vhh-hero-spotlight__eyebrow', true ) );
 
+// css_has() also accepts the phone rule that HIDES the icon tile, because that
+// rule names the class in a selector list. So look for the tile's own rule.
+check( '10e2 main.css has the rule that draws the icon tile, not only the one that hides it',
+	preg_match( '/^\.vhh-hero-spotlight__line-ico\s*\{[^}]*[;\s]width\s*:/m', preg_replace( '#/\*.*?\*/#s', '', $main ) ) === 1 );
+
 /*
  * The band's cells are <div>s and must stay inert. That holds only while every
  * link affordance in main.css is scoped to `a.__line` — an UNSCOPED

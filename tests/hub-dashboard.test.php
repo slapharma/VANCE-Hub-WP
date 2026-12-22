@@ -845,7 +845,13 @@ $CASE_HOME = $SWITCH === false ? false : strpos( $PD, "case 'home':", $SWITCH );
 $IF_NEEDLE = 'if ( $vance_hub_dash ) {';
 $IF        = strpos( $PD, $IF_NEEDLE );
 $CALL      = strpos( $PD, 'vance_hub_dashboard_render_home( $current_user );' );
-check( 'page: the home case checks the flag as its first statement', $CASE_HOME !== false && $IF !== false && $CASE_HOME < $IF && trim( substr( $PD, $CASE_HOME + strlen( "case 'home':" ), $IF - $CASE_HOME - strlen( "case 'home':" ) ) ) === '' );
+// One thing may come before the flag check: the guarded Daily Calm card, which
+// shows on both dashboard homes. Anything else there would run for both layouts.
+$BEFORE_IF = ( $CASE_HOME !== false && $IF !== false && $CASE_HOME < $IF )
+	? preg_replace( '/\s+/', ' ', trim( substr( $PD, $CASE_HOME + strlen( "case 'home':" ), $IF - $CASE_HOME - strlen( "case 'home':" ) ) ) )
+	: null;
+$DC_CARD = "if ( function_exists( 'vance_dc_dashboard_card' ) ) { vance_dc_dashboard_card( \$current_user ); }";
+check( 'page: only the Daily Calm card comes before the flag check in the home case', $BEFORE_IF === '' || $BEFORE_IF === $DC_CARD );
 check( 'page: the flagged branch renders the hub home directly after its check', $IF !== false && $CALL !== false && trim( substr( $PD, $IF + strlen( $IF_NEEDLE ), $CALL - $IF - strlen( $IF_NEEDLE ) ) ) === '' );
 check( 'page: the flagged branch breaks out of the switch', $CALL !== false && strpos( $PD, 'break;', $CALL ) !== false && strpos( $PD, 'break;', $CALL ) - $CALL < 100 );
 check( 'page: the classic home stays after the early break, unchanged', strpos( $PD, '// Admin-broadcast messages: compute unread count' ) > $CALL );

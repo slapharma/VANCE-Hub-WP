@@ -46,7 +46,7 @@ MUTANTS = [
     # serves the registered default instead.
     (RENDERER,
      "the Clinical Reviews lede default is emptied",
-     "'intro'   => __( 'Trial data and peer-reviewed papers read closely and written up in plain English — what was measured, in whom, and what the result does and does not show.', 'vance-health-hub' ),",
+     "'intro'   => __( 'Trial data and peer-reviewed papers read closely and written up in plain English: what was measured, in whom, and what the result does and does not show.', 'vance-health-hub' ),",
      "'intro'   => '',"),
 
     (RENDERER,
