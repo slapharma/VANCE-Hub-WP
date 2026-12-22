@@ -192,6 +192,10 @@ function number_format_i18n( $number ) {
 function get_user_meta( $id, $key = '', $single = false ) {
 	return isset( $GLOBALS['USERMETA'][ $id ][ $key ] ) ? $GLOBALS['USERMETA'][ $id ][ $key ] : '';
 }
+// The client address also comes from functions.php. Empty unless a test sets it.
+function vance_get_client_ip() {
+	return isset( $GLOBALS['CLIENT_IP'] ) ? $GLOBALS['CLIENT_IP'] : '';
+}
 // The rate limiter lives in functions.php. This stub returns the value the test sets.
 function vance_rate_limit( $action, $max = 10, $window = 900 ) {
 	return $GLOBALS['RATE_OK'];
@@ -1145,7 +1149,7 @@ check( 'ticked box: the page says the points are saved', false !== strpos( $tick
 check( 'ticked box: the player gets the points', 300 === $ticked['options'][ 'vance_dc_pl_' . md5( 'pat@example.com' ) ]['points'] );
 
 $unlinked = run_child_process( 'join-post' );
-check( 'unlinked press: the page says the game is not linked yet', false !== strpos( $unlinked['stdout'], 'This game is not linked yet' ) );
+check( 'unlinked press: the page says the game is not linked yet', false !== strpos( $unlinked['stdout'], 'Your game points are not linked yet' ) );
 check( 'unlinked press: the player has no points and no key', 0 === $unlinked['options'][ 'vance_dc_pl_' . md5( 'pat@example.com' ) ]['points'] && array() === $unlinked['options'][ 'vance_dc_pl_' . md5( 'pat@example.com' ) ]['keys'] );
 
 $first  = run_child_process( 'join-post-linked' );
@@ -1175,6 +1179,24 @@ check( 'erase: the first waiting request is removed', ! isset( $GLOBALS['TR'][ p
 check( 'erase: the second waiting request is removed', ! isset( $GLOBALS['TR'][ pending_key_for( $TOK_2 ) ] ) );
 check( 'erase: the index of waiting requests for the address is removed', ! isset( $GLOBALS['TR'][ 'vance_dc_wa_' . md5( 'pat@example.com' ) ] ) );
 check( 'erase: another address keeps its waiting request', isset( $GLOBALS['TR'][ pending_key_for( $TOK_3 ) ] ) );
+
+// Recipe requests and IPv6 senders -----------------------------------------------
+
+$GLOBALS['CLIENT_IP'] = '203.0.113.9';
+check( 'network: an IPv4 sender has no /64 key', '' === vance_dc_network() );
+$GLOBALS['CLIENT_IP'] = '2001:db8:1:2::1';
+$first                = vance_dc_network();
+$GLOBALS['CLIENT_IP'] = '2001:db8:1:2:ffff:ffff:ffff:ffff';
+check( 'network: two addresses in one /64 are one sender', '' !== $first && vance_dc_network() === $first );
+reset_state();
+for ( $i = 0; $i < 10; $i++ ) {
+	$GLOBALS['CLIENT_IP'] = '2001:db8:1:2::' . dechex( $i + 1 );
+	vance_dc_mail_reserve( "p$i@example.com", 'join' );
+}
+$GLOBALS['CLIENT_IP'] = '2001:db8:1:2::abc';
+check( 'network: the 11th mail from one /64 is refused', 'ip' === vance_dc_mail_reserve( 'p11@example.com', 'join' ) );
+$GLOBALS['CLIENT_IP'] = '2001:db8:1:3::1';
+check( 'network: another /64 may still send', '' === vance_dc_mail_reserve( 'p12@example.com', 'join' ) );
 
 // Report -------------------------------------------------------------------------
 

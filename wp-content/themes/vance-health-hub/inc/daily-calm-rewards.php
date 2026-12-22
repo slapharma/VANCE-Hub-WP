@@ -112,6 +112,17 @@ function vance_dc_unlock( $name ) {
 }
 
 /**
+ * The /64 network of an IPv6 sender, or '' for IPv4.
+ *
+ * @return string
+ */
+function vance_dc_network() {
+	$ip     = function_exists( 'vance_get_client_ip' ) ? vance_get_client_ip() : '';
+	$packed = false !== strpos( $ip, ':' ) ? inet_pton( $ip ) : false;
+	return false === $packed ? '' : bin2hex( substr( $packed, 0, 8 ) );
+}
+
+/**
  * Count a confirm email BEFORE it is sent, if the limits allow it.
  *
  * @param string $email Address.
@@ -122,12 +133,18 @@ function vance_dc_mail_reserve( $email, $form ) {
 	if ( ! vance_dc_lock( 'mail' ) ) {
 		return 'busy';
 	}
-	if ( function_exists( 'vance_rate_limit' ) && ! vance_rate_limit( 'dc_mail_day', 10, DAY_IN_SECONDS ) ) {
+	$network = vance_dc_network();
+	$net_key = 'vance_dc_mn_' . gmdate( 'Ymd' ) . md5( $network );
+	if ( ( '' !== $network && (int) get_transient( $net_key ) >= 10 )
+		|| ( function_exists( 'vance_rate_limit' ) && ! vance_rate_limit( 'dc_mail_day', 10, DAY_IN_SECONDS ) ) ) {
 		$blocked = 'ip';
 	} else {
 		$blocked = vance_dc_mail_blocked( $email, $form );
 		if ( '' === $blocked ) {
 			vance_dc_mail_sent( $email, $form );
+			if ( '' !== $network ) {
+				set_transient( $net_key, 1 + (int) get_transient( $net_key ), DAY_IN_SECONDS );
+			}
 		}
 	}
 	vance_dc_unlock( 'mail' );
@@ -525,7 +542,7 @@ function vance_dc_device_fields( $key_hash ) {
 	$key_hash = preg_replace( '/[^a-f0-9]/', '', (string) $key_hash );
 	return '<input type="hidden" name="vance_dc_device" id="vdc-device">'
 		. '<p id="vdc-mine" style="text-align:left"><label><input type="checkbox" name="vance_dc_mine" value="1"> '
-		. 'I asked for this email myself on another device or app. Link that game to my email address.</label></p>'
+		. 'I asked for this email myself on another device or app. Link that game to my email address. If you did not ask for this email, do not tick.</label></p>'
 		. '<script>(async function(){try{var k=JSON.parse(localStorage.getItem("vance_daily_calm_v2")||"{}").key;if(!k){return;}'
 		. 'document.getElementById("vdc-device").value=k;var d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k));'
 		. 'var h=Array.from(new Uint8Array(d),function(b){return b.toString(16).padStart(2,"0");}).join("");'
@@ -560,15 +577,15 @@ function vance_dc_join_link() {
 		vance_dc_page( 'Please try again', 'We are busy. Open the link in the email once more.' );
 	}
 	$pending = get_transient( $key );
-	if ( is_array( $pending ) ) {
-		delete_transient( $key );
+	// WordPress remembers the first read, so the delete decides who goes on.
+	if ( is_array( $pending ) && delete_transient( $key ) ) {
 		vance_dc_join_confirm( $pending, $linked );
 	}
 	vance_dc_unlock( 'confirm' );
 	if ( $linked ) {
 		vance_dc_page( 'You are on the list', 'Your points are saved. Play each day to climb from Bronze to Gold.' );
 	}
-	vance_dc_page( 'You are on the list', 'This game is not linked yet. To save your points, join once more from the game on your own device.' );
+	vance_dc_page( 'You are on the list', 'Your game points are not linked yet. To save them, join once more from the game, then tick the box on the page that opens.' );
 	// phpcs:enable
 }
 add_action( 'template_redirect', 'vance_dc_join_link', 1 );

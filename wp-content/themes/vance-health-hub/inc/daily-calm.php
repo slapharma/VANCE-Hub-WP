@@ -244,6 +244,12 @@ function vance_dc_rest_subscribe( $request ) {
 		2 * DAY_IN_SECONDS
 	);
 
+	// Listed by address, so an erase can remove the waiting request.
+	$index   = 'vance_dc_pa_' . md5( strtolower( $email ) );
+	$waiting = array_filter( (array) get_transient( $index ) );
+	$waiting[] = hash( 'sha256', $token );
+	set_transient( $index, array_values( $waiting ), 2 * DAY_IN_SECONDS );
+
 	$link = add_query_arg( 'vance_dc_confirm', $token, home_url( '/' ) );
 	$body = "You asked VANCE HealthHub to email you recipes after playing Daily Calm.\n\n"
 		. "To confirm, open this page and press the button:\n" . $link . "\n\n"
@@ -455,6 +461,9 @@ function vance_dc_links() {
 		$token   = preg_replace( '/[^A-Za-z0-9]/', '', wp_unslash( $_GET['vance_dc_confirm'] ) );
 		$key     = 'vance_dc_p_' . hash( 'sha256', $token );
 		$pending = get_transient( $key );
+		if ( ! vance_dc_email_on() ) {
+			vance_dc_page( 'The recipe reward is closed', 'Nothing was saved.' );
+		}
 		if ( ! is_array( $pending ) ) {
 			vance_dc_page( 'This link has expired', 'Play again and ask for the recipes once more. If you already confirmed, check your inbox.' );
 		}
@@ -531,6 +540,10 @@ function vance_dc_erase( $email ) {
 		update_option( 'vance_dc_consents', $kept, false );
 	}
 	delete_transient( 'vance_dc_q_' . md5( strtolower( $email ) ) );
+	foreach ( array_filter( (array) get_transient( 'vance_dc_pa_' . md5( strtolower( $email ) ) ) ) as $token_hash ) {
+		delete_transient( 'vance_dc_p_' . $token_hash );
+	}
+	delete_transient( 'vance_dc_pa_' . md5( strtolower( $email ) ) );
 	return array( 'items_removed' => $removed, 'items_retained' => false, 'messages' => array(), 'done' => true );
 }
 
