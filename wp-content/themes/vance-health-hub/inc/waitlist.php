@@ -112,12 +112,16 @@ function vance_waitlist_signup_ajax() {
 		'source'    => $source,
 		'confirmed' => false,
 	);
+	// A confirmed row is evidence from the owner of the inbox. This form proves
+	// nothing about who is typing, so it never replaces such a row.
 	$found = false;
 	foreach ( $records as $i => $existing_row ) {
 		if ( isset( $existing_row['email'] ) && 0 === strcasecmp( $existing_row['email'], $email ) ) {
+			$found = true;
+			if ( ! empty( $existing_row['confirmed'] ) ) {
+				break;
+			}
 			$records[ $i ] = $row;
-			$found         = true;
-			break;
 		}
 	}
 	if ( ! $found ) {

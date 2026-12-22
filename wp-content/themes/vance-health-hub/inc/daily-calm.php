@@ -221,15 +221,15 @@ function vance_dc_rest_subscribe( $request ) {
 	if ( get_transient( $quiet ) ) {
 		return $ok;
 	}
-	if ( function_exists( 'vance_rate_limit' ) && ! vance_rate_limit( 'dc_mail_day', 10, DAY_IN_SECONDS ) ) {
+	$blocked = function_exists( 'vance_dc_mail_reserve' ) ? vance_dc_mail_reserve( $email, 'recipes' ) : '';
+	if ( 'ip' === $blocked ) {
 		return $fail( 'Too many tries today. Please try again tomorrow.', 429 );
-	}
-	$blocked = function_exists( 'vance_dc_mail_blocked' ) ? vance_dc_mail_blocked( $email ) : '';
-	if ( 'site' === $blocked ) {
-		return $fail( 'The form is busy. Please try again tomorrow.', 503 );
 	}
 	if ( 'inbox' === $blocked ) {
 		return $ok;
+	}
+	if ( '' !== $blocked ) {
+		return $fail( 'The form is busy. Please try again tomorrow.', 503 );
 	}
 	set_transient( $quiet, 1, 600 );
 
@@ -251,10 +251,10 @@ function vance_dc_rest_subscribe( $request ) {
 		. "If this was not you, do nothing. We will not email you again.\n";
 	if ( ! wp_mail( $email, 'Confirm your email to get your recipes', $body ) ) {
 		delete_transient( $quiet );
+		if ( function_exists( 'vance_dc_mail_release' ) ) {
+			vance_dc_mail_release( $email, 'recipes' );
+		}
 		return $fail( 'We could not send the email. Please try again later.', 500 );
-	}
-	if ( function_exists( 'vance_dc_mail_sent' ) ) {
-		vance_dc_mail_sent( $email );
 	}
 	return $ok;
 }
@@ -430,11 +430,11 @@ function vance_dc_stop( $email ) {
  * @param string $text   One paragraph.
  * @param string $button Button label, or '' for no form.
  */
-function vance_dc_page( $title, $text, $button = '' ) {
+function vance_dc_page( $title, $text, $button = '', $fields = '' ) {
 	nocache_headers();
 	header( 'X-Robots-Tag: noindex, nofollow' );
 	header( 'Referrer-Policy: no-referrer' );
-	$form = '' === $button ? '' : '<form method="post"><button style="font:600 16px sans-serif;background:#006666;color:#fff;border:0;border-radius:6px;padding:12px 22px;cursor:pointer" type="submit" name="vance_dc_go" value="1">' . esc_html( $button ) . '</button></form>';
+	$form = '' === $button ? '' : '<form method="post">' . $fields . '<button style="font:600 16px sans-serif;background:#006666;color:#fff;border:0;border-radius:6px;padding:12px 22px;cursor:pointer" type="submit" name="vance_dc_go" value="1">' . esc_html( $button ) . '</button></form>';
 	echo '<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . esc_html( $title ) . '</title></head>'
 		. '<body style="font:16px/1.6 sans-serif;color:#0a1929;background:#f4ffff;margin:0;padding:48px 20px;text-align:center"><main style="max-width:460px;margin:0 auto"><h1 style="color:#006666">' . esc_html( $title ) . '</h1><p>' . esc_html( $text ) . '</p>'
 		. $form // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above from escaped parts.
