@@ -28,6 +28,9 @@
 
 ### 2. Join the Community Block Enhancement
 
+> **Removed in December 2026 (PRs 102 and 105).** The Customizer settings and the
+> "Join the Community Block" section below no longer exist. This part is history only.
+
 #### Added Customizer Settings
 - **File**: `functions.php` (lines ~1080-1137)
 - **New Section**: "Join the Community Block" in SLA Theme Settings

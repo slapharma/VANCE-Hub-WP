@@ -3710,7 +3710,7 @@ body.home .hero {
 .vance-cat-promo__text { font-size: 15px; line-height: 1.6; color: #475569; margin: 0; max-width: 60ch; }
 .vance-cat-promo__body .vance-btn-inverted { margin-top: 6px; }
 
-/* --- Category promo layouts (vance_cat_promo_layout_choices()) ---------
+/* --- Category promo layouts --------------------------------------------
    Five variants over one markup skeleton. `image_left` is the historical
    rendering and is what `.has-image` above already produces, so it needs no
    rules of its own — the four below are the deviations from it. */
