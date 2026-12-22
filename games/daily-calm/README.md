@@ -377,3 +377,15 @@ Two cases follow from this:
 - A merge that changes only `games/daily-calm/src/` does not deploy. The live game keeps the last built output until you run `npm run build`, commit the output and merge it.
 
 The PHP files in `inc/` and `page-play.php` are in the theme path, so a merge that changes them deploys.
+
+## Protection added on 22 December 2026
+
+- Each confirm email is counted before it is sent, inside a database lock.
+- Each form has its own limit of 300 emails a day. One IPv6 /64 network can cause 10 a day.
+- The confirm page links a game only when the same browser asked, or when the person ticks the box.
+- A confirmed consent record is never replaced.
+- Each friend inbox counts once.
+- Confirm links stop when the switch is off. An erase also removes waiting requests.
+
+Known limits: the browser sends the score, so a player can fake it. A person with their own mail
+domain can add many friend addresses. Do not give a tier anything of real value without a check.

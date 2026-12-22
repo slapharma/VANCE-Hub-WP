@@ -84,27 +84,113 @@ function vance_dc_inbox( $email ) {
 }
 
 /**
- * Limits on confirm emails: 3 a day to one inbox, 300 a day for the site.
+ * Take a database lock, so parallel requests are handled one at a time.
+ *
+ * @param string $name Lock name.
+ * @return bool False when it could not be had in five seconds.
+ */
+function vance_dc_lock( $name ) {
+	global $wpdb;
+	if ( ! is_object( $wpdb ) ) {
+		return true;
+	}
+	// Lock names are shared by every site on the database server.
+	$id = 'vance_dc_' . $name . '_' . md5( home_url( '/' ) );
+	return '1' === (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $id ) );
+}
+
+/**
+ * Give the lock back.
+ *
+ * @param string $name Lock name.
+ */
+function vance_dc_unlock( $name ) {
+	global $wpdb;
+	if ( is_object( $wpdb ) ) {
+		$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', 'vance_dc_' . $name . '_' . md5( home_url( '/' ) ) ) );
+	}
+}
+
+/**
+ * The /64 network of an IPv6 sender, or '' for IPv4.
+ *
+ * @return string
+ */
+function vance_dc_network() {
+	$ip     = function_exists( 'vance_get_client_ip' ) ? vance_get_client_ip() : '';
+	$packed = false !== strpos( $ip, ':' ) ? inet_pton( $ip ) : false;
+	return false === $packed ? '' : bin2hex( substr( $packed, 0, 8 ) );
+}
+
+/**
+ * Count a confirm email BEFORE it is sent, if the limits allow it.
  *
  * @param string $email Address.
+ * @param string $form  'join' or 'recipes'.
+ * @return string '' when a mail may go, else 'busy', 'ip', 'inbox' or 'site'.
+ */
+function vance_dc_mail_reserve( $email, $form ) {
+	if ( ! vance_dc_lock( 'mail' ) ) {
+		return 'busy';
+	}
+	$network = vance_dc_network();
+	$net_key = 'vance_dc_mn_' . gmdate( 'Ymd' ) . md5( $network );
+	if ( ( '' !== $network && (int) get_transient( $net_key ) >= 10 )
+		|| ( function_exists( 'vance_rate_limit' ) && ! vance_rate_limit( 'dc_mail_day', 10, DAY_IN_SECONDS ) ) ) {
+		$blocked = 'ip';
+	} else {
+		$blocked = vance_dc_mail_blocked( $email, $form );
+		if ( '' === $blocked ) {
+			vance_dc_mail_sent( $email, $form );
+			if ( '' !== $network ) {
+				set_transient( $net_key, 1 + (int) get_transient( $net_key ), DAY_IN_SECONDS );
+			}
+		}
+	}
+	vance_dc_unlock( 'mail' );
+	return $blocked;
+}
+
+/**
+ * Take back the count for a mail that was not sent.
+ *
+ * @param string $email Address.
+ * @param string $form  'join' or 'recipes'.
+ */
+function vance_dc_mail_release( $email, $form ) {
+	if ( vance_dc_lock( 'mail' ) ) {
+		$day = gmdate( 'Ymd' );
+		foreach ( array( 'vance_dc_mi_' . $day . md5( vance_dc_inbox( $email ) ), 'vance_dc_ms_' . $form . '_' . $day ) as $key ) {
+			set_transient( $key, max( 0, (int) get_transient( $key ) - 1 ), DAY_IN_SECONDS );
+		}
+		vance_dc_unlock( 'mail' );
+	}
+}
+
+/**
+ * Limits on confirm emails: 3 a day to one inbox, 300 a day for each form.
+ *
+ * @param string $email Address.
+ * @param string $form  'join' or 'recipes'.
  * @return string '' when a mail may go, else 'inbox' or 'site'.
  */
-function vance_dc_mail_blocked( $email ) {
+function vance_dc_mail_blocked( $email, $form = 'join' ) {
 	$day = gmdate( 'Ymd' );
 	if ( (int) get_transient( 'vance_dc_mi_' . $day . md5( vance_dc_inbox( $email ) ) ) >= 3 ) {
 		return 'inbox';
 	}
-	return (int) get_transient( 'vance_dc_ms_' . $day ) >= 300 ? 'site' : '';
+	return (int) get_transient( 'vance_dc_ms_' . $form . '_' . $day ) >= 300 ? 'site' : '';
 }
 
 /**
  * Count one sent confirm email.
  *
  * @param string $email Address.
+ * @param string $form  'join' or 'recipes'.
  */
-function vance_dc_mail_sent( $email ) {
+function vance_dc_mail_sent( $email, $form = 'join' ) {
 	$day = gmdate( 'Ymd' );
-	foreach ( array( 'vance_dc_mi_' . $day . md5( vance_dc_inbox( $email ) ), 'vance_dc_ms_' . $day ) as $key ) {
+	foreach ( array( 'vance_dc_mi_' . $day . md5( vance_dc_inbox( $email ) ), 'vance_dc_ms_' . $form . '_' . $day ) as $key ) {
 		set_transient( $key, 1 + (int) get_transient( $key ), DAY_IN_SECONDS );
 	}
 }
@@ -227,15 +313,15 @@ function vance_dc_rest_join( $request ) {
 	if ( ! is_string( $key ) || ! preg_match( '/\A[a-f0-9]{32}\z/', $key ) ) {
 		return $fail( 'Please reload the game and try again.', 422 );
 	}
-	if ( function_exists( 'vance_rate_limit' ) && ! vance_rate_limit( 'dc_mail_day', 10, DAY_IN_SECONDS ) ) {
+	$blocked = vance_dc_mail_reserve( $email, 'join' );
+	if ( 'ip' === $blocked ) {
 		return $fail( 'Too many tries today. Please try again tomorrow.', 429 );
-	}
-	$blocked = vance_dc_mail_blocked( $email );
-	if ( 'site' === $blocked ) {
-		return $fail( 'The list is busy. Please try again tomorrow.', 503 );
 	}
 	if ( 'inbox' === $blocked ) {
 		return $ok;
+	}
+	if ( '' !== $blocked ) {
+		return $fail( 'The list is busy. Please try again tomorrow.', 503 );
 	}
 
 	// Levels went live on 22 December 2026. Nobody can be further on than the days since then.
@@ -262,6 +348,10 @@ function vance_dc_rest_join( $request ) {
 	);
 
 	set_transient( 'vance_dc_wk_' . hash( 'sha256', $key ), hash( 'sha256', $token ), 2 * DAY_IN_SECONDS );
+	$index   = 'vance_dc_wa_' . md5( strtolower( $email ) );
+	$waiting = (array) get_transient( $index );
+	$waiting[] = hash( 'sha256', $token );
+	set_transient( $index, array_values( array_filter( $waiting ) ), 2 * DAY_IN_SECONDS );
 
 	$link = add_query_arg( 'vance_dc_join', $token, home_url( '/' ) );
 	$body = "You asked to join the B-Vance waitlist from the Daily Calm game.\n\n"
@@ -269,9 +359,9 @@ function vance_dc_rest_join( $request ) {
 		. "You agreed to this: \"" . vance_dc_join_consent() . "\"\n\n"
 		. "If this was not you, do nothing. We will not add you.\n";
 	if ( ! wp_mail( $email, 'Confirm your place on the B-Vance waitlist', $body ) ) {
+		vance_dc_mail_release( $email, 'join' );
 		return $fail( 'We could not send the email. Please try again later.', 500 );
 	}
-	vance_dc_mail_sent( $email );
 	return $ok;
 }
 
@@ -279,8 +369,10 @@ function vance_dc_rest_join( $request ) {
  * Act on a confirmed request.
  *
  * @param array $pending Stored request.
+ * @param bool  $linked  True when the device that asked belongs to the person
+ *                       who confirmed.
  */
-function vance_dc_join_confirm( $pending ) {
+function vance_dc_join_confirm( $pending, $linked = true ) {
 	$email  = $pending['email'];
 	$id     = md5( strtolower( $email ) );
 	$player = vance_dc_player( $id );
@@ -289,35 +381,52 @@ function vance_dc_join_confirm( $pending ) {
 	if ( $is_new ) {
 		$code   = strtoupper( wp_generate_password( 8, false ) );
 		$player = array(
-			'email'  => $email,
-			'code'   => $code,
-			'points' => (int) $pending['points'],
-			'level'  => (int) $pending['level'],
+			'email'   => $email,
+			'code'    => $code,
+			'points'  => 0,
+			'level'   => 0,
 			'friends' => 0,
-			'keys'   => array(),
-			'streak' => (int) ( $pending['streak'] ?? 0 ),
-			'day'    => (string) ( $pending['day'] ?? '' ),
-			'runs'   => (int) ( $pending['runs'] ?? 0 ),
-			'today'  => (int) ( $pending['today'] ?? 0 ),
-			'joined' => gmdate( 'c' ),
+			'seen'    => array(),
+			'keys'    => array(),
+			'streak'  => 0,
+			'day'     => '',
+			'runs'    => 0,
+			'today'   => 0,
+			'joined'  => gmdate( 'c' ),
 		);
 		update_option( 'vance_dc_code_' . $code, $id, false );
 	}
 
-	if ( ! in_array( $pending['key'], $player['keys'], true ) ) {
+	// The first device linked to an entry brings its own game with it.
+	$first_link = $linked && empty( $player['keys'] );
+	if ( $first_link ) {
+		$player['points'] = max( (int) $player['points'], (int) $pending['points'] );
+		$player['level']  = max( (int) $player['level'], (int) $pending['level'] );
+		$player['streak'] = (int) ( $pending['streak'] ?? 0 );
+		$player['day']    = (string) ( $pending['day'] ?? '' );
+		$player['runs']   = (int) ( $pending['runs'] ?? 0 );
+		$player['today']  = (int) ( $pending['today'] ?? 0 );
+	}
+
+	if ( $linked && ! in_array( $pending['key'], $player['keys'], true ) ) {
 		$player['keys'][] = $pending['key'];
 		while ( count( $player['keys'] ) > 5 ) {
 			delete_option( 'vance_dc_key_' . array_shift( $player['keys'] ) );
 		}
 	}
-	update_option( 'vance_dc_key_' . $pending['key'], $id, false );
+	if ( $linked ) {
+		update_option( 'vance_dc_key_' . $pending['key'], $id, false );
+	}
 	update_option( 'vance_dc_pl_' . $id, $player, false );
 
-	// Credit the friend whose link was used, once for each new person.
-	if ( $is_new && '' !== $pending['friend'] ) {
+	// Credit the friend whose link was used, once for each inbox.
+	if ( $first_link && '' !== $pending['friend'] ) {
 		$friend_id = (string) get_option( 'vance_dc_code_' . $pending['friend'], '' );
 		$friend    = vance_dc_player( $friend_id );
-		if ( $friend && vance_dc_inbox( $friend['email'] ) !== vance_dc_inbox( $email ) && (int) $friend['friends'] < 30 ) {
+		$mark      = hash_hmac( 'sha256', vance_dc_inbox( $email ), wp_salt() );
+		$seen      = $friend ? (array) ( $friend['seen'] ?? array() ) : array();
+		if ( $friend && vance_dc_inbox( $friend['email'] ) !== vance_dc_inbox( $email ) && ! in_array( $mark, $seen, true ) && (int) $friend['friends'] < 30 ) {
+			$friend['seen']    = array_merge( $seen, array( $mark ) );
 			$friend['friends'] = (int) $friend['friends'] + 1;
 			$friend['points']  = (int) $friend['points'] + 1000;
 			update_option( 'vance_dc_pl_' . $friend_id, $friend, false );
@@ -334,17 +443,15 @@ function vance_dc_join_confirm( $pending ) {
 		'source'    => $pending['source'],
 		'confirmed' => true,
 	);
-	$found   = false;
-	foreach ( $records as $i => $old ) {
-		if ( isset( $old['email'] ) && 0 === strcasecmp( $old['email'], $email ) ) {
-			$records[ $i ] = $row;
-			$found         = true;
-			break;
-		}
-	}
-	if ( ! $found ) {
-		$records[] = $row;
-	}
+	$records   = array_values(
+		array_filter(
+			$records,
+			function ( $old ) use ( $email ) {
+				return ! empty( $old['confirmed'] ) || ! isset( $old['email'] ) || 0 !== strcasecmp( $old['email'], $email );
+			}
+		)
+	);
+	$records[] = $row;
 	update_option( 'vance_waitlist_consents', $records, false );
 
 	if ( function_exists( 'FluentCrmApi' ) ) {
@@ -425,12 +532,33 @@ add_action(
 );
 
 /**
+ * The extra fields on the confirm page. When this browser is the one that asked,
+ * the box is hidden and the key proves it. Otherwise the person decides.
+ *
+ * @param string $key_hash sha256 of the key that asked.
+ * @return string
+ */
+function vance_dc_device_fields( $key_hash ) {
+	$key_hash = preg_replace( '/[^a-f0-9]/', '', (string) $key_hash );
+	return '<input type="hidden" name="vance_dc_device" id="vdc-device">'
+		. '<p id="vdc-mine" style="text-align:left"><label><input type="checkbox" name="vance_dc_mine" value="1"> '
+		. 'I asked for this email myself on another device or app. Link that game to my email address. If you did not ask for this email, do not tick.</label></p>'
+		. '<script>(async function(){try{var k=JSON.parse(localStorage.getItem("vance_daily_calm_v2")||"{}").key;if(!k){return;}'
+		. 'document.getElementById("vdc-device").value=k;var d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k));'
+		. 'var h=Array.from(new Uint8Array(d),function(b){return b.toString(16).padStart(2,"0");}).join("");'
+		. 'if(h==="' . $key_hash . '"){document.getElementById("vdc-mine").hidden=true;}}catch(e){}})();</script>';
+}
+
+/**
  * The confirm link. It needs a button press, so a mail scanner does not act.
  */
 function vance_dc_join_link() {
 	// phpcs:disable WordPress.Security.NonceVerification -- the token is the proof.
 	if ( ! isset( $_GET['vance_dc_join'] ) || ! is_string( $_GET['vance_dc_join'] ) ) {
 		return;
+	}
+	if ( ! vance_dc_waitlist_on() ) {
+		vance_dc_page( 'The waitlist is closed', 'Nothing was saved. Please try again when it opens.' );
 	}
 	$token   = preg_replace( '/[^A-Za-z0-9]/', '', wp_unslash( $_GET['vance_dc_join'] ) );
 	$key     = 'vance_dc_w_' . hash( 'sha256', $token );
@@ -439,11 +567,25 @@ function vance_dc_join_link() {
 		vance_dc_page( 'This link has expired', 'If you already confirmed, you are on the list. If not, play again and join once more.' );
 	}
 	if ( ! isset( $_SERVER['REQUEST_METHOD'], $_POST['vance_dc_go'] ) || 'POST' !== $_SERVER['REQUEST_METHOD'] ) {
-		vance_dc_page( 'One more step', 'Press the button to join the B-Vance waitlist and save your points.', 'Confirm my place' );
+		vance_dc_page( 'One more step', 'Press the button to join the B-Vance waitlist and save your points.', 'Confirm my place', vance_dc_device_fields( $pending['key'] ) );
 	}
-	delete_transient( $key );
-	vance_dc_join_confirm( $pending );
-	vance_dc_page( 'You are on the list', 'Your points are saved. Play each day to climb from Bronze to Gold.' );
+	$device = isset( $_POST['vance_dc_device'] ) && is_string( $_POST['vance_dc_device'] ) ? wp_unslash( $_POST['vance_dc_device'] ) : '';
+	$linked = ! empty( $_POST['vance_dc_mine'] ) || hash_equals( (string) $pending['key'], hash( 'sha256', $device ) );
+
+	// A double press must not count twice.
+	if ( ! vance_dc_lock( 'confirm' ) ) {
+		vance_dc_page( 'Please try again', 'We are busy. Open the link in the email once more.' );
+	}
+	$pending = get_transient( $key );
+	// WordPress remembers the first read, so the delete decides who goes on.
+	if ( is_array( $pending ) && delete_transient( $key ) ) {
+		vance_dc_join_confirm( $pending, $linked );
+	}
+	vance_dc_unlock( 'confirm' );
+	if ( $linked ) {
+		vance_dc_page( 'You are on the list', 'Your points are saved. Play each day to climb from Bronze to Gold.' );
+	}
+	vance_dc_page( 'You are on the list', 'Your game points are not linked yet. To save them, join once more from the game, then tick the box on the page that opens.' );
 	// phpcs:enable
 }
 add_action( 'template_redirect', 'vance_dc_join_link', 1 );
@@ -523,6 +665,10 @@ function vance_dc_player_export( $email ) {
 function vance_dc_player_erase( $email ) {
 	$id     = md5( strtolower( $email ) );
 	$player = vance_dc_player( $id );
+	foreach ( array_filter( (array) get_transient( 'vance_dc_wa_' . $id ) ) as $token_hash ) {
+		delete_transient( 'vance_dc_w_' . $token_hash );
+	}
+	delete_transient( 'vance_dc_wa_' . $id );
 	if ( $player ) {
 		foreach ( (array) $player['keys'] as $hash ) {
 			delete_option( 'vance_dc_key_' . $hash );

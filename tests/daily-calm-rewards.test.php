@@ -28,6 +28,10 @@
  *  10  the dashboard card: hidden when off, for an unverified email, without a player; shown with
  *      the friend link and no address
  *  11  export and erase; both are registered as privacy callbacks
+ *  12  security points of 22 December 2026: the mail counter per form, reserve and release
+ *      (failed send, lock not obtained, fake $wpdb), the switch on the confirm link, the
+ *      linked and unlinked confirm, the friend inbox counted once, the double press,
+ *      erase of waiting requests
  *
  * Run: php tests/daily-calm-rewards.test.php   (exits 1 when any check fails)
  */
@@ -42,12 +46,16 @@ $SUT_DC  = $ROOT . '/wp-content/themes/vance-health-hub/inc/daily-calm.php';
 $SUT_RW  = $ROOT . '/wp-content/themes/vance-health-hub/inc/daily-calm-rewards.php';
 $CHILD   = null;
 $OUT     = null;
+$STATE   = '';
 foreach ( $argv as $arg ) {
 	if ( 0 === strpos( $arg, '--child=' ) ) {
 		$CHILD = substr( $arg, strlen( '--child=' ) );
 	}
 	if ( 0 === strpos( $arg, '--out=' ) ) {
 		$OUT = substr( $arg, strlen( '--out=' ) );
+	}
+	if ( 0 === strpos( $arg, '--state=' ) ) {
+		$STATE = substr( $arg, strlen( '--state=' ) );
 	}
 }
 
@@ -72,8 +80,12 @@ $GLOBALS['CRM_THROWS']  = false;   // whether createOrUpdate() throws.
 $GLOBALS['RATE_OK']     = true;    // what vance_rate_limit() returns.
 $GLOBALS['USERMETA']    = array(); // user id => meta key => value.
 $GLOBALS['NEXT_TOKEN']  = '';      // what wp_generate_password() returns, cut to the length asked.
+$GLOBALS['LOCK_GRANT']  = true;    // what GET_LOCK() returns: true gives '1' (lock obtained), false gives '0'.
+$GLOBALS['LOCK_CALLS']  = array(); // each lock call, in order: op (get or release) and lock name.
 
 function reset_state() {
+	$GLOBALS['LOCK_GRANT']   = true;
+	$GLOBALS['LOCK_CALLS']   = array();
 	$GLOBALS['OPT']          = array();
 	$GLOBALS['TR']           = array();
 	$GLOBALS['TR_TTL']       = array();
@@ -180,6 +192,10 @@ function number_format_i18n( $number ) {
 function get_user_meta( $id, $key = '', $single = false ) {
 	return isset( $GLOBALS['USERMETA'][ $id ][ $key ] ) ? $GLOBALS['USERMETA'][ $id ][ $key ] : '';
 }
+// The client address also comes from functions.php. Empty unless a test sets it.
+function vance_get_client_ip() {
+	return isset( $GLOBALS['CLIENT_IP'] ) ? $GLOBALS['CLIENT_IP'] : '';
+}
 // The rate limiter lives in functions.php. This stub returns the value the test sets.
 function vance_rate_limit( $action, $max = 10, $window = 900 ) {
 	return $GLOBALS['RATE_OK'];
@@ -263,6 +279,23 @@ class FakeFluentContacts {
 function FluentCrmApi( $what ) {
 	return new FakeFluentContacts();
 }
+
+// Stand-in for $wpdb. Only the lock calls the code makes are answered. GET_LOCK gives '1' when
+// LOCK_GRANT is true and '0' when it is false. RELEASE_LOCK gives '1'. Each call is recorded.
+class FakeWpdb {
+	public function prepare( $query, ...$args ) {
+		return array( 'query' => $query, 'args' => $args );
+	}
+	public function get_var( $prepared ) {
+		if ( 0 === strpos( $prepared['query'], 'SELECT GET_LOCK' ) ) {
+			$GLOBALS['LOCK_CALLS'][] = array( 'op' => 'get', 'name' => $prepared['args'][0] );
+			return $GLOBALS['LOCK_GRANT'] ? '1' : '0';
+		}
+		$GLOBALS['LOCK_CALLS'][] = array( 'op' => 'release', 'name' => $prepared['args'][0] );
+		return '1';
+	}
+}
+$wpdb = new FakeWpdb();
 
 /* ---- load the code under test ---------------------------------------------- */
 
@@ -361,50 +394,98 @@ function today_key( $prefix ) {
 
 /* ---- child process: the confirm link, one case, then a snapshot ------------ */
 
-function run_child( $case, $out ) {
+// The cases: join-get and join-post (no device sent, so the confirm is not linked), join-post-linked
+// (the device sent is the one that asked), join-post-ticked (the tick box is ticked), and
+// join-switch-off (POST with the switch off). With $state_file, the stored options and transients
+// are read from that file instead of the default pending record, so a second press can follow a first.
+function run_child( $case, $out, $state_file ) {
 	reset_state();
+	if ( '' !== $state_file ) {
+		$saved                = json_decode( (string) file_get_contents( $state_file ), true );
+		$GLOBALS['OPT']       = $saved['options'];
+		$GLOBALS['TR']        = $saved['transients'];
+	} else {
+		$GLOBALS['TR']['vance_dc_w_' . hash( 'sha256', 'TokChild' )] = pending( 'pat@example.com', 'a' );
+	}
+	if ( 'join-switch-off' === $case ) {
+		update_option( 'vance_dc_waitlist_on', '0' );
+	} else {
+		update_option( 'vance_dc_waitlist_on', '1' );
+	}
 	register_shutdown_function( function () use ( $out ) {
 		file_put_contents( $out, json_encode( array(
-			'options'    => $GLOBALS['OPT'],
-			'transients' => array_keys( $GLOBALS['TR'] ),
-			'mail'       => count( $GLOBALS['MAIL'] ),
-			'crm'        => $GLOBALS['CRM_CALLS'],
+			'options'          => $GLOBALS['OPT'],
+			'transients'       => array_keys( $GLOBALS['TR'] ),
+			'transient_values' => $GLOBALS['TR'],
+			'mail'             => count( $GLOBALS['MAIL'] ),
+			'crm'              => $GLOBALS['CRM_CALLS'],
 		) ) );
 	} );
 	$GLOBALS['NEXT_TOKEN'] = str_repeat( 'Z', 40 );
-	$GLOBALS['TR']['vance_dc_w_' . hash( 'sha256', 'TokChild' )] = pending( 'pat@example.com', 'a' );
 	$_GET['vance_dc_join'] = 'TokChild';
 	$_SERVER['REQUEST_METHOD'] = 'GET';
-	if ( 'join-post' === $case ) {
+	if ( in_array( $case, array( 'join-post', 'join-post-linked', 'join-post-ticked', 'join-switch-off' ), true ) ) {
 		$_SERVER['REQUEST_METHOD'] = 'POST';
 		$_POST['vance_dc_go']      = '1';
+	}
+	if ( 'join-post-linked' === $case ) {
+		$_POST['vance_dc_device'] = raw_key( 'a' );
+	}
+	if ( 'join-post-ticked' === $case ) {
+		$_POST['vance_dc_mine'] = '1';
 	}
 	vance_dc_join_link();
 }
 
-function run_child_process( $case ) {
-	$out = sys_get_temp_dir() . '/vance-dc-rewards-' . $case . '-' . getmypid() . '.json';
+// Runs one case in a child process. $state, when given, is the stored state a previous child left.
+// The result holds the snapshot and what the page printed (stdout).
+function run_child_process( $case, $state = null ) {
+	$out   = sys_get_temp_dir() . '/vance-dc-rewards-' . $case . '-' . getmypid() . '.json';
+	$state_file = sys_get_temp_dir() . '/vance-dc-rewards-state-' . $case . '-' . getmypid() . '.json';
 	@unlink( $out );
-	$cmd = escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( __FILE__ ) . ' --child=' . $case . ' --out=' . escapeshellarg( $out ) . ' 2>&1';
-	exec( $cmd );
+	$state_arg = '';
+	if ( null !== $state ) {
+		file_put_contents( $state_file, json_encode( $state ) );
+		$state_arg = ' --state=' . escapeshellarg( $state_file );
+	}
+	$cmd = escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( __FILE__ ) . ' --child=' . $case . ' --out=' . escapeshellarg( $out ) . $state_arg . ' 2>&1';
+	$lines = array();
+	exec( $cmd, $lines );
 	$json = is_file( $out ) ? file_get_contents( $out ) : '';
 	@unlink( $out );
+	@unlink( $state_file );
 	$data = json_decode( (string) $json, true );
-	return is_array( $data ) ? $data : array();
+	$data = is_array( $data ) ? $data : array();
+	$data['stdout'] = implode( "\n", $lines );
+	return $data;
 }
 
 if ( null !== $CHILD ) {
-	run_child( $CHILD, (string) $OUT );
+	run_child( $CHILD, (string) $OUT, $STATE );
 	exit( 0 );
 }
 
 /* ---- the checks ------------------------------------------------------------ */
 
 $RESULTS = array();
+$DONE    = false;
 function check( $name, $ok ) {
 	global $RESULTS;
 	$RESULTS[] = array( 'name' => $name, 'ok' => (bool) $ok );
 }
+// A check that reads a missing key ends the run with an error. This prints the checks that ran
+// before it, so the failure is still visible, and the run exits 1.
+register_shutdown_function( function () {
+	global $RESULTS, $DONE, $CHILD;
+	if ( $DONE || null !== $CHILD ) {
+		return; // A child process (the confirm link) writes its own snapshot instead.
+	}
+	foreach ( $RESULTS as $r ) {
+		echo ( $r['ok'] ? 'ok - ' : 'not ok - ' ) . $r['name'] . "\n";
+	}
+	echo 'FAIL - the run stopped early after ' . count( $RESULTS ) . " checks, with an error.\n";
+	exit( 1 );
+} );
 
 // 1. The switch ----------------------------------------------------------------
 
@@ -596,29 +677,29 @@ reset_state();
 update_option( 'vance_dc_waitlist_on', '1' );
 vance_dc_rest_join( join_request() );
 check( 'mail limit: a sent mail counts one for the inbox for today', 1 === $GLOBALS['TR'][ today_key( 'vance_dc_mi_' ) . md5( 'pat@example.com' ) ] );
-check( 'mail limit: a sent mail counts one for the site for today', 1 === $GLOBALS['TR'][ today_key( 'vance_dc_ms_' ) ] );
-check( 'mail limit: the counters last one day', DAY_IN_SECONDS === $GLOBALS['TR_TTL'][ today_key( 'vance_dc_ms_' ) ] );
+check( 'mail limit: a sent mail counts one for the join form for today', 1 === $GLOBALS['TR'][ today_key( 'vance_dc_ms_join_' ) ] );
+check( 'mail limit: the counters last one day', DAY_IN_SECONDS === $GLOBALS['TR_TTL'][ today_key( 'vance_dc_ms_join_' ) ] );
 
 reset_state();
 update_option( 'vance_dc_waitlist_on', '1' );
-$GLOBALS['TR'][ today_key( 'vance_dc_ms_' ) ] = 300;
+$GLOBALS['TR'][ today_key( 'vance_dc_ms_join_' ) ] = 300;
 $r = vance_dc_rest_join( join_request() );
-check( 'mail limit: 300 mails for the site today gives 503 for a new address', 503 === $r->status );
-check( 'mail limit: at the site limit no mail is sent', 0 === count( $GLOBALS['MAIL'] ) );
+check( 'mail limit: 300 mails for the join form today gives 503 for a new address', 503 === $r->status );
+check( 'mail limit: at the form limit no mail is sent', 0 === count( $GLOBALS['MAIL'] ) );
 
 reset_state();
 update_option( 'vance_dc_waitlist_on', '1' );
-$GLOBALS['TR'][ today_key( 'vance_dc_ms_' ) ] = 299;
+$GLOBALS['TR'][ today_key( 'vance_dc_ms_join_' ) ] = 299;
 $r = vance_dc_rest_join( join_request() );
 check( 'mail limit: 299 mails so far today still lets one more go out', 200 === $r->status && 1 === count( $GLOBALS['MAIL'] ) );
-check( 'mail limit: the site count reaches 300 after the last one', 300 === $GLOBALS['TR'][ today_key( 'vance_dc_ms_' ) ] );
+check( 'mail limit: the form count reaches 300 after the last one', 300 === $GLOBALS['TR'][ today_key( 'vance_dc_ms_join_' ) ] );
 
 reset_state();
 update_option( 'vance_dc_waitlist_on', '1' );
 $GLOBALS['MAIL_OK'] = false;
 $r = vance_dc_rest_join( join_request() );
 check( 'mail failure: the join gets 500 and says the mail could not go', 500 === $r->status );
-check( 'mail failure: a failed mail does not use up a limit', ! isset( $GLOBALS['TR'][ today_key( 'vance_dc_ms_' ) ] ) );
+check( 'mail failure: a failed mail does not use up a limit', 0 === $GLOBALS['TR'][ today_key( 'vance_dc_ms_join_' ) ] );
 
 // The recipes subscribe handler in inc/daily-calm.php shares the same limits.
 reset_state();
@@ -645,7 +726,7 @@ check( 'recipes limit: the blocked recipes request gets the normal message', 200
 check( 'recipes limit: the blocked recipes request changes no transient, so no pending record is made', $before === $GLOBALS['TR'] );
 
 reset_state();
-$GLOBALS['TR'][ today_key( 'vance_dc_ms_' ) ] = 300;
+$GLOBALS['TR'][ today_key( 'vance_dc_ms_recipes_' ) ] = 300;
 $r = vance_dc_rest_subscribe( subscribe_request( 'pat@example.com' ) );
 check( 'recipes limit: the site limit gives 503 on the recipes form', 503 === $r->status && 0 === count( $GLOBALS['MAIL'] ) );
 
@@ -667,8 +748,8 @@ check( 'confirm: the consent row is marked confirmed with the join time', true =
 reset_state();
 confirm_new( 'pat@example.com', 'ALICE001' );
 confirm_new( 'pat@example.com', 'ALICE001', array( 'at' => '2026-12-23T10:00:00+00:00' ), 'b' );
-check( 'confirm: a second confirm for the same address adds no second consent row', 1 === count( $GLOBALS['OPT']['vance_waitlist_consents'] ) );
-check( 'confirm: a second confirm replaces the consent row with the newer time', '2026-12-23T10:00:00+00:00' === $GLOBALS['OPT']['vance_waitlist_consents'][0]['at'] );
+check( 'confirm: a second confirm for the same address keeps the first confirmed row', 2 === count( $GLOBALS['OPT']['vance_waitlist_consents'] ) && '2026-12-22T10:00:00+00:00' === $GLOBALS['OPT']['vance_waitlist_consents'][0]['at'] && true === $GLOBALS['OPT']['vance_waitlist_consents'][0]['confirmed'] );
+check( 'confirm: a second confirm appends its own confirmed row with the newer time', '2026-12-23T10:00:00+00:00' === $GLOBALS['OPT']['vance_waitlist_consents'][1]['at'] && true === $GLOBALS['OPT']['vance_waitlist_consents'][1]['confirmed'] );
 
 reset_state();
 confirm_new( 'pat@example.com', 'ALICE001', array( 'points' => 300 ) );
@@ -930,8 +1011,196 @@ $GLOBALS['CRM_EXISTING'] = 'unsubscribed';
 confirm_new( 'pat@example.com', 'ALICE001' );
 check( 'CRM: an unsubscribed contact keeps that status', ! isset( $GLOBALS['CRM_PAYLOAD'][0]['status'] ) );
 
+// 12. Security points of 22 December 2026 ----------------------------------------
+
+// The token that the join or subscribe handler mailed, as its pending record key.
+function pending_key_for( $token ) {
+	return 'vance_dc_w_' . hash( 'sha256', $token );
+}
+
+// Confirm one request as the link handler does: $linked says whether the device asked.
+function confirm_as( $email, $code, $overrides, $key_digit, $linked ) {
+	$GLOBALS['NEXT_TOKEN'] = $code . str_repeat( 'x', 32 );
+	vance_dc_join_confirm( pending( $email, $key_digit, $overrides ), $linked );
+}
+
+$MAIL_LOCK = 'vance_dc_mail_' . md5( home_url( '/' ) );
+
+// Mail counter per form -----------------------------------------------------------
+
+reset_state();
+update_option( 'vance_dc_waitlist_on', '1' );
+vance_dc_rest_join( join_request() );
+check( 'form counter: a game join counts on the join form counter only', 1 === $GLOBALS['TR'][ today_key( 'vance_dc_ms_join_' ) ] && ! isset( $GLOBALS['TR'][ today_key( 'vance_dc_ms_recipes_' ) ] ) );
+
+reset_state();
+vance_dc_rest_subscribe( subscribe_request( 'pat@gmail.com' ) );
+check( 'form counter: a recipes mail counts on the recipes form counter only', 1 === $GLOBALS['TR'][ today_key( 'vance_dc_ms_recipes_' ) ] && ! isset( $GLOBALS['TR'][ today_key( 'vance_dc_ms_join_' ) ] ) );
+
+reset_state();
+update_option( 'vance_dc_waitlist_on', '1' );
+$GLOBALS['TR'][ today_key( 'vance_dc_ms_recipes_' ) ] = 300;
+$r = vance_dc_rest_join( join_request() );
+check( 'form counter: a full recipes form does not stop a game join', 200 === $r->status && 1 === count( sent_to( 'pat@example.com' ) ) );
+
+reset_state();
+$GLOBALS['TR'][ today_key( 'vance_dc_ms_join_' ) ] = 300;
+$r = vance_dc_rest_subscribe( subscribe_request( 'pat@gmail.com' ) );
+check( 'form counter: a full game join form does not stop a recipes mail', 200 === $r->status && 1 === count( sent_to( 'pat@gmail.com' ) ) );
+
+// Reserve and release -------------------------------------------------------------
+
+reset_state();
+update_option( 'vance_dc_waitlist_on', '1' );
+vance_dc_rest_join( join_request() );
+check( 'lock: a join takes the mail lock and gives it back before it sends', array( array( 'op' => 'get', 'name' => $MAIL_LOCK ), array( 'op' => 'release', 'name' => $MAIL_LOCK ) ) === $GLOBALS['LOCK_CALLS'] );
+
+reset_state();
+update_option( 'vance_dc_waitlist_on', '1' );
+$GLOBALS['MAIL_OK'] = false;
+$r = vance_dc_rest_join( join_request() );
+check( 'failed send: the join still gets 500', 500 === $r->status );
+check( 'failed send: the inbox count is taken back to zero', 0 === $GLOBALS['TR'][ today_key( 'vance_dc_mi_' ) . md5( 'pat@example.com' ) ] );
+check( 'failed send: the join form count is taken back to zero', 0 === $GLOBALS['TR'][ today_key( 'vance_dc_ms_join_' ) ] );
+
+reset_state();
+update_option( 'vance_dc_waitlist_on', '1' );
+$GLOBALS['MAIL_OK'] = false;
+vance_dc_rest_join( join_request( array( 'email' => 'pat.s@gmail.com' ) ) );
+vance_dc_rest_join( join_request( array( 'email' => 'pat.s@gmail.com' ) ) );
+vance_dc_rest_join( join_request( array( 'email' => 'pat.s@gmail.com' ) ) );
+$GLOBALS['MAIL_OK'] = true;
+$r = vance_dc_rest_join( join_request( array( 'email' => 'p.a.t.s@gmail.com' ) ) );
+check( 'failed send: three failed mails to one inbox do not block its next mail', 200 === $r->status && 1 === count( sent_to( 'p.a.t.s@gmail.com' ) ) );
+
+reset_state();
+$GLOBALS['MAIL_OK'] = false;
+$r = vance_dc_rest_subscribe( subscribe_request( 'pat@gmail.com' ) );
+check( 'failed recipes send: the recipes mail gets 500', 500 === $r->status );
+check( 'failed recipes send: the recipes form count is taken back to zero', 0 === $GLOBALS['TR'][ today_key( 'vance_dc_ms_recipes_' ) ] );
+check( 'failed recipes send: the inbox count is taken back to zero', 0 === $GLOBALS['TR'][ today_key( 'vance_dc_mi_' ) . md5( vance_dc_inbox( 'pat@gmail.com' ) ) ] );
+check( 'failed recipes send: the ten minute quiet period is not started, so a retry can go', ! isset( $GLOBALS['TR'][ 'vance_dc_q_' . md5( 'pat@gmail.com' ) ] ) );
+
+reset_state();
+vance_dc_mail_release( 'pat@example.com', 'join' );
+check( 'release: a count is never taken below zero', 0 === $GLOBALS['TR'][ today_key( 'vance_dc_ms_join_' ) ] );
+
+reset_state();
+update_option( 'vance_dc_waitlist_on', '1' );
+$GLOBALS['LOCK_GRANT'] = false;
+$r = vance_dc_rest_join( join_request() );
+check( 'lock not obtained: the join gets 503', 503 === $r->status );
+check( 'lock not obtained: no mail is sent, and no count or pending record is made', 0 === count( $GLOBALS['MAIL'] ) && array() === $GLOBALS['TR'] );
+
+reset_state();
+$GLOBALS['LOCK_GRANT'] = false;
+$r = vance_dc_rest_subscribe( subscribe_request( 'pat@gmail.com' ) );
+check( 'lock not obtained: the recipes mail gets 503', 503 === $r->status );
+check( 'lock not obtained: no recipes mail is sent, and no quiet period is started', 0 === count( $GLOBALS['MAIL'] ) && array() === $GLOBALS['TR'] );
+
+// Confirm: unlinked and linked ----------------------------------------------------
+
+reset_state();
+update_option( 'vance_dc_waitlist_on', '1' );
+confirm_as( 'pat@example.com', 'ALICE001', array( 'points' => 300, 'level' => 2 ), 'a', false );
+$p = stored_player( 'pat@example.com' );
+check( 'unlinked confirm: the player is saved with no points and no level', 0 === $p['points'] && 0 === $p['level'] );
+check( 'unlinked confirm: the player holds no device key', array() === $p['keys'] );
+check( 'unlinked confirm: no key map entry is written for the device', ! isset( $GLOBALS['OPT'][ 'vance_dc_key_' . hash( 'sha256', raw_key( 'a' ) ) ] ) );
+check( 'unlinked confirm: the consent row is still saved and marked confirmed', true === $GLOBALS['OPT']['vance_waitlist_consents'][0]['confirmed'] );
+
+reset_state();
+update_option( 'vance_dc_waitlist_on', '1' );
+confirm_as( 'alice@gmail.com', 'ALICE001', array( 'points' => 1000 ), 'a', true );
+confirm_as( 'bo@example.com', 'BOBBB002', array( 'friend' => 'ALICE001', 'points' => 300, 'level' => 2 ), 'b', false );
+check( 'unlinked confirm: a friend link gives the friend no credit', 0 === stored_player( 'alice@gmail.com' )['friends'] && 1000 === stored_player( 'alice@gmail.com' )['points'] );
+confirm_as( 'bo@example.com', 'BOBBB002', array( 'friend' => 'ALICE001', 'points' => 300, 'level' => 2 ), 'c', true );
+$bo = stored_player( 'bo@example.com' );
+check( 'first linked confirm after unlinked: brings the points and the level', 300 === $bo['points'] && 2 === $bo['level'] );
+check( 'first linked confirm after unlinked: stores the device key', array( hash( 'sha256', raw_key( 'c' ) ) ) === $bo['keys'] );
+check( 'first linked confirm after unlinked: credits the friend once', 1 === stored_player( 'alice@gmail.com' )['friends'] && 2000 === stored_player( 'alice@gmail.com' )['points'] );
+confirm_as( 'bo@example.com', 'BOBBB002', array( 'friend' => 'ALICE001', 'points' => 300, 'level' => 2 ), 'd', true );
+check( 'second linked device: the points are not brought again', 300 === stored_player( 'bo@example.com' )['points'] );
+check( 'second linked device: the friend is not credited again', 1 === stored_player( 'alice@gmail.com' )['friends'] && 2000 === stored_player( 'alice@gmail.com' )['points'] );
+check( 'second linked device: the second key is added beside the first', 2 === count( stored_player( 'bo@example.com' )['keys'] ) );
+
+reset_state();
+update_option( 'vance_dc_waitlist_on', '1' );
+confirm_new( 'alice@gmail.com', 'ALICE001', array( 'points' => 1000 ) );
+confirm_as( 'bo@gmail.com', 'BOBBB002', array( 'friend' => 'ALICE001' ), 'b', true );
+confirm_as( 'b.o+news@gmail.com', 'BOBBB003', array( 'friend' => 'ALICE001' ), 'c', true );
+check( 'friend inbox: two spellings of one gmail inbox credit the friend once', 1 === stored_player( 'alice@gmail.com' )['friends'] && 2000 === stored_player( 'alice@gmail.com' )['points'] );
+
+// Confirm link: the switch, the double press, the linked page -----------------------
+
+$off = run_child_process( 'join-switch-off' );
+check( 'switch off link: the page says the waitlist is closed', false !== strpos( $off['stdout'], 'The waitlist is closed' ) );
+check( 'switch off link: no player is saved', array() === keys_with_child( $off, 'vance_dc_pl_' ) );
+check( 'switch off link: no consent row is saved', ! isset( $off['options']['vance_waitlist_consents'] ) );
+check( 'switch off link: no device key is saved', array() === keys_with_child( $off, 'vance_dc_key_' ) );
+
+$linked = run_child_process( 'join-post-linked' );
+check( 'linked press: the page says the points are saved (control for the switch check)', false !== strpos( $linked['stdout'], 'Your points are saved' ) );
+check( 'linked press: the device key is saved on the player', array( hash( 'sha256', raw_key( 'a' ) ) ) === $linked['options'][ 'vance_dc_pl_' . md5( 'pat@example.com' ) ]['keys'] );
+check( 'linked press: the points come with the device', 300 === $linked['options'][ 'vance_dc_pl_' . md5( 'pat@example.com' ) ]['points'] );
+
+$ticked = run_child_process( 'join-post-ticked' );
+check( 'ticked box: the page says the points are saved', false !== strpos( $ticked['stdout'], 'Your points are saved' ) );
+check( 'ticked box: the player gets the points', 300 === $ticked['options'][ 'vance_dc_pl_' . md5( 'pat@example.com' ) ]['points'] );
+
+$unlinked = run_child_process( 'join-post' );
+check( 'unlinked press: the page says the game is not linked yet', false !== strpos( $unlinked['stdout'], 'Your game points are not linked yet' ) );
+check( 'unlinked press: the player has no points and no key', 0 === $unlinked['options'][ 'vance_dc_pl_' . md5( 'pat@example.com' ) ]['points'] && array() === $unlinked['options'][ 'vance_dc_pl_' . md5( 'pat@example.com' ) ]['keys'] );
+
+$first  = run_child_process( 'join-post-linked' );
+$second = run_child_process( 'join-post-linked', array( 'options' => $first['options'], 'transients' => $first['transient_values'] ) );
+check( 'double press: the second press finds the link used up', false !== strpos( $second['stdout'], 'This link has expired' ) );
+check( 'double press: the second press adds no points', 300 === $second['options'][ 'vance_dc_pl_' . md5( 'pat@example.com' ) ]['points'] );
+check( 'double press: the second press adds no consent row', 1 === count( $second['options']['vance_waitlist_consents'] ) );
+check( 'double press: the second press adds no device key', 1 === count( $second['options'][ 'vance_dc_pl_' . md5( 'pat@example.com' ) ]['keys'] ) );
+check( 'double press: the second press makes no CRM call', array() === $second['crm'] );
+
+// Erase removes the waiting requests -------------------------------------------------
+
+reset_state();
+update_option( 'vance_dc_waitlist_on', '1' );
+$TOK_1 = str_repeat( 'Q', 40 );
+$TOK_2 = str_repeat( 'R', 40 );
+$TOK_3 = str_repeat( 'S', 40 );
+$GLOBALS['NEXT_TOKEN'] = $TOK_1;
+vance_dc_rest_join( join_request() );
+$GLOBALS['NEXT_TOKEN'] = $TOK_2;
+vance_dc_rest_join( join_request( array( 'key' => raw_key( 'b' ) ) ) );
+$GLOBALS['NEXT_TOKEN'] = $TOK_3;
+vance_dc_rest_join( join_request( array( 'email' => 'other@example.com' ) ) );
+check( 'erase: two waiting requests for an address are stored before the erase', isset( $GLOBALS['TR'][ pending_key_for( $TOK_1 ) ] ) && isset( $GLOBALS['TR'][ pending_key_for( $TOK_2 ) ] ) );
+vance_dc_player_erase( 'pat@example.com' );
+check( 'erase: the first waiting request is removed', ! isset( $GLOBALS['TR'][ pending_key_for( $TOK_1 ) ] ) );
+check( 'erase: the second waiting request is removed', ! isset( $GLOBALS['TR'][ pending_key_for( $TOK_2 ) ] ) );
+check( 'erase: the index of waiting requests for the address is removed', ! isset( $GLOBALS['TR'][ 'vance_dc_wa_' . md5( 'pat@example.com' ) ] ) );
+check( 'erase: another address keeps its waiting request', isset( $GLOBALS['TR'][ pending_key_for( $TOK_3 ) ] ) );
+
+// Recipe requests and IPv6 senders -----------------------------------------------
+
+$GLOBALS['CLIENT_IP'] = '203.0.113.9';
+check( 'network: an IPv4 sender has no /64 key', '' === vance_dc_network() );
+$GLOBALS['CLIENT_IP'] = '2001:db8:1:2::1';
+$first                = vance_dc_network();
+$GLOBALS['CLIENT_IP'] = '2001:db8:1:2:ffff:ffff:ffff:ffff';
+check( 'network: two addresses in one /64 are one sender', '' !== $first && vance_dc_network() === $first );
+reset_state();
+for ( $i = 0; $i < 10; $i++ ) {
+	$GLOBALS['CLIENT_IP'] = '2001:db8:1:2::' . dechex( $i + 1 );
+	vance_dc_mail_reserve( "p$i@example.com", 'join' );
+}
+$GLOBALS['CLIENT_IP'] = '2001:db8:1:2::abc';
+check( 'network: the 11th mail from one /64 is refused', 'ip' === vance_dc_mail_reserve( 'p11@example.com', 'join' ) );
+$GLOBALS['CLIENT_IP'] = '2001:db8:1:3::1';
+check( 'network: another /64 may still send', '' === vance_dc_mail_reserve( 'p12@example.com', 'join' ) );
+
 // Report -------------------------------------------------------------------------
 
+$DONE   = true;
 $failed = array_filter( $RESULTS, function ( $r ) {
 	return ! $r['ok'];
 } );
