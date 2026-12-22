@@ -9,14 +9,15 @@ import { StatsCard } from './components/side/StatsCard.jsx';
 import { HowToModal } from './modals/HowToModal.jsx';
 import { EndModal } from './modals/EndModal.jsx';
 import { RecipesModal } from './modals/RecipesModal.jsx';
+import { WaitlistModal } from './modals/WaitlistModal.jsx';
 import { MazeEngine } from './game/engine.js';
 import { generateDailyMaze } from './game/maze.js';
 import { usePersistence } from './hooks/usePersistence.js';
 import { useEngineSnap } from './hooks/useEngineSnap.js';
 import { burstConfetti } from './brand/confetti.js';
 import { playPellet, playSoftGel, playAbsorb, playHit, playWin } from './brand/audio.js';
-import { readParams, themeFor, utcDay, nextStreak, liveStreak } from './state/logic.js';
-import { track } from './state/api.js';
+import { readParams, themeFor, utcDay, nextStreak, liveStreak, levelConfig, levelFor, mazeSeed, dailyBonus } from './state/logic.js';
+import { track, getConfig, savePlayer } from './state/api.js';
 
 export function App() {
   const canvasRef = useRef(null);
@@ -26,13 +27,25 @@ export function App() {
   const params = useMemo(() => readParams(window.location.search, utcDay()), []);
   // A challenge link fixes the maze. Without one, a tab left open overnight
   // still gets the new maze at the next run.
-  const challengeDay = useMemo(() => (params.day !== utcDay() ? params.day : ''), [params]);
+  const challenge = useMemo(() => (params.level || params.day !== utcDay() ? { day: params.day, level: params.level } : null), [params]);
   const dayRef = useRef(params.day);
-  const [modal, setModal] = useState('howto'); // howto | end | recipes | null
+  const runRef = useRef({ level: 1, ownLevel: 1 });
+  const [modal, setModal] = useState('howto'); // howto | end | recipes | waitlist | null
   const [toasts, setToasts] = useState([]);
   const [saved, setSaved] = usePersistence();
   const [result, setResult] = useState(null);
   const [running, setRunning] = useState(false);
+  const [config, setConfig] = useState({ waitlist: false, consent: '' });
+  const [player, setPlayer] = useState(null); // the server's record, once confirmed
+
+  const ownLevel = levelFor(saved.level, saved.lastPlayed, utcDay());
+  const nextLevel = challenge?.level || ownLevel;
+
+  useEffect(() => { getConfig().then(setConfig); }, []);
+  useEffect(() => {
+    if (!config.waitlist || !saved.key) return;
+    savePlayer({ key: saved.key }).then((p) => { if (p?.confirmed) setPlayer(p); });
+  }, [config.waitlist, saved.key]);
 
   const send = useCallback((name) => track(name, params.source), [params.source]);
 
@@ -48,23 +61,34 @@ export function App() {
     setRunning(false);
     const today = utcDay();
     const streak = nextStreak(saved.streak, saved.lastPlayed, today);
-    const totalPoints = saved.totalPoints + final.score;
-    setSaved({ streak, totalPoints, lastPlayed: today, best: Math.max(saved.best, final.score) });
-    setResult({ win: final.win, score: final.score, percent: final.percent, day: dayRef.current, streak, totalPoints });
+    const bonus = dailyBonus(streak, saved.lastPlayed, today);
+    const totalPoints = saved.totalPoints + final.score + bonus;
+    const { level, ownLevel: reached } = runRef.current;
+    setSaved({ ...saved, streak, totalPoints, lastPlayed: today, best: Math.max(saved.best, final.score), level: reached });
+    setResult({ win: final.win, score: final.score, percent: final.percent, day: dayRef.current, streak, totalPoints, level, bonus });
+    if (config.waitlist && saved.key) {
+      savePlayer({ key: saved.key, score: final.score, level: reached }).then((p) => { if (p?.confirmed) setPlayer(p); });
+    }
     send('game_over');
     if (final.win && holderRef.current) burstConfetti(holderRef.current, { bursts: 3 });
     // The win has already waited for the maze sweep. A loss gets a short pause.
     timerRef.current = setTimeout(() => setModal('end'), final.win ? 250 : 600);
-  }, [saved, setSaved, send]);
+  }, [saved, setSaved, send, config.waitlist]);
 
   const snap = useEngineSnap(engineRef, running, handleGameOver);
 
   const start = useCallback(() => {
     clearTimeout(timerRef.current);
     if (engineRef.current) engineRef.current.stop();
-    dayRef.current = challengeDay || utcDay();
-    const engine = new MazeEngine(canvasRef.current, generateDailyMaze('daily-calm-' + dayRef.current), {
+    dayRef.current = challenge?.day || utcDay();
+    const own = levelFor(saved.level, saved.lastPlayed, utcDay());
+    const rules = levelConfig(challenge?.level || own);
+    runRef.current = { level: rules.level, ownLevel: own };
+    const engine = new MazeEngine(canvasRef.current, generateDailyMaze(mazeSeed(dayRef.current, rules.level), rules), {
       theme: themeFor(dayRef.current),
+      ghosts: rules.ghosts,
+      ghostSpeed: rules.ghostSpeed,
+      zoom: rules.zoom,
       onEvent: (e) => {
         if (e.type === 'dot') playPellet();
         else if (e.type === 'power') { pushToast('Gold capsule', e.score); playSoftGel(); }
@@ -78,7 +102,7 @@ export function App() {
     setRunning(true);
     setModal(null);
     send('game_start');
-  }, [challengeDay, pushToast, send]);
+  }, [challenge, saved.level, saved.lastPlayed, pushToast, send]);
 
   useEffect(() => () => {
     clearTimeout(timerRef.current);
@@ -103,6 +127,11 @@ export function App() {
   };
 
   const openRecipes = () => { send('reward_view'); setModal('recipes'); };
+  const openWaitlist = () => { send('reward_view'); setModal('waitlist'); };
+  const closeForm = () => setModal(result ? 'end' : 'howto');
+  const localPoints = saved.totalPoints + (running ? snap.score : 0);
+  const points = player ? player.points + (running ? snap.score : 0) : localPoints;
+  const shownLevel = running ? runRef.current.level : nextLevel;
 
   return (
     <div className="app">
@@ -117,12 +146,25 @@ export function App() {
             <canvas ref={canvasRef} onTouchStart={onTouchStart} onTouchMove={onTouchMove} aria-label="Maze" />
             <MuteToggle />
             <DPad onDir={setDir} />
-            {modal === 'howto' && <HowToModal onStart={start} beat={params.beat} themeLabel={themeFor(dayRef.current).label} />}
+            {modal === 'howto' && <HowToModal onStart={start} beat={params.beat} themeLabel={themeFor(dayRef.current).label} level={nextLevel} chasers={levelConfig(nextLevel).ghosts} />}
             {modal === 'end' && result && (
-              <EndModal result={result} beat={params.beat} onPlayAgain={start} onUnlock={openRecipes} onEvent={send} onToast={pushToast} />
+              <EndModal result={result} beat={params.beat} waitlist={config.waitlist} player={player} onPlayAgain={start} onUnlock={openRecipes} onJoin={openWaitlist} onEvent={send} onToast={pushToast} />
             )}
             {modal === 'recipes' && (
-              <RecipesModal source={params.source} onClose={() => setModal(result ? 'end' : 'howto')} onSent={() => send('email_submit')} />
+              <RecipesModal source={params.source} onClose={closeForm} onSent={() => send('email_submit')} />
+            )}
+            {modal === 'waitlist' && (
+              <WaitlistModal
+                consentText={config.consent}
+                source={params.source}
+                friend={params.friend}
+                points={saved.totalPoints}
+                level={saved.level}
+                playerKey={saved.key}
+                onKey={(key) => setSaved((s) => ({ ...s, key }))}
+                onClose={closeForm}
+                onSent={() => send('email_submit')}
+              />
             )}
           </div>
           <PowerBar fraction={snap.scareFraction} remainingMs={snap.scareRemainingMs} />
@@ -130,7 +172,11 @@ export function App() {
         </section>
         <aside className="side">
           <StatsCard
-            totalPoints={saved.totalPoints + (running ? snap.score : 0)}
+            totalPoints={points}
+            level={shownLevel}
+            waitlist={config.waitlist}
+            player={player}
+            onJoin={running ? undefined : openWaitlist}
             best={saved.best}
             streak={liveStreak(saved.streak, saved.lastPlayed, utcDay())}
             onUnlock={running ? undefined : openRecipes}

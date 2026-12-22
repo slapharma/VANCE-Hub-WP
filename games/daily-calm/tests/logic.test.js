@@ -102,7 +102,7 @@ describe('readParams', () => {
   const TODAY = '2026-12-22';
 
   test('with no query, the day is today and beat, source are empty', () => {
-    assert.deepEqual(readParams('', TODAY), { day: TODAY, beat: 0, source: '' });
+    assert.deepEqual(readParams('', TODAY), { day: TODAY, level: 0, friend: '', beat: 0, source: '' });
   });
 
   test('a past seed is used as the day', () => {
@@ -334,7 +334,7 @@ describe('challengeUrl', () => {
   test('a link made here is read back by readParams with the same day and beat', () => {
     const link = challengeUrl({ day: '2026-12-20', score: 777, source: 'share' });
     const back = readParams(new URL(link).search, '2026-12-22');
-    assert.deepEqual(back, { day: '2026-12-20', beat: 777, source: 'share' });
+    assert.deepEqual(back, { day: '2026-12-20', level: 0, friend: '', beat: 777, source: 'share' });
   });
 });
 

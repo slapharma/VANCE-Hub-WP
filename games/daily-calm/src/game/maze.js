@@ -12,9 +12,10 @@ export const TILE = {
 // Smaller and simpler than classic Pac-Man proportion so the canvas fits
 // cleanly inside the stage on every viewport. Seeded so the same date
 // produces the same maze for every player.
-export function generateDailyMaze(seedStr) {
+export function generateDailyMaze(seedStr, { width = 15, height = 17, loops = 6 } = {}) {
   const rand = rngFromString(seedStr);
-  const W = 15, H = 17;
+  // Width and height must be odd and at least 9 x 11, so that the pen fits.
+  const W = width, H = height;
 
   // Start with all walls
   const m = Array.from({ length: H }, () => Array(W).fill(TILE.WALL));
@@ -45,8 +46,7 @@ export function generateDailyMaze(seedStr) {
 
   // Add a few extra connections to break out of pure-tree dead ends — but
   // keep the number low so the maze stays readable and open.
-  const extraPasses = 6;
-  for (let k = 0; k < extraPasses; k++) {
+  for (let k = 0; k < loops; k++) {
     const cx = 1 + 2 * Math.floor(rand() * ((HW - 1) / 2));
     const cy = 1 + 2 * Math.floor(rand() * ((H - 2) / 2));
     const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];

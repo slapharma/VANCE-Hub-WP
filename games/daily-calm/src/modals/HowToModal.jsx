@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { startHowToLoop } from '../brand/howToAnimator.js';
+import { LAST_LEVEL } from '../state/logic.js';
 
-export function HowToModal({ onStart, beat, themeLabel }) {
+export function HowToModal({ onStart, beat, themeLabel, level, chasers }) {
   const canvasRef = useRef(null);
   useEffect(() => {
     if (!canvasRef.current) return undefined;
@@ -11,9 +12,9 @@ export function HowToModal({ onStart, beat, themeLabel }) {
     <div className="overlay">
       <div className="modal" role="dialog" aria-label="How to play">
         <div className="modal-head">
-          <span className="eyebrow">{themeLabel || 'Daily Calm'}</span>
+          <span className="eyebrow">{themeLabel || 'Daily Calm'} · Level {level} of {LAST_LEVEL}</span>
           <h2>{beat > 0 ? `Beat ${beat.toLocaleString('en-GB')} points` : "Clear today's maze"}</h2>
-          <p>Everyone gets the same maze each day. It changes at midnight UTC.</p>
+          <p>{chasers === 1 ? 'One chaser' : `${chasers} chasers`} at this level. Play each day to open the next of 30 levels.</p>
         </div>
         <div className="modal-body">
           <button className="btn btn-primary btn-block" onClick={onStart}>Start run</button>
