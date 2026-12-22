@@ -74,6 +74,17 @@ function vance_retired_redirects() {
 		 * /ibd-discount/<name>/ are redirected in inc/discount-cpt.php.
 		 */
 		'ibd-discounts' => array( 'slug' => 'gastro-discounts', 'path' => '/gastro-discounts/' ),
+
+		/*
+		 * Unpublished 2026-12-22 as a duplicate. Two articles reported the same
+		 * survey of daily pain in IBD. The one that names the journal was kept.
+		 * The other is a draft, not deleted. Remove this row before publishing
+		 * it again, or its address will keep redirecting.
+		 */
+		'nearly-half-of-ibd-patients-report-daily-pain-survey-finds' => array(
+			'slug' => 'almost-half-of-people-with-ibd-report-daily-pain-survey-finds',
+			'path' => '/almost-half-of-people-with-ibd-report-daily-pain-survey-finds/',
+		),
 	);
 }
 
