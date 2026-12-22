@@ -186,6 +186,8 @@ require_once get_template_directory() . '/inc/admin-menu-content.php';
 require_once get_template_directory() . '/inc/hub-tool-result.php';
 // VanceHubClub Community hub (/community/): opt-in (Customizer, default off). Needs hub-layout.php.
 // Data model, member actions and privacy hooks; the page markup; the moderation queue and poll editor.
+// Daily Calm game at /play/: funnel counts, recipe reward, admin table.
+require_once get_template_directory() . '/inc/daily-calm.php';
 require_once get_template_directory() . '/inc/hub-community.php';
 require_once get_template_directory() . '/inc/hub-community-view.php';
 require_once get_template_directory() . '/inc/hub-community-admin.php';
