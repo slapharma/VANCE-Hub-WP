@@ -286,8 +286,8 @@ $tools = array(
 						echo vug_anim_shot( $img_base, 'home-hero.png', 'Vance Medical Hub homepage', 'Homepage', array(
 							array( 'text' => 'Free to join', 'pos' => 'top-right', 'delay' => 0.2 ),
 						) );
-						echo vug_anim_shot( $img_base, 'nav-menu.png', 'Main navigation showing the VANCE-AI button and My Dashboard link', 'Main navigation', array(
-							array( 'text' => 'VANCE-Ai · always on', 'pos' => 'top-right', 'delay' => 0.35 ),
+						echo vug_anim_shot( $img_base, 'nav-menu.png', 'Main navigation showing the VANCE-Ai, Sign in and Join free buttons', 'Main navigation', array(
+							array( 'text' => 'VANCE-Ai · always on', 'pos' => 'bottom-right', 'delay' => 0.35 ),
 						) );
 						?>
 					</div>
