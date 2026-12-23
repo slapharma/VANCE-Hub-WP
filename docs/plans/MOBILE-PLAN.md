@@ -1,6 +1,6 @@
 # MOBILE-PLAN.md — Vance HealthHub WP
 
-Mobile redesign plan covering responsive fixes + mobile-specific components. Companion to [MOBILE-AUDIT.md](MOBILE-AUDIT.md).
+Mobile redesign plan covering responsive fixes + mobile-specific components. Companion to [MOBILE-AUDIT.md](../audits/MOBILE-AUDIT.md).
 
 **Approach selected:** *Responsive + mobile-specific components* — keep the single template set, but add mobile-only structural pieces (bottom nav, sticky CTA, swipeable cards, condensed dashboard) where the desktop layout doesn't translate.
 
@@ -259,8 +259,8 @@ Lighthouse mobile audit thresholds (per phase):
 
 ## Out of scope for this plan
 
-- Theme folder rename (see [TODO-RENAME.md](TODO-RENAME.md)).
-- Database `siteurl` / `home` HTTPS swap (see [REBRAND-HANDOVER.md](REBRAND-HANDOVER.md) §6.2).
+- Theme folder rename (see [TODO-RENAME.md](../reference/TODO-RENAME.md)).
+- Database `siteurl` / `home` HTTPS swap (see [REBRAND-HANDOVER.md](../reference/REBRAND-HANDOVER.md) §6.2).
 - Tool bundle source rebuild — the bundles are responsive enough; only the Tailwind CDN swap is in scope here.
 - Server-side detection / separate mobile templates — explicitly chose responsive + components instead.
 

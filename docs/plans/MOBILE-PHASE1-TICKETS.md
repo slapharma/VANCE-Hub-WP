@@ -1,7 +1,7 @@
 # MOBILE-PHASE1-TICKETS.md — Phase 1 status
 
 Tracking sheet for the Phase 1 "Foundations" pass in [MOBILE-PLAN.md](MOBILE-PLAN.md),
-cross-referenced to the findings in [MOBILE-AUDIT.md](MOBILE-AUDIT.md).
+cross-referenced to the findings in [MOBILE-AUDIT.md](../audits/MOBILE-AUDIT.md).
 
 **Architecture (confirmed):** single responsive codebase. All mobile rules live in a
 separate `assets/css/mobile-base.css`, enqueued *after* `main.css` and gated behind

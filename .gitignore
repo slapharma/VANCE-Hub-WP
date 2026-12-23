@@ -59,3 +59,13 @@ tests/generated/
 # Python bytecode from running the tests/ helpers
 __pycache__/
 *.pyc
+
+# Folders that stay on this computer (see README.md). The repository is PUBLIC.
+/LOCAL/
+/_to-delete/
+/marketing/
+/design/
+/content/
+/apps/
+/AGENTS.md
+/.agents/

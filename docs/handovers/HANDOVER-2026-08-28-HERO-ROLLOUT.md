@@ -1,7 +1,7 @@
 # Handover — rolling the spotlight hero out to the remaining templates
 
 **Date:** 2026-08-28
-**Prereq reading:** [CLAUDE.md](CLAUDE.md) first, then this file. The load-bearing
+**Prereq reading:** [CLAUDE.md](../../CLAUDE.md) first, then this file. The load-bearing
 constraints in CLAUDE.md (theme slug, `_sla_*` meta, `vance_get_theme_mod()`, the
 radius token scale, the cross-file contracts) all still apply and are not repeated here.
 
@@ -18,8 +18,8 @@ Three heroes exist today:
 
 | Design | Renderer | Used by |
 |---|---|---|
-| Spotlight (light, mint band) | [inc/hero-spotlight.php](wp-content/themes/vance-health-hub/inc/hero-spotlight.php) | homepage |
-| Spotlight, page variant | [inc/page-hero-spotlight.php](wp-content/themes/vance-health-hub/inc/page-hero-spotlight.php) | eleven pages: `/contact-us/`, `/about/`, the three free tools (`/gastro-health-survey/`, `/gastro-meal-planner/`, `/malnutrition-calculator/`), `/ask-ai/`, `/get-started-today/`, `/user-guide/`, `/free-health-tools/`, `/knowledgebase/`, and the 404 |
+| Spotlight (light, mint band) | [inc/hero-spotlight.php](../../wp-content/themes/vance-health-hub/inc/hero-spotlight.php) | homepage |
+| Spotlight, page variant | [inc/page-hero-spotlight.php](../../wp-content/themes/vance-health-hub/inc/page-hero-spotlight.php) | eleven pages: `/contact-us/`, `/about/`, the three free tools (`/gastro-health-survey/`, `/gastro-meal-planner/`, `/malnutrition-calculator/`), `/ask-ai/`, `/get-started-today/`, `/user-guide/`, `/free-health-tools/`, `/knowledgebase/`, and the 404 |
 | Classic dark navy | `.hero` in `assets/css/main.css`, plus per-template bespoke ones | everything else |
 
 **Read `inc/page-hero-spotlight.php` end to end before writing anything.** It is the
@@ -43,7 +43,7 @@ All committed and deployed to `vancehealthhub.co.uk` on 2026-08-28.
 - `customizer-pages.php` — calls `vance_page_hero_spotlight_customize()`
 - `page-gi-health.php`, `page-gi-condition.php` — unrelated reveal-animation fix,
   see §7
-- `tests/` — three harnesses plus two mutation runners, see [tests/README.md](tests/README.md)
+- `tests/` — three harnesses plus two mutation runners, see [tests/README.md](../../tests/README.md)
 
 ### Update, later the same day — the three free-tools pages
 
