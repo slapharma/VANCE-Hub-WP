@@ -907,6 +907,9 @@ a.vhub-member-tile:hover .vhub-member-tile__cta { text-decoration: underline; }
 	border-radius: var(--radius-article, 0);
 	background: var(--vhub-wash);
 }
+/* The annotations plugin wraps images in a span. The span is then the flex
+   item, and without this rule a long title shrinks the image. */
+.vhub-sec-card > .vhh-img-wrap { flex: none; }
 .vhub-sec-card__body { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .vhub-sec-card__title {
 	font-size: 16px;
@@ -983,7 +986,11 @@ a.vhub-member-tile:hover .vhub-member-tile__cta { text-decoration: underline; }
 }
 /* Scheme logos: show the whole mark on the provider's own colour, never cropped. */
 .vhub-more-item__img--logo { object-fit: contain; padding: 8px; box-sizing: border-box; border: 1px solid #E5E7EB; }
-/* Download icon tile: same box as the pictures in the other columns. */
+/* A transparent logo with no colour of its own sits on the pale teal tile.
+   The border stays, transparent, so the box keeps its size. */
+.vhub-more-item__img--tint { background: var(--vhub-wash); border-color: transparent; }
+/* Download icon tile: same box as the pictures in the other columns. Purple,
+   as on the Patient Downloads pages. */
 .vhub-more-item__icon {
 	flex: 0 0 96px;
 	width: 96px;
@@ -991,8 +998,8 @@ a.vhub-member-tile:hover .vhub-member-tile__cta { text-decoration: underline; }
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	background: var(--vhub-teal-tint, #E6F2F2);
-	color: var(--vhub-teal);
+	background: var(--vhub-purple-tint-b);
+	color: var(--vhub-purple);
 	border-radius: var(--radius-article, 0);
 }
 .vhub-more-item__icon .vhub-icon { width: 36px; height: 36px; }
@@ -1158,9 +1165,6 @@ a.vhub-member-tile:hover .vhub-member-tile__cta { text-decoration: underline; }
 	/* Every section post stays visible here. A post hidden on a phone is still
 	   counted as shown, so it would then appear nowhere on the page. */
 	.vhub-sec-card__img { flex-basis: 76px; width: 76px; height: 76px; }
-	/* The annotations plugin puts the image in a span. The span is then the
-	   flex item, and without this rule it shrinks the image. */
-	.vhub-sec-card > .vhh-img-wrap { flex: none; }
 
 	.vhub-more-item { gap: 12px; padding: 12px 14px; }
 	.vhub-more-item__title { font-size: 15px; }

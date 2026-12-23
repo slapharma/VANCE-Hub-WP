@@ -70,6 +70,7 @@ function reset_state() {
 	$GLOBALS['THUMB_PRIMES']   = 0;
 	$GLOBALS['POSTS_BY_ID']    = array();
 	$GLOBALS['POST_DATES']     = array();
+	$GLOBALS['LOGO_MODE']      = '';
 	$_GET                      = array();
 }
 
@@ -204,9 +205,25 @@ function vance_quiz_steps() { return array_fill( 0, $GLOBALS['SURVEY_STEPS'], 's
 function vance_page_hero_spotlight_recipe_stats() { return $GLOBALS['RECIPE_CELLS']; }
 function vance_gi_page_url( $slug ) { return 'https://example.test/gi/' . $slug . '/'; }
 function vance_gi_hub_url() { return 'https://example.test/gastro-health-explained/'; }
-/* The discount logo lookup (inc/discount-data.php): one scheme has a logo file here, every other slug has none. */
+/*
+ * The discount logo lookup (inc/discount-data.php): one scheme has a logo file here, every other slug has none.
+ * $GLOBALS['LOGO_MODE'] picks the shape of that scheme's result: '' (the default) is the old shape with no
+ * 'transparent' key; 'transparent' is a scheme with no colour of its own, so the flag is true and bg is white;
+ * 'opaque' is a scheme with its own colour, so the flag is false and bg is the colour.
+ */
 function vance_discount_hero_image( $slug ) {
-	return 'blue-light-card' === $slug ? array( 'url' => 'https://example.test/assets/img/discounts/blue-light-card.png', 'alt' => 'Blue Light Card logo', 'bg' => '#1D4ED8' ) : null;
+	if ( 'blue-light-card' !== $slug ) {
+		return null;
+	}
+	$mode = isset( $GLOBALS['LOGO_MODE'] ) ? $GLOBALS['LOGO_MODE'] : '';
+	$logo = array( 'url' => 'https://example.test/assets/img/discounts/blue-light-card.png', 'alt' => 'Blue Light Card logo', 'bg' => '#1D4ED8' );
+	if ( 'transparent' === $mode ) {
+		$logo['bg']          = '#fff';
+		$logo['transparent'] = true;
+	} elseif ( 'opaque' === $mode ) {
+		$logo['transparent'] = false;
+	}
+	return $logo;
 }
 
 /* Post and term accessors. */
@@ -1119,6 +1136,68 @@ preg_match( '#<a class="vhub-more-item" href="https://example\.test/p/902/">.*?<
 check( 'more logo: a discount with a logo file prints it as the picture, on its colour, with empty alt (902)', isset( $ITEM_902[0] ) && strpos( $ITEM_902[0], '<img class="vhub-more-item__img vhub-more-item__img--logo" style="background:#1D4ED8;" src="https://example.test/assets/img/discounts/blue-light-card.png" alt=""' ) !== false );
 check( 'more logo: the logo discount prints no icon', isset( $ITEM_902[0] ) && strpos( $ITEM_902[0], 'vhub-more-item__icon' ) === false );
 check( 'more logo: control, with the logo class removed the logo test would fail', isset( $ITEM_902[0] ) && strpos( str_replace( ' vhub-more-item__img--logo', '', $ITEM_902[0] ), '<img class="vhub-more-item__img vhub-more-item__img--logo"' ) === false );
+
+// Transparent logos: a scheme with no colour of its own and a transparent file gets the pale teal tile
+// from hub-home.css. Its row gets the tint class and no inline colour. Discount 902 is the only scheme
+// with a logo file in this fixture.
+arrange();
+seed_article_blocks();
+$GLOBALS['POSTS_BY_ID'][902]->post_name = 'blue-light-card';
+$GLOBALS['LOGO_MODE'] = 'transparent';
+$TINT_MORE = section_html( render_home( false ), 'vhub-more' );
+preg_match( '#<img\b[^>]*blue-light-card\.png[^>]*>#', $TINT_MORE, $TINT_IMG );
+check( 'tint: a transparent logo with no colour of its own gets the tint class, and keeps the logo class (902)', isset( $TINT_IMG[0] ) && strpos( $TINT_IMG[0], '<img class="vhub-more-item__img vhub-more-item__img--logo vhub-more-item__img--tint" src="https://example.test/assets/img/discounts/blue-light-card.png" alt=""' ) !== false );
+check( 'tint: that logo image has no inline style, so the tile colour from the CSS shows', isset( $TINT_IMG[0] ) && false === strpos( $TINT_IMG[0], 'style=' ) );
+check( 'tint: control, the logo image is found, so the no-style check is not vacuous', isset( $TINT_IMG[0] ) && false !== strpos( $TINT_IMG[0], 'blue-light-card.png' ) );
+check( 'tint: exactly one image in "More to read" carries the tint class (the logo row)', substr_count( $TINT_MORE, 'vhub-more-item__img--tint' ) === 1 );
+
+// The data behind the template: one row per item, keyed by id, with the flag.
+arrange();
+seed_article_blocks();
+$GLOBALS['POSTS_BY_ID'][902]->post_name = 'blue-light-card';
+$GLOBALS['LOGO_MODE'] = 'transparent';
+$TINT_COLS = vance_hub_more_columns();
+$TINT_ROWS = array_merge( ...array_column( $TINT_COLS, 'posts' ) );
+$TINTS     = array_column( $TINT_ROWS, 'tint', 'id' );
+check( 'tint data: the transparent logo row is marked true (902)', isset( $TINTS[902] ) && true === $TINTS[902] );
+check( 'tint data: a discount with no logo file is marked false (901)', isset( $TINTS[901] ) && false === $TINTS[901] );
+check( 'tint data: a Patient Downloads row is marked false (801)', isset( $TINTS[801] ) && false === $TINTS[801] );
+check( 'tint data: a recipe row is marked false (601)', isset( $TINTS[601] ) && false === $TINTS[601] );
+check( 'tint data: control, the marked rows are the ones read, so the false checks are not vacuous', count( $TINTS ) >= 5 );
+
+// The same page: a Patient Downloads row and a recipe row never get the tint.
+preg_match( '#<a class="vhub-more-item" href="https://example\.test/p/801/">.*?</a>#s', $TINT_MORE, $TINT_801 );
+preg_match( '#<a class="vhub-more-item" href="https://example\.test/p/601/">.*?</a>#s', $TINT_MORE, $TINT_601 );
+check( 'tint: no Patient Downloads row and no recipe row gets the tint class (801 and 601)', isset( $TINT_801[0], $TINT_601[0] ) && false === strpos( $TINT_801[0] . $TINT_601[0], '--tint' ) && false === strpos( $TINT_801[0] . $TINT_601[0], '--logo' ) );
+check( 'tint: control, the Downloads and recipe rows were found, so the check is not vacuous', isset( $TINT_801[0], $TINT_601[0] ) && false !== strpos( $TINT_801[0], 'handout.jpg' ) );
+
+// A discount with its own featured image is a picture, not a logo: no logo class, no tint.
+arrange();
+seed_article_blocks();
+$GLOBALS['POSTS_BY_ID'][902]->post_name = 'blue-light-card';
+$GLOBALS['THUMB_URL'][902] = 'https://example.test/wp-content/uploads/scheme-902.jpg';
+$GLOBALS['THUMB_ID'][902]  = 9902;
+$GLOBALS['LOGO_MODE'] = 'transparent';
+$FEAT_MORE = section_html( render_home( false ), 'vhub-more' );
+preg_match( '#<a class="vhub-more-item" href="https://example\.test/p/902/">.*?</a>#s', $FEAT_MORE, $FEAT_902 );
+check( 'tint: a discount with its own featured image gets neither the logo class nor the tint (902)', isset( $FEAT_902[0] ) && false !== strpos( $FEAT_902[0], 'scheme-902.jpg' ) && false === strpos( $FEAT_902[0], '--logo' ) && false === strpos( $FEAT_902[0], '--tint' ) );
+
+// A result with no 'transparent' key (the old shape) is a non-tint logo row, with its inline colour.
+arrange();
+seed_article_blocks();
+$GLOBALS['POSTS_BY_ID'][902]->post_name = 'blue-light-card';
+$OLD_MORE = section_html( render_home( false ), 'vhub-more' );
+preg_match( '#<img\b[^>]*blue-light-card\.png[^>]*>#', $OLD_MORE, $OLD_IMG );
+check( 'tint: a result with no transparent key behaves as non-tint, and keeps its inline colour', isset( $OLD_IMG[0] ) && false !== strpos( $OLD_IMG[0], '<img class="vhub-more-item__img vhub-more-item__img--logo" style="background:#1D4ED8;" src=' ) && false === strpos( $OLD_IMG[0], '--tint' ) );
+
+// A scheme with its own colour (transparent false) keeps its inline colour and gets no tint.
+arrange();
+seed_article_blocks();
+$GLOBALS['POSTS_BY_ID'][902]->post_name = 'blue-light-card';
+$GLOBALS['LOGO_MODE'] = 'opaque';
+$OPQ_MORE = section_html( render_home( false ), 'vhub-more' );
+preg_match( '#<img\b[^>]*blue-light-card\.png[^>]*>#', $OPQ_MORE, $OPQ_IMG );
+check( 'tint: a scheme with its own colour keeps its inline colour and gets no tint', isset( $OPQ_IMG[0] ) && false !== strpos( $OPQ_IMG[0], '<img class="vhub-more-item__img vhub-more-item__img--logo" style="background:#1D4ED8;" src=' ) && false === strpos( $OPQ_IMG[0], '--tint' ) );
 
 arrange();
 seed_article_blocks();

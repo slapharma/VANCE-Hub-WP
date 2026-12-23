@@ -1448,7 +1448,8 @@ function vance_hub_more_columns( $per = 3 ) {
 		foreach ( $query->posts as $post ) {
 			$img = get_the_post_thumbnail_url( $post, 'thumbnail' );
 			$alt = function_exists( 'vance_thumbnail_alt' ) ? vance_thumbnail_alt( $post->ID ) : '';
-			$bg  = '';
+			$bg   = '';
+			$tint = false;
 			// A discount's own featured image wins. Without one, its picture is the
 			// scheme's logo, in the theme's static lookup (inc/discount-data.php). A
 			// scheme with neither shows no picture.
@@ -1457,6 +1458,9 @@ function vance_hub_more_columns( $per = 3 ) {
 				$img  = $logo ? $logo['url'] : '';
 				$alt  = '';
 				$bg   = $logo ? $logo['bg'] : '';
+				// A transparent mark with no colour of its own goes on the pale
+				// teal tile (hub-home.css) in place of its white background.
+				$tint = $logo && ! empty( $logo['transparent'] );
 			}
 			$rows[] = array(
 				'id'    => (int) $post->ID,
@@ -1465,6 +1469,7 @@ function vance_hub_more_columns( $per = 3 ) {
 				'img'   => $img ? $img : '',
 				'alt'   => $alt,
 				'bg'    => $bg,
+				'tint'  => $tint,
 				// Patient Downloads items show a download icon tile in place of a picture.
 				'icon'  => 'downloads' === $spec['key'] ? 'download' : '',
 			);

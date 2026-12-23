@@ -420,6 +420,12 @@ function vance_discount_hero_image( $slug ) {
 		'nhs-low-income-scheme'                    => '#005EB8',
 	);
 
+	// Marks that paint their own full background, so no tile colour can show
+	// behind them. Found by drawing every default-background logo on a canvas
+	// and counting clear pixels (2026-12-23): these two SVGs had none. Add a
+	// slug here when a new SVG or PNG does the same.
+	static $opaque = array( 'english-heritage-companion', 'cadw-free-entry' );
+
 	foreach ( array( 'svg', 'jpg', 'png' ) as $ext ) {
 		$path = get_stylesheet_directory() . "/assets/img/discounts/{$slug}.{$ext}";
 		if ( is_readable( $path ) ) {
@@ -431,6 +437,11 @@ function vance_discount_hero_image( $slug ) {
 				'url' => get_stylesheet_directory_uri() . "/assets/img/discounts/{$slug}.{$ext}?v=" . filemtime( $path ),
 				'alt' => $alt_text[ $slug ],
 				'bg'  => isset( $bg[ $slug ] ) ? $bg[ $slug ] : '#fff',
+				// True when a caller can put its own tile colour behind the mark:
+				// the scheme has no colour of its own, and the file can be
+				// transparent. A JPG cannot, and the SVGs in $opaque are not, so
+				// those keep their white background.
+				'transparent' => ! isset( $bg[ $slug ] ) && 'jpg' !== $ext && ! in_array( $slug, $opaque, true ),
 			);
 		}
 	}
