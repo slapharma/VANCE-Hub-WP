@@ -520,7 +520,9 @@ foreach ( vance_hub_block_order() as $vhub_block ) {
 							<?php /* alt is the attachment's own text, or "" when it has none: the title beside it names the link. */ ?>
 							<?php if ( '' !== $vhub_p['img'] ) : ?>
 								<?php $vhub_logo = ! empty( $vhub_p['bg'] ); ?>
-								<img class="vhub-more-item__img<?php echo $vhub_logo ? ' vhub-more-item__img--logo' : ''; ?>"<?php echo $vhub_logo ? ' style="background:' . esc_attr( $vhub_p['bg'] ) . ';"' : ''; ?> src="<?php echo esc_url( $vhub_p['img'] ); ?>" alt="<?php echo esc_attr( $vhub_p['alt'] ); ?>" width="96" height="72" loading="lazy" decoding="async">
+								<?php /* A transparent logo with no colour of its own takes the tile colour from hub-home.css, so it gets no inline background. */ ?>
+								<?php $vhub_tint = $vhub_logo && ! empty( $vhub_p['tint'] ); ?>
+								<img class="vhub-more-item__img<?php echo $vhub_logo ? ' vhub-more-item__img--logo' : ''; ?><?php echo $vhub_tint ? ' vhub-more-item__img--tint' : ''; ?>"<?php echo ( $vhub_logo && ! $vhub_tint ) ? ' style="background:' . esc_attr( $vhub_p['bg'] ) . ';"' : ''; ?> src="<?php echo esc_url( $vhub_p['img'] ); ?>" alt="<?php echo esc_attr( $vhub_p['alt'] ); ?>" width="96" height="72" loading="lazy" decoding="async">
 							<?php elseif ( ! empty( $vhub_p['icon'] ) && function_exists( 'vance_hub_icon' ) ) : ?>
 								<?php /* No picture: a download icon tile of the same size keeps the column in line with the others. */ ?>
 								<span class="vhub-more-item__icon" aria-hidden="true"><?php echo vance_hub_icon( $vhub_p['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted static SVG. ?></span>
