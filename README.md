@@ -37,7 +37,7 @@ Never commit secrets, health data or private notes.
 | Marketing: decks, user guides, social kit, explainer video | marketing/ | No |
 | Logos and design source | design/ | No |
 | Recipes, takeaways, article corrections, clinician sheets | content/ | No |
-| Recipe app source | apps/ | No |
+| Recipe app source (apps/recipes-app is its own git repository) | apps/ | No |
 | Files waiting for a delete decision | _to-delete/ | No |
 | Task notes and todo list | tasks/ (tasks/todo.md) | No |
 | Live-server pulls and forensics | LOCAL/backups/ | No |
