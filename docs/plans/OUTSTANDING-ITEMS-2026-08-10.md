@@ -1,8 +1,8 @@
 # Outstanding Items — 2026-08-10
 
-Supersedes the "CRITICAL outstanding work" section of [CLAUDE.md](CLAUDE.md) and the
+Supersedes the "CRITICAL outstanding work" section of [CLAUDE.md](../../CLAUDE.md) and the
 "Server-side follow-ups" / "Deferred" / "Unresolved" sections of
-[HANDOVER-2026-08-07.md](HANDOVER-2026-08-07.md) — both had drifted from live state.
+[HANDOVER-2026-08-07.md](../../LOCAL/docs/handovers/HANDOVER-2026-08-07.md) — both had drifted from live state.
 Every item below was re-checked directly against the theme repo and the live DB via
 wp-cli on 2026-08-10, not copied from the old docs. Status reflects what's actually
 true today.

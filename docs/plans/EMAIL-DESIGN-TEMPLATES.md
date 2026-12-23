@@ -41,7 +41,7 @@ Rebuilt 2026-08-12 from the four new Canva layouts, replacing the templates crea
 
 **Placeholder convention.** Every editable slot is a square-bracketed *[placeholder]*; `{{contact.first_name}}` merge tags are already in place. Image slots point at a branded placeholder graphic — `https://vancehealthhub.co.uk/wp-content/uploads/2026/08/vance-email-image-placeholder.png` (attachment 3246) — and each is preceded by an HTML comment telling the editor to swap the `src` for a WP Media URL or delete the block. A forgotten image therefore renders as an obvious empty placeholder band, never a broken image.
 
-**Source of truth in this repo:** [email-templates/](email-templates/) holds the exact HTML deployed to each template — `newsletters.html`, `healthtips.html`, `promos.html`, `informational.html`. Edit there, then push with `wp post update <id> <file>` over SSH. Pre-rebuild backups of the 2026-08-11 versions live on the server at `~/fluentcrm-template-backups/<id>-2026-08-12.html`.
+**Source of truth in this repo:** [email-templates/](../../email-templates/) holds the exact HTML deployed to each template — `newsletters.html`, `healthtips.html`, `promos.html`, `informational.html`. Edit there, then push with `wp post update <id> <file>` over SSH. Pre-rebuild backups of the 2026-08-11 versions live on the server at `~/fluentcrm-template-backups/<id>-2026-08-12.html`.
 
 ## Canva design masters
 

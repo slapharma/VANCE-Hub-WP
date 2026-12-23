@@ -2,7 +2,7 @@
 
 > **Historical snapshot, 2026-04-17.** Paths, domain and repo names below describe the
 > state at handover and are now stale in several places. For current operational paths
-> and the working deploy/rollback commands, use [CLAUDE.md](CLAUDE.md). In particular the
+> and the working deploy/rollback commands, use [CLAUDE.md](../../CLAUDE.md). In particular the
 > theme folder was renamed `sla-health-hub` → `vance-health-hub` on 2026-08-18
 > (see [TODO-RENAME.md](TODO-RENAME.md)), so every `themes/sla-health-hub` path below is
 > pre-rename. Backup tarballs named `sla-health-hub-pre-*.tar.gz` do still exist on the

@@ -60,7 +60,7 @@ Namespace **`/wp-json/fluent-crm/v2/`** is registered and serves the entire Flue
 
 **Auth:** WP **Application Passwords** are enabled on the site (verified) — HTTPS Basic auth per request. FluentCRM authorises via its own permission layer: the acting WP user must be an **administrator or a FluentCRM Manager** (FluentCRM → Settings → Managers).
 
-- A bot user already exists: **`claude-bot` (ID 15, role `editor`)** — credentials note in the theme repo at `docs/username claude-bot.txt` (untracked, never commit it). Its existing application password belongs to the annotation skill — **create a separate application password named `email-app`**, and grant the user FluentCRM Manager permission (or full campaign permissions) before expecting `fluent-crm/v2` calls to succeed. Verify with a `GET /campaigns` smoke call before building on it.
+- A bot user already exists: **`claude-bot` (ID 15, role `editor`)** — credentials note in the theme repo at `LOCAL/secrets/username claude-bot.txt` (untracked, never commit it). Its existing application password belongs to the annotation skill — **create a separate application password named `email-app`**, and grant the user FluentCRM Manager permission (or full campaign permissions) before expecting `fluent-crm/v2` calls to succeed. Verify with a `GET /campaigns` smoke call before building on it.
 - `jwt-authentication-for-wp-rest-api` is also active if JWT is preferred, but Basic + app password is simpler and already proven on this site.
 - Official API docs: https://rest-api.fluentcrm.com (payload shapes for campaign create/schedule).
 

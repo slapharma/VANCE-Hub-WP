@@ -12,7 +12,7 @@
 **Host:** Hostinger, SSH `u767439438@82.29.185.3` port 65002, key `~/.ssh/hostinger_sla`
 **Other domains on the same Hostinger account:** `vancemedical.co.uk`, `ibdhealthhub.com` (do not touch).
 
-This repo consolidates and replaces the earlier `.gemini/SLAHealthHub` working tree and the archived `slapharma/SLAHealthHub` GitHub repo. The authoritative context for every decision below is [REBRAND-HANDOVER.md](REBRAND-HANDOVER.md) — **read that first** before any non-trivial work.
+This repo consolidates and replaces the earlier `.gemini/SLAHealthHub` working tree and the archived `slapharma/SLAHealthHub` GitHub repo. The authoritative context for every decision below is [REBRAND-HANDOVER.md](docs/reference/REBRAND-HANDOVER.md) — **read that first** before any non-trivial work.
 
 ---
 
@@ -21,7 +21,7 @@ This repo consolidates and replaces the earlier `.gemini/SLAHealthHub` working t
 ### 1. Theme folder is `vance-health-hub` (renamed 2026-08-18 from `sla-health-hub`)
 The rename is done — repo, server folder, `wp_options.template`/`stylesheet`, the
 `theme_mods_*` option key, and all in-DB `themes/sla-health-hub` URLs were migrated in one
-window. See [TODO-RENAME.md](TODO-RENAME.md) for the sequence that was executed and the
+window. See [TODO-RENAME.md](docs/reference/TODO-RENAME.md) for the sequence that was executed and the
 rollback path.
 
 The coupling that made it risky still exists, so treat any *further* slug change the same
@@ -428,7 +428,7 @@ mismatch.
 
 After deploy: purge Hostinger cache (hPanel → Cache Manager → Purge All), LiteSpeed plugin cache if installed, and bump the `wp_enqueue_style` version string in `functions.php` if CSS changed.
 
-Full deploy/rollback commands and the three-layer cache order are in [REBRAND-HANDOVER.md §5](REBRAND-HANDOVER.md).
+Full deploy/rollback commands and the three-layer cache order are in [REBRAND-HANDOVER.md §5](docs/reference/REBRAND-HANDOVER.md).
 
 ### Plugin deploy (vhh-annotations)
 
@@ -545,9 +545,10 @@ content, not status codes. All 217 returned 200 with zero PHP notices on
 ```
 .
 ├── CLAUDE.md                 ← this file
-├── REBRAND-HANDOVER.md       ← authoritative rebrand context
-├── TODO-RENAME.md            ← deferred theme-folder rename sequence
+├── README.md                 ← where each kind of file goes
 ├── docs/                     ← design/implementation notes
+│   ├── reference/            ← rebrand handover, folder rename record
+│   ├── handovers/  plans/  audits/
 │   ├── ASK_AI_REDESIGN.md
 │   ├── DISCOVERY_SUITE_IMPLEMENTATION.md
 │   ├── IMPLEMENTATION_SUMMARY.md
