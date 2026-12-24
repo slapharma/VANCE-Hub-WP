@@ -4085,6 +4085,8 @@ get_header();
     </main>
 </div>
 
+<?php if ( function_exists( 'vance_dashboard_mobile_render' ) ) { vance_dashboard_mobile_render( $current_tab, $vance_tab_href ); } ?>
+
 <script>
     function toggleSidebar() {
         document.getElementById('sidebar').classList.toggle('active');
