@@ -1,0 +1,155 @@
+/* ==========================================================================
+   Member dashboard on phones, version 3  (inc/dashboard-mobile-v3.php)
+
+   Loaded only while the Customizer switch "Mobile dashboard: Today screen and
+   five areas" is on for the viewer (default off), on top of dashboard-mobile.css. The Today
+   block and the area chips are hidden above 768px, and every rule that changes
+   the page sits under body.vhd-mob3 inside the 768px query, so the desktop
+   dashboard is not reachable from this file.
+
+   Radii use the token scale from main.css. Text on teal is white only on the
+   dark teal (#006666, 7:1); the pale button text is navy.
+   ========================================================================== */
+
+.vhd-today,
+.vhd-subnav { display: none; }
+
+@media (max-width: 768px) {
+
+	/* --- Area chips: switch between the tabs of one area ---------------------- */
+	body.vhd-mob3 .vhd-subnav {
+		display: flex;
+		gap: 8px;
+		overflow-x: auto;
+		margin: 0 -16px 16px;
+		padding: 0 16px 4px;
+		scrollbar-width: none;
+		-webkit-overflow-scrolling: touch;
+	}
+	body.vhd-mob3 .vhd-subnav::-webkit-scrollbar { display: none; }
+	body.vhd-mob3 .vhd-subnav__chip {
+		flex: 0 0 auto;
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 16px;
+		border: 1px solid #BFD9D9;
+		border-radius: var(--radius-pill, 999px);
+		background: #fff;
+		color: #0A1929;
+		font-size: 15px;
+		font-weight: 600;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	body.vhd-mob3 .vhd-subnav__chip.is-active {
+		background: #006666;
+		border-color: #006666;
+		color: #fff;
+	}
+	body.vhd-mob3 .vhd-subnav__chip:focus-visible { outline: 3px solid #008080; outline-offset: 2px; }
+
+	/* --- Old home content: replaced by the Today block on phones ------------- */
+	body.vhd-mob3 .vhd-home-old { display: none; }
+
+	/* --- Today block ---------------------------------------------------------- */
+	body.vhd-mob3 .vhd-today {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		margin-bottom: 20px;
+	}
+	body.vhd-mob3 .vhd-today__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+	body.vhd-mob3 .vhd-today__hello { margin: 0; font-size: 26px; line-height: 1.2; color: #0A1929; }
+	body.vhd-mob3 .vhd-today__bell {
+		position: relative;
+		flex: 0 0 auto;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 48px;
+		height: 48px;
+		border: 1px solid #BFD9D9;
+		border-radius: 50%;
+		background: #fff;
+		color: #0A1929;
+	}
+	body.vhd-mob3 .vhd-today__dot {
+		position: absolute;
+		top: 7px;
+		right: 7px;
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: #C2410C;
+		border: 2px solid #fff;
+	}
+	body.vhd-mob3 .vhd-today__step {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 20px;
+		border-radius: var(--radius-surface, 14px);
+		background: #0A1929;
+		color: #fff;
+	}
+	body.vhd-mob3 .vhd-today__eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #9FD8D8; }
+	body.vhd-mob3 .vhd-today__eyebrow--offer { color: #9A3412; }
+	body.vhd-mob3 .vhd-today__steptitle { font-size: 22px; line-height: 1.2; }
+	body.vhd-mob3 .vhd-today__steptext { font-size: 15px; line-height: 1.4; color: #CBD9E4; }
+	body.vhd-mob3 .vhd-today__btn {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 48px;
+		border-radius: var(--radius-surface, 14px);
+		background: #5CC8C8;
+		color: #0A1929;
+		font-size: 16px;
+		font-weight: 700;
+		text-decoration: none;
+	}
+	body.vhd-mob3 .vhd-today__ask {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		width: 100%;
+		min-height: 56px;
+		padding: 0 18px;
+		border: 1px solid #BFD9D9;
+		border-radius: var(--radius-pill, 999px);
+		background: #fff;
+		color: #334155;
+		font: inherit;
+		font-size: 16px;
+		text-align: left;
+		cursor: pointer;
+	}
+	body.vhd-mob3 .vhd-today__ask svg { color: #006666; flex: 0 0 auto; }
+	body.vhd-mob3 .vhd-today__offer {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 16px;
+		border-radius: var(--radius-surface, 14px);
+		background: #FFF4E5;
+		color: #334155;
+		font-size: 15px;
+		line-height: 1.4;
+	}
+	body.vhd-mob3 .vhd-today__offer strong { font-size: 17px; color: #0A1929; }
+	body.vhd-mob3 .vhd-today__offerlink {
+		align-self: flex-start;
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 16px;
+		border-radius: var(--radius-surface, 14px);
+		background: #0A1929;
+		color: #fff;
+		font-weight: 600;
+		text-decoration: none;
+	}
+	body.vhd-mob3 .vhd-today a:focus-visible,
+	body.vhd-mob3 .vhd-today button:focus-visible { outline: 3px solid #008080; outline-offset: 2px; }
+}

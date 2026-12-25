@@ -166,6 +166,7 @@ require_once get_template_directory() . '/inc/hub-article.php';
 require_once get_template_directory() . '/inc/hub-dashboard.php';
 // Member dashboard on phones: bottom tab bar, compact header. Default on (Customizer switch). Needs dashboard-features.php.
 require_once get_template_directory() . '/inc/dashboard-mobile.php';
+require_once get_template_directory() . '/inc/dashboard-mobile-v3.php';
 // Popups: the member "next step" popup and the rest time between popups. Needs hub-dashboard.php.
 require_once get_template_directory() . '/inc/hub-popups.php';
 // Two visitor popups on articles: a free guide by email, and save for later. Both default off.

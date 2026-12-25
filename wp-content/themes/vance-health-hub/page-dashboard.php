@@ -512,6 +512,10 @@ get_header();
 
         <div class="dash-content">
             <?php // $tab_label is resolved once alongside the header breadcrumb above. ?>
+            <?php // Phone layout v3 (off by default): area chips, and the Today block on home. ?>
+            <?php if ( function_exists( 'vance_dashboard_mobile_v3_subnav' ) ) { vance_dashboard_mobile_v3_subnav( $current_tab, $vance_tab_href ); } ?>
+            <?php if ( 'home' === $current_tab && function_exists( 'vance_dashboard_mobile_v3_today' ) ) { vance_dashboard_mobile_v3_today( $current_user, $vance_tab_href ); } ?>
+            <?php if ( function_exists( 'vance_dashboard_mobile_v3_home_open' ) ) { vance_dashboard_mobile_v3_home_open( $current_tab ); } ?>
             <?php if ( ! $vance_hub_dash ) : ?>
             <div<?php echo $vance_hub_tabs ? ' class="vhdt-head"' : ''; ?> style="margin-bottom: 32px; display: flex; justify-content: space-between; align-items: flex-end;">
                 <div>
@@ -4081,6 +4085,7 @@ get_header();
                 <?php break;
 
             endswitch; ?>
+            <?php if ( function_exists( 'vance_dashboard_mobile_v3_home_close' ) ) { vance_dashboard_mobile_v3_home_close( $current_tab ); } ?>
         </div>
     </main>
 </div>
