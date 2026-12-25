@@ -315,6 +315,35 @@
 	body.vhd-mob .dash-content [style*="justify-content: space-between"],
 	body.vhd-mob .dash-content [style*="justify-content:space-between"] { flex-wrap: wrap; gap: 8px 12px; }
 
+	/* Screening results: each saved screening is a small two-line block.
+	   Line 1: date on the left, risk label on the right.
+	   Line 2: score on the left, View button on the right.
+	   Line 3: BMI and condition type. (The row was one long flex line that wrapped
+	   unpredictably and ran under the floating buttons.) */
+	body.vhd-mob .vance-mc-card { margin-top: 16px !important; }
+	body.vhd-mob .vance-mc-card .list-item { padding: 14px 0; gap: 6px; }
+	body.vhd-mob .vance-mc-card .list-item > div[style*="justify-content:space-between"] {
+		display: grid !important;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 8px 12px;
+	}
+	body.vhd-mob .vance-mc-card .list-item > div[style*="justify-content:space-between"] > span[style*="inline-flex"] {
+		display: contents !important;
+	}
+	body.vhd-mob .vance-mc-card .vance-mc-pill { justify-self: end; }
+	body.vhd-mob .vance-mc-card .vance-mc-view {
+		justify-self: end;
+		min-height: 44px;
+		min-width: 88px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+	}
+	body.vhd-mob .vance-mc-card .list-item > div[style*="flex-wrap"]:last-child { gap: 2px 16px !important; }
+	body.vhd-mob .dash-card .card-header .vance-btn-glass { min-height: 44px; flex: 0 0 auto; }
+
 	/* Sub-tabs (Self Assessment / Screening results / ...): scroll sideways with a
 	   soft edge so it is clear there is more. */
 	body.vhd-mob .vhd-subtabs {
