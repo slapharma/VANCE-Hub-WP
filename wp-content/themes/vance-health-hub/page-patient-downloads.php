@@ -102,7 +102,7 @@ $vpd_downloads = array(
 	),
 	array(
 		'slug'  => 'ibd-fatigue',
-		'title' => 'IBD Fatigue: 15 Things That Can Help',
+		'title' => 'Gut-Induced Fatigue: 15 practical ideas, and what the evidence says',
 		'tag'   => 'Fatigue',
 		'desc'  => 'Fifteen practical ideas for when you are exhausted and rest alone is not helping.',
 		'file'  => 'Vance-Health-Hub-IBD-Fatigue.pdf',
