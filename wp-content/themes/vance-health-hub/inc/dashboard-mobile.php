@@ -80,7 +80,11 @@ add_action( 'wp_enqueue_scripts', 'vance_dashboard_mobile_enqueue', 22 );
  * @return array<string,array{label:string,icon:string}>
  */
 function vance_dashboard_mobile_bar_tabs() {
-	return array(
+	/**
+	 * Lets inc/dashboard-mobile-v3.php swap in its five areas. An entry may carry
+	 * 'tabs': the tab slugs that count as being inside it (default: its own key).
+	 */
+	return apply_filters( 'vance_dashboard_mobile_bar_tabs', array(
 		'home'         => array(
 			'label' => 'Home',
 			'icon'  => '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
@@ -97,7 +101,7 @@ function vance_dashboard_mobile_bar_tabs() {
 			'label' => 'VANCE-Ai',
 			'icon'  => '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
 		),
-	);
+	) );
 }
 
 /**
@@ -112,15 +116,26 @@ function vance_dashboard_mobile_render( $current_tab, $tab_href ) {
 	if ( ! vance_dashboard_mobile_active() ) {
 		return;
 	}
-	$more_open = ! in_array( $current_tab, array_keys( vance_dashboard_mobile_bar_tabs() ), true );
+	// A tab is "current" in its own bar item, or in the bar item whose 'tabs'
+	// list holds it. "More" is lit when no bar item is.
+	$bar_tabs   = vance_dashboard_mobile_bar_tabs();
+	$tab_active = function ( $slug, $tab ) use ( $current_tab ) {
+		return in_array( $current_tab, isset( $tab['tabs'] ) ? $tab['tabs'] : array( $slug ), true );
+	};
+	$more_open  = true;
+	foreach ( $bar_tabs as $slug => $tab ) {
+		if ( vance_dashboard_feature_enabled( $slug ) && $tab_active( $slug, $tab ) ) {
+			$more_open = false;
+		}
+	}
 	?>
 	<div class="vhd-mob-backdrop" id="vhd-mob-backdrop" hidden></div>
 	<nav class="vhd-mob-bar" aria-label="<?php esc_attr_e( 'Dashboard', 'vance-health-hub' ); ?>">
-		<?php foreach ( vance_dashboard_mobile_bar_tabs() as $slug => $tab ) :
+		<?php foreach ( $bar_tabs as $slug => $tab ) :
 			if ( ! vance_dashboard_feature_enabled( $slug ) ) {
 				continue;
 			}
-			$active = ( $current_tab === $slug );
+			$active = $tab_active( $slug, $tab );
 			?>
 			<a class="vhd-mob-bar__item<?php echo $active ? ' is-active' : ''; ?>" href="<?php echo esc_url( call_user_func( $tab_href, $slug ) ); ?>"<?php echo $active ? ' aria-current="page"' : ''; ?>>
 				<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?php echo $tab['icon']; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed literals above. ?></svg>
