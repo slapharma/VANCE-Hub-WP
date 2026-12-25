@@ -2,7 +2,7 @@
    Member dashboard on phones, version 3  (inc/dashboard-mobile-v3.php)
 
    Loaded only while the Customizer switch "Mobile dashboard: Today screen and
-   five areas" is on (default off), on top of dashboard-mobile.css. The Today
+   five areas" is on for the viewer (default off), on top of dashboard-mobile.css. The Today
    block and the area chips are hidden above 768px, and every rule that changes
    the page sits under body.vhd-mob3 inside the 768px query, so the desktop
    dashboard is not reachable from this file.
@@ -48,6 +48,9 @@
 		color: #fff;
 	}
 	body.vhd-mob3 .vhd-subnav__chip:focus-visible { outline: 3px solid #008080; outline-offset: 2px; }
+
+	/* --- Old home content: replaced by the Today block on phones ------------- */
+	body.vhd-mob3 .vhd-home-old { display: none; }
 
 	/* --- Today block ---------------------------------------------------------- */
 	body.vhd-mob3 .vhd-today {

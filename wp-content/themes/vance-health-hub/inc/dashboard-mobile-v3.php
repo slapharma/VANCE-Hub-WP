@@ -93,13 +93,51 @@ function vance_dashboard_mobile_v3_group_for( $tab ) {
 }
 
 /**
+ * The saved mode: 'off', 'test' (only the listed accounts) or 'all'. A boolean
+ * true or '1' from an earlier save of the checkbox reads as 'all'.
+ *
+ * @param mixed $value Raw value.
+ * @return string
+ */
+function vance_dashboard_mobile_v3_mode( $value ) {
+	if ( true === $value || '1' === $value || 1 === $value ) {
+		return 'all';
+	}
+	return in_array( $value, array( 'test', 'all' ), true ) ? $value : 'off';
+}
+
+/**
+ * Is this account on the tester list? The list holds email addresses or user
+ * names, separated by commas, spaces or new lines. Case is ignored.
+ *
+ * @param object $user WP_User (needs user_email and user_login).
+ * @param string $list Saved list.
+ * @return bool
+ */
+function vance_dashboard_mobile_v3_listed( $user, $list ) {
+	$want = array_filter( array_map( 'strtolower', preg_split( '/[\s,;]+/', (string) $list ) ) );
+	if ( ! $user || ! $want ) {
+		return false;
+	}
+	$mine = array_filter( array( strtolower( (string) $user->user_email ), strtolower( (string) $user->user_login ) ) );
+	return (bool) array_intersect( $want, $mine );
+}
+
+/**
  * Is version 3 on, on the dashboard, for this viewer?
  */
 function vance_dashboard_mobile_v3_active() {
 	if ( ! function_exists( 'vance_dashboard_mobile_active' ) || ! vance_dashboard_mobile_active() ) {
 		return false;
 	}
-	return (bool) vance_get_theme_mod( 'vance_mobile_dashboard_v3', false );
+	$mode = vance_dashboard_mobile_v3_mode( vance_get_theme_mod( 'vance_mobile_dashboard_v3', 'off' ) );
+	if ( 'all' === $mode ) {
+		return true;
+	}
+	if ( 'test' === $mode ) {
+		return vance_dashboard_mobile_v3_listed( wp_get_current_user(), (string) vance_get_theme_mod( 'vance_mobile_dashboard_v3_testers', '' ) );
+	}
+	return false;
 }
 
 function vance_dashboard_mobile_v3_body_class( $classes ) {
@@ -314,6 +352,14 @@ function vance_dashboard_mobile_v3_today( $user, $tab_href ) {
 			</button>
 		<?php endif; ?>
 
+		<?php
+		// The Daily Calm card sits on the old home, which phones no longer show.
+		// It prints nothing unless the member is on the game or the hub card is on.
+		if ( function_exists( 'vance_dc_dashboard_card' ) ) {
+			vance_dc_dashboard_card( $user );
+		}
+		?>
+
 		<?php if ( $offer ) : ?>
 			<div class="vhd-today__offer">
 				<span class="vhd-today__eyebrow vhd-today__eyebrow--offer"><?php esc_html_e( 'Member offer', 'vance-health-hub' ); ?></span>
@@ -328,16 +374,51 @@ function vance_dashboard_mobile_v3_today( $user, $tab_href ) {
 	<?php
 }
 
+/**
+ * The old home content (heading, summary cards) is wrapped so phones can hide
+ * it while v3 is on. Every tab those cards pointed to is in the bar, the chips
+ * or the More menu. Desktop shows the wrapper as before. Open on the home tab
+ * only; close after the tab switch.
+ *
+ * @param string $current_tab Tab being shown.
+ */
+function vance_dashboard_mobile_v3_home_open( $current_tab ) {
+	if ( 'home' === $current_tab && vance_dashboard_mobile_v3_active() ) {
+		echo '<div class="vhd-home-old">';
+	}
+}
+
+function vance_dashboard_mobile_v3_home_close( $current_tab ) {
+	if ( 'home' === $current_tab && vance_dashboard_mobile_v3_active() ) {
+		echo '</div>';
+	}
+}
+
 function vance_dashboard_mobile_v3_customize_register( $wp_customize ) {
 	$wp_customize->add_setting( 'vance_mobile_dashboard_v3', array(
-		'default'           => false,
-		'sanitize_callback' => 'rest_sanitize_boolean',
+		'default'           => 'off',
+		'sanitize_callback' => 'vance_dashboard_mobile_v3_mode',
 	) );
 	$wp_customize->add_control( 'vance_mobile_dashboard_v3', array(
 		'label'       => __( 'Mobile dashboard: Today screen and five areas', 'vance-health-hub' ),
-		'description' => __( 'On phones: the bottom bar shows Today, My Health, Eat, Learn and More. Each area has a row of chips for its tabs, and the home tab starts with a Today block. Needs the new phone layout above to be on. Off by default.', 'vance-health-hub' ),
+		'description' => __( 'On phones: the bottom bar shows Today, My Health, Eat, Learn and More. Each area has chips for its tabs, and the home tab starts with a Today block that replaces the old home cards. Needs the new phone layout above to be on. Choose "Only the accounts listed below" to try it before members see it.', 'vance-health-hub' ),
 		'section'     => 'vance_mobile_experience',
-		'type'        => 'checkbox',
+		'type'        => 'radio',
+		'choices'     => array(
+			'off'  => __( 'Off (members see the previous phone layout)', 'vance-health-hub' ),
+			'test' => __( 'Only the accounts listed below', 'vance-health-hub' ),
+			'all'  => __( 'Everyone', 'vance-health-hub' ),
+		),
+	) );
+	$wp_customize->add_setting( 'vance_mobile_dashboard_v3_testers', array(
+		'default'           => '',
+		'sanitize_callback' => 'sanitize_textarea_field',
+	) );
+	$wp_customize->add_control( 'vance_mobile_dashboard_v3_testers', array(
+		'label'       => __( 'Accounts that see it when set to "Only the accounts listed"', 'vance-health-hub' ),
+		'description' => __( 'Email addresses or user names, separated by commas or new lines.', 'vance-health-hub' ),
+		'section'     => 'vance_mobile_experience',
+		'type'        => 'textarea',
 	) );
 	$fields = array(
 		'vance_mobile_today_offer_title'  => array( __( 'Today offer: title (empty hides the offer)', 'vance-health-hub' ), 'text' ),

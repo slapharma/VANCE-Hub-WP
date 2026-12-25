@@ -6,7 +6,8 @@
  */
 define( 'ABSPATH', __DIR__ . '/' );
 
-$GLOBALS['mods']     = array( 'vance_mobile_dashboard_v2' => true, 'vance_mobile_dashboard_v3' => true );
+$GLOBALS['mods']     = array( 'vance_mobile_dashboard_v2' => true, 'vance_mobile_dashboard_v3' => 'all' );
+$GLOBALS['me']       = (object) array( 'ID' => 7, 'user_email' => 'Clifton@Example.test', 'user_login' => 'clifton' );
 $GLOBALS['disabled'] = array();
 $GLOBALS['filters']  = array();
 $GLOBALS['unread']   = 0;
@@ -19,6 +20,7 @@ function apply_filters( $tag, $value ) {
 	return $value;
 }
 function vance_get_theme_mod( $k, $d = '' ) { return array_key_exists( $k, $GLOBALS['mods'] ) ? $GLOBALS['mods'][ $k ] : $d; }
+function wp_get_current_user() { return $GLOBALS['me']; }
 function is_page() { return true; }
 function is_page_template() { return true; }
 function is_user_logged_in() { return true; }
@@ -68,13 +70,35 @@ check( 'each bar target is inside its own area', (bool) array_filter( array( 1 )
 
 /* 2 switch */
 check( 'v3 on when both switches on', vance_dashboard_mobile_v3_active() );
-$GLOBALS['mods']['vance_mobile_dashboard_v3'] = false;
+$GLOBALS['mods']['vance_mobile_dashboard_v3'] = 'off';
 check( 'v3 off when its switch is off', ! vance_dashboard_mobile_v3_active() );
 check( 'off: bar tabs are the v2 four', array_keys( vance_dashboard_mobile_bar_tabs() ) === array( 'home', 'my-recipes', 'reading-list', 'ai-chats' ) );
 check( 'off: no body class', ! in_array( 'vhd-mob3', vance_dashboard_mobile_v3_body_class( array() ), true ) );
 check( 'off: subnav prints nothing', '' === trim( cap( function () use ( $href ) { vance_dashboard_mobile_v3_subnav( 'documents', $href ); } ) ) );
 check( 'off: today prints nothing', '' === trim( cap( function () use ( $user, $href ) { vance_dashboard_mobile_v3_today( $user, $href ); } ) ) );
-$GLOBALS['mods']['vance_mobile_dashboard_v3'] = true;
+$GLOBALS['mods']['vance_mobile_dashboard_v3'] = 'all';
+/* 2b tester mode */
+check( 'mode: unknown value is off', 'off' === vance_dashboard_mobile_v3_mode( 'maybe' ) );
+check( 'mode: old checkbox true reads as all', 'all' === vance_dashboard_mobile_v3_mode( true ) && 'all' === vance_dashboard_mobile_v3_mode( '1' ) );
+check( 'mode: old checkbox false reads as off', 'off' === vance_dashboard_mobile_v3_mode( false ) && 'off' === vance_dashboard_mobile_v3_mode( '' ) );
+$GLOBALS['mods']['vance_mobile_dashboard_v3'] = 'test';
+$GLOBALS['mods']['vance_mobile_dashboard_v3_testers'] = '';
+check( 'test mode with an empty list shows nobody', ! vance_dashboard_mobile_v3_active() );
+$GLOBALS['mods']['vance_mobile_dashboard_v3_testers'] = "someone@else.test,\n clifton@example.test ";
+check( 'test mode: listed email (any case) sees it', vance_dashboard_mobile_v3_active() );
+$GLOBALS['mods']['vance_mobile_dashboard_v3_testers'] = 'CLIFTON; other';
+check( 'test mode: listed user name sees it', vance_dashboard_mobile_v3_active() );
+$GLOBALS['mods']['vance_mobile_dashboard_v3_testers'] = 'cliftonx@example.test other';
+check( 'test mode: a different account does not see it', ! vance_dashboard_mobile_v3_active() );
+check( 'test mode: other account gets the v2 bar', array_keys( vance_dashboard_mobile_bar_tabs() ) === array( 'home', 'my-recipes', 'reading-list', 'ai-chats' ) );
+check( 'test mode: other account gets no wrapper', '' === cap( function () { vance_dashboard_mobile_v3_home_open( 'home' ); } ) );
+$GLOBALS['mods']['vance_mobile_dashboard_v3_testers'] = 'clifton@example.test';
+check( 'wrapper opens on home for a tester', '<div class="vhd-home-old">' === cap( function () { vance_dashboard_mobile_v3_home_open( 'home' ); } ) );
+check( 'wrapper closes on home for a tester', '</div>' === cap( function () { vance_dashboard_mobile_v3_home_close( 'home' ); } ) );
+check( 'no wrapper on other tabs', '' === cap( function () { vance_dashboard_mobile_v3_home_open( 'notes' ); } ) . cap( function () { vance_dashboard_mobile_v3_home_close( 'notes' ); } ) );
+$GLOBALS['mods']['vance_mobile_dashboard_v3'] = 'off';
+check( 'off: no wrapper', '' === cap( function () { vance_dashboard_mobile_v3_home_open( 'home' ); } ) );
+$GLOBALS['mods']['vance_mobile_dashboard_v3'] = 'all';
 $GLOBALS['mods']['vance_mobile_dashboard_v2'] = false;
 check( 'v2 off turns v3 off', ! vance_dashboard_mobile_v3_active() );
 $GLOBALS['mods']['vance_mobile_dashboard_v2'] = true;
