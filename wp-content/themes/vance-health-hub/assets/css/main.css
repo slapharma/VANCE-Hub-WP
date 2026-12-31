@@ -2925,8 +2925,12 @@ body.home .hero {
 }
 
 @media (max-width: 767.98px) {
+    .oped-layout {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
     .oped-sidebar {
-        grid-template-columns: 1fr !important;
+        grid-template-columns: minmax(0, 1fr) !important;
     }
 
     .premium-subscribe {
