@@ -130,7 +130,7 @@ vance_render_legal_hero( 'privacy' );
 <!-- CONTENT -->
 <div class="legal-wrap">
 
-    <span class="legal-updated">&#128197; Last updated: 1 June 2026</span>
+    <span class="legal-updated">&#128197; Last updated: 31 December 2026</span>
 
     <!-- TOC -->
     <div class="legal-toc">
@@ -186,6 +186,14 @@ vance_render_legal_hero( 'privacy' );
         We only process this health information with your explicit consent, which you give when you choose to save a result or use a feature that stores it. We do not use it for advertising, and we do not share it with third parties for marketing. You can withdraw your consent and delete your saved results at any time from your dashboard, or by contacting us.
     </p>
 
+    <h3>Daily check-in and flare plan</h3>
+    <p>
+        If the daily check-in is available and you use it, you answer three questions about how you feel that day (tummy pain, bowel symptoms and tiredness), each on a scale from 0 to 4. We store your answers, the date of each check-in, and a record of your agreement (the exact words you agreed to, and when) in your account. We keep your newest 120 check-ins, which is about four months of daily answers. Older ones are removed automatically. The check-in is a record for you: we do not score your answers, give advice, send alerts, or pass them to your health team.
+    </p>
+    <p>
+        If the Flare Management Plan is available and you use it, you write your own plan for a flare. It can include the early signs you notice, what you do first, your care team's names, roles and phone numbers, your medicines, your triggers, questions for your appointments, and a log of your flares (up to the newest 50, with an optional note on what helped). You can also link up to five documents you have already saved in your account. We store what you write as you wrote it, with a record of your agreement. We do not read, score or act on it. It is not shown to other members, and we do not share it with anyone else except the service providers described in Section 5. If you print your plan, an appointment sheet or a wallet card, this happens in your own browser.
+    </p>
+
     <h3>VANCE-Ai</h3>
     <p>
         When you use VANCE-Ai, the questions and messages you type are sent to a third-party artificial-intelligence processing provider to generate a response. Your conversation may be stored to operate and improve the service. Please do not enter information that identifies you or another person. Ask AI gives general information only and is described further in our <a href="https://vancehealthhub.co.uk/medical-disclaimer/">Medical Disclaimer</a>.
@@ -229,7 +237,7 @@ vance_render_legal_hero( 'privacy' );
     <ul>
         <li><strong>Contract performance:</strong> to create and manage your account and deliver the services you have requested.</li>
         <li><strong>Consent:</strong> for optional features and communications, including saving your health-tool results and sending you marketing email. You can withdraw consent at any time.</li>
-        <li><strong>Explicit consent (Article 9):</strong> for processing health information, such as the tool results you choose to save. This is separate from, and additional to, the consent above.</li>
+        <li><strong>Explicit consent (Article 9):</strong> for processing health information, such as the tool results you choose to save, your daily check-in answers and your flare plan. You give it by ticking a box that shows the exact words you agree to, the first time you save. This is separate from, and additional to, the consent above.</li>
         <li><strong>Legitimate interests:</strong> to secure and improve the platform and to send service messages such as password resets, where our interests are not overridden by your rights.</li>
         <li><strong>Legal obligation:</strong> to comply with applicable law.</li>
     </ul>
@@ -287,6 +295,7 @@ vance_render_legal_hero( 'privacy' );
     <ul>
         <li><strong>Account data</strong> is retained for the life of your account and for up to 2 years after deletion, for legal and audit purposes.</li>
         <li><strong>Saved tool results and health information</strong> are kept while your account is open and until you delete them. You can delete saved results at any time from your dashboard. When you close your account we delete or anonymise them, except where we must keep limited records by law.</li>
+        <li><strong>Daily check-in answers</strong> are kept in your account until you delete them, and never more than your newest 120 check-ins. The <strong>flare plan and flare log</strong> are kept until you delete them, and the log never holds more than your newest 50 flares. You can delete all of these yourself at any time from Manage my data in your dashboard, which also withdraws your agreement. When you close your account we delete or anonymise them.</li>
         <li><strong>VANCE-Ai conversations</strong> are retained only as long as needed to operate and improve the service, and then deleted or anonymised.</li>
         <li><strong>Consent records</strong> (what you agreed to, and when) are kept for as long as needed to demonstrate compliance, typically for the life of your account plus up to 2 years.</li>
         <li><strong>Contact form data</strong> is retained for up to 12 months.</li>
@@ -325,6 +334,9 @@ vance_render_legal_hero( 'privacy' );
             <span>Withdraw any consent you have given, such as marketing or saving health results, at any time, without affecting earlier processing</span>
         </div>
     </div>
+    <p>
+        Your daily check-in answers and flare plan are included if you ask for a copy of your data, and you can delete them yourself at any time from Manage my data in your dashboard.
+    </p>
     <p>
         To exercise any of these rights, please contact us using the details in Section 13. We will respond within one calendar month. We may need to verify your identity before processing your request.
     </p>
