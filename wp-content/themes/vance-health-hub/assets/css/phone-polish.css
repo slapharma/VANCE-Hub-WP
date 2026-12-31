@@ -1,0 +1,68 @@
+/* Phone polish. Loaded only when the Customizer checkbox is on.
+   Every rule is under body.vhh-phone-polish and a phone media query. */
+
+@media (max-width: 768px) {
+
+	/* ---- Home: swipe rows instead of tall stacks ------------------------ */
+
+	/* Seven condition tiles: about 1,500px of scrolling becomes one row. */
+	body.vhh-phone-polish .vhub-cond-grid {
+		display: flex;
+		grid-template-columns: none;
+		gap: 12px;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: 0;
+		padding-bottom: 8px;
+		scrollbar-width: none;
+	}
+	body.vhh-phone-polish .vhub-cond-grid::-webkit-scrollbar { display: none; }
+	body.vhh-phone-polish .vhub-cond-grid > li {
+		flex: 0 0 78%;
+		scroll-snap-align: start;
+	}
+	body.vhh-phone-polish .vhub-cond-tile { min-height: 190px; }
+
+	/* Community quotes: the same, slightly wider so a quote reads in full. */
+	body.vhh-phone-polish .vhub-community__cards {
+		display: flex;
+		grid-template-columns: none;
+		gap: 12px;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		padding-bottom: 8px;
+		scrollbar-width: none;
+	}
+	body.vhh-phone-polish .vhub-community__cards::-webkit-scrollbar { display: none; }
+	body.vhh-phone-polish .vhub-community__cards > li {
+		flex: 0 0 84%;
+		scroll-snap-align: start;
+	}
+
+	/* ---- Recipe hub: readable labels, 44px tap on the "+" --------------- */
+
+	body.vhh-phone-polish .vance-rh-card-cat { font-size: 12px; }
+	body.vhh-phone-polish .vance-rh-card-name { font-size: 14px; }
+	body.vhh-phone-polish .vance-rh-card-facts { font-size: 13px; }
+	body.vhh-phone-polish .vance-rh-card-chips.vance-rh-card-chips li {
+		font-size: 12px;
+		padding: 2px 7px;
+	}
+	/* The circle stays 28px; its tap area grows to 44px around it. */
+	body.vhh-phone-polish .vance-rh-card-add::after {
+		content: "";
+		position: absolute;
+		inset: -8px;
+	}
+
+	/* ---- Articles: one pinned bar at the top, not two ------------------- */
+
+	body.vhh-phone-polish.single-post .vhh-header { position: static; }
+	body.vhh-phone-polish.single-post .va-sticky-save { top: 0; }
+
+	/* ---- Register: the visitor is already joining ----------------------- */
+
+	body.vhh-phone-polish-register .vhh-header .vhh-btn--purple { display: none; }
+}
