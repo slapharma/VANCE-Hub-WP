@@ -161,5 +161,14 @@ $t = cap( function () use ( $user, $href ) { vance_dashboard_mobile_v3_today( $u
 check( 'today: bell hidden when messages off', false === strpos( $t, 'vhd-today__bell' ) );
 check( 'today: ask bar hidden when VANCE-Ai off', false === strpos( $t, 'vhd-today__ask' ) );
 
+
+/* 7 the trimmed old home on phones: what stays, in the CSS */
+$css = (string) file_get_contents( dirname( __DIR__ ) . '/wp-content/themes/vance-health-hub/assets/css/dashboard-mobile-v3.css' );
+check( 'css: old home is no longer wholly hidden', false === strpos( $css, '.vhd-home-old { display: none; }' ) );
+check( 'css: keeps the daily check-in card', false !== strpos( $css, ':not(.vhd-checkin)' ) );
+check( 'css: keeps the check-in pop-up without forcing it open', false !== strpos( $css, ':not(.vhd-modal)' ) && ! preg_match( '/\.vhd-modal[^{]*\{[^}]*display\s*:\s*(block|flex)/', $css ) );
+check( 'css: keeps newest articles and saved articles', false !== strpos( $css, 'vhd-fresh-title' ) && false !== strpos( $css, ':not(.vhd-cols)' ) );
+check( 'css: still scoped to phones and vhd-mob3', 0 === preg_match( '/^body\.vhd-mob3 \.vhd-home-old/m', $css ) && false !== strpos( $css, '@media (max-width: 768px)' ) );
+
 if ( $fail ) { echo "FAILED:\n - " . implode( "\n - ", $fail ) . "\n"; exit( 1 ); }
 echo "OK - $pass checks passed.\n";

@@ -49,8 +49,34 @@
 	}
 	body.vhd-mob3 .vhd-subnav__chip:focus-visible { outline: 3px solid #008080; outline-offset: 2px; }
 
-	/* --- Old home content: replaced by the Today block on phones ------------- */
-	body.vhd-mob3 .vhd-home-old { display: none; }
+	/* --- Old home content: trimmed to what a phone needs ---------------------- */
+	/* The Today block above replaces the greeting, next step and Ask VANCE-Ai.
+	   What stays from the home beneath it, in this order: the daily check-in
+	   (when that feature is on for the member), the newest articles, then the
+	   member's saved articles. Everything else (tools grid, saved-item counts,
+	   results chart, flare link) lives in its own area and stays hidden here.
+
+	   These parts exist only on the VanceHubClub dashboard home. On the classic
+	   dashboard home the wrapper stays fully hidden, as before. */
+	body.vhd-mob3 .vhd-home-old > :not(.vhd) { display: none; }
+	body.vhd-mob3 .vhd-home-old > .vhd {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+	body.vhd-mob3 .vhd-home-old > .vhd > :not(.vhd-top):not(.vhd-cols):not([aria-labelledby="vhd-fresh-title"]) { display: none; }
+	/* In the top row keep only the check-in card and its once-a-day pop-up. The
+	   pop-up has its own hidden/shown rule, so it is not given a display here. */
+	body.vhd-mob3 .vhd-home-old .vhd-top { display: block; margin: 0; }
+	body.vhd-mob3 .vhd-home-old .vhd-top > :not(.vhd-checkin):not(.vhd-modal) { display: none; }
+	/* No check-in (the feature is off) means nothing is left in the top row. */
+	body.vhd-mob3 .vhd-home-old .vhd-top:not(:has(.vhd-checkin)) { display: none; }
+	/* Newest articles first, then the saved ones. */
+	body.vhd-mob3 .vhd-home-old > .vhd > .vhd-top { order: 1; }
+	body.vhd-mob3 .vhd-home-old > .vhd > [aria-labelledby="vhd-fresh-title"] { order: 2; }
+	body.vhd-mob3 .vhd-home-old > .vhd > .vhd-cols { order: 3; }
+	/* The newest-articles row shows the three newest and nothing else. */
+	body.vhd-mob3 .vhd-home-old .vhd-posts { margin: 0; }
 
 	/* --- Today block ---------------------------------------------------------- */
 	body.vhd-mob3 .vhd-today {
