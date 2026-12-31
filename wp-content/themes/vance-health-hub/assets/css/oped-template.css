@@ -747,8 +747,17 @@
         padding: 32px 24px;
     }
 
+    /* minmax(0, 1fr), not 1fr: a bare 1fr track will not shrink below the
+       min-content of its widest child, which made this column 402px wide in a
+       358px container and pushed the whole article page to a 418px layout
+       viewport on a 390px phone (text clipped at the right edge, bottom bar's
+       "More" tab cut off). */
+    .oped-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
     .oped-sidebar {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .oped-audio-summary {
